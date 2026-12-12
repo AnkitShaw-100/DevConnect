@@ -18,7 +18,8 @@ src/
 │   ├── not-found.js         → 404 page
 │   ├── loading.js           → Loading skeleton
 │   ├── error.js             → Error page (layout ke andar)
-│   └── global-error.js      → Root layout hi fail ho jaaye tab ka error page
+│   ├── global-error.js      → Root layout hi fail ho jaaye tab ka error page
+│   └── api/health/db/route.js → DB health check (app ke Prisma client se)
 ├── components/              → UI ke saare chhote-bade tukde
 │   ├── providers/           → Shared state: likes, follows, bookmarks, comments, naye posts
 │   ├── layout/              → Navbar, sidebars, nav links, user menu, follow button
@@ -28,10 +29,13 @@ src/
 │   ├── pages/               → Har route ka asli content
 │   ├── shared/              → Baar-baar use hone wale chhote components
 │   └── ui/                  → shadcn ke components
-├── data/                    → Dummy data (posts, comments, developers)
-└── lib/                     → Helpers: data, URLs, avatar letter, form validation, interaction store, a11y
+├── data/                    → Dummy data (posts, comments, developers) — abhi UI yahi use karta hai
+├── lib/                     → Helpers: data, URLs, avatar, validation, store, a11y, aur db.js (Prisma client)
+└── generated/prisma/        → Prisma ka generated client (git-ignored, `prisma generate` banata hai)
 
-tests/                       → Unit tests (project root mein)
+prisma/                      → schema.prisma, migrations/, seed.mjs (project root mein)
+prisma7.config.ts            → Prisma 7 config (schema path, migrations, DATABASE_URL)
+tests/                       → Unit tests + db.integration.mjs (project root mein)
 e2e/                         → Browser tests, Playwright (project root mein)
 ```
 
@@ -220,7 +224,8 @@ Milestone 3 mein add kiye (shadcn ke style mein, koi naya package nahi):
 
 | File | Kya karti hai |
 |---|---|
-| `developers.js` | Data padhne wale functions: `getDeveloper`, `getFeedPosts`, `getPostsByDeveloper`, `getBookmarkedPosts`, `getPopularPosts`, aur `findDeveloperByParam`, jo URL ke username ko validate karta hai (sirf letters, numbers, `.`, `_`, `-`; galat encoding reject). Database aane pe sirf ye file badlegi. |
+| `developers.js` | Data padhne wale functions: `getDeveloper`, `getFeedPosts`, etc. Abhi dummy data (`src/data`) se padhta hai; database wiring agle milestone mein. |
+| `db.js` | **Server-only** Prisma client (ek hi instance). pg driver adapter use karta hai, `DATABASE_URL` se connect. Client Component mein kabhi import mat karna. |
 | `paths.js` | Saare URLs ek jagah (`paths.developer("priyacodes")` → `/developers/priyacodes`), aur `isActivePath`, jo batata hai kaunsa nav link active hai |
 | `avatar.js` | `getAvatarLetter(name)`: first name ka pehla letter, capital mein. Details neeche wale section mein. |
 | `interactions.js` | Shared store ka **reducer** (pure function): like, follow, bookmark, comment add, post create/delete. Unit tested. |
@@ -264,6 +269,77 @@ Ye tests asli Chromium browser mein app kholte hain aur user ki tarah click kart
 | `theme.spec.mjs` | Dark theme on hai, background aur cards theme tokens se aate hain, inputs ka background sahi token se aata hai, banner pe avatar ka fill solid hai, active link brand colour mein hai, har avatar mein sirf ek letter hai, profile avatar bada (96px+) aur banner pe overlap, navbar search center mein |
 
 Chalane ke liye: `npm run test:e2e`
+
+---
+
+## 12. 🗄️ Database (Prisma + PostgreSQL) — Milestone 5
+
+Backend ke liye **Neon** (hosted PostgreSQL) use karenge, ORM **Prisma 7**. Abhi tak app dummy data (`src/data`) pe chalta hai; ye milestone sirf **database ki neenv** rakhta hai (schema, migrations, seed). App ko DB se jodna agle milestone mein.
+
+### Files
+
+| File | Kya hai |
+|---|---|
+| `prisma/schema.prisma` | Saare models aur unke rishte (neeche). URL yahan **nahi** hai — Prisma 7 mein wo config/.env mein hoti hai. |
+| `prisma/migrations/` | Har schema change ka SQL. `migrate dev` banata hai, `migrate deploy` production pe lagata hai. Git mein commit hote hain. |
+| `prisma/seed.mjs` | `src/data` ke dummy data se DB bharta hai. Idempotent (upsert), baar-baar chal sakta hai. |
+| `prisma7.config.ts` | Prisma 7 ka config: schema path, migrations path, seed command, `DATABASE_URL`/`DIRECT_URL`. |
+| `src/lib/db.js` | Ek hi Prisma client (server-only), pg adapter ke saath. |
+| `src/generated/prisma/` | Generated client (git-ignored). `prisma generate` banata hai. |
+| `.env` | `DATABASE_URL` aur `DIRECT_URL` (git-ignored). `.env.example` template hai. |
+
+### Models aur rishte
+
+| Model | Kya | Rishte |
+|---|---|---|
+| `User` | Developer (username unique, name, role, bio, skills[]) | — |
+| `Post` | Feed ka post (content, images[]) | **1-to-many**: ek author (`User`) |
+| `Comment` | Post pe comment | **1-to-many**: ek `Post`, ek author (`User`) |
+| `Tag` | Technology tag | **many-to-many** `Post` ke saath (implicit `_PostTags`) |
+| `Like` | Kis user ne kaunsa post like kiya | **many-to-many** `User`↔`Post` (explicit, composite key) |
+| `Bookmark` | Saved posts | **many-to-many** `User`↔`Post` (explicit) |
+| `Follow` | Kaun kisko follow karta hai | **self many-to-many** `User`↔`User` |
+
+- **One-to-many:** `User → Post`, `User → Comment`, `Post → Comment`.
+- **Many-to-many:** `Post ↔ Tag` (implicit join), aur `Like`/`Bookmark`/`Follow` explicit join models (har ek ka apna `createdAt` + composite primary key, jo duplicate rok deta hai).
+- **Cascade delete:** User delete → uske posts/comments/likes bhi delete (FK `ON DELETE CASCADE`).
+- **Indexes:** feed ke liye `Post.createdAt`, aur har foreign key / count query pe index.
+
+### Prisma 7 ki khaas baatein (purane Prisma se alag)
+
+- Koi built-in query engine nahi; client ek **driver adapter** (`@prisma/adapter-pg` + `pg`) se baat karta hai. Wahi adapter local Postgres, Neon, kahin bhi chalta hai — sirf `DATABASE_URL` badalti hai.
+- `DATABASE_URL` schema mein nahi, **config/.env** mein. `.env` apne aap load nahi hoti — config `import "dotenv/config"` karta hai.
+- Client `node_modules` mein nahi, `src/generated/prisma` mein banta hai (TypeScript). Next.js use transpile kar leta hai; schema badlo toh `prisma generate` dobara chalao.
+
+### Commands
+
+| Command | Kya karta hai |
+|---|---|
+| `npm run db:generate` | Client (re)generate |
+| `npm run db:migrate` | Migration banao + local DB pe lagao (dev) |
+| `npm run db:deploy` | Pending migrations production DB pe lagao |
+| `npm run db:seed` | Seed data daalo |
+| `npm run db:studio` | Prisma Studio (DB browser) |
+| `npm run db:reset` | DB reset + migrations (⚠️ data chala jaata hai; Prisma pehle consent maangta hai) |
+| `npm run test:db` | Integration tests (chalu DB chahiye) |
+
+### Local Postgres (verification ke liye)
+
+Is milestone ko Docker ke local Postgres pe verify kiya:
+```
+docker run -d --name devconnect-pg -e POSTGRES_USER=devconnect   -e POSTGRES_PASSWORD=devconnect -e POSTGRES_DB=devconnect   -p 5433:5432 postgres:17-alpine
+```
+Hata do: `docker rm -f devconnect-pg`.
+
+### Neon pe jaana (sirf env badalni hai)
+
+1. [neon.tech](https://neon.tech) pe project banao.
+2. Dashboard → Connection Details se do URLs lo aur `.env` mein daalo:
+   - `DATABASE_URL` = **Pooled** connection (host mein `-pooler`), already `?sslmode=require`.
+   - `DIRECT_URL` = **Direct** connection (wahi host, `-pooler` ke bina) — migrations isse chalti hain.
+3. `npm run db:deploy && npm run db:seed`.
+
+Code mein kuch nahi badalta — Prisma + pg adapter Neon ke Postgres se waise hi baat karta hai. (Edge runtime chahiye toh `@prisma/adapter-neon` alternative hai, jo Neon ka serverless driver use karta hai.)
 
 ---
 

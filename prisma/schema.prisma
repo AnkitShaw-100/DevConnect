@@ -1,0 +1,132 @@
+// DevConnect database schema (Prisma 7, PostgreSQL).
+// URLs live in prisma7.config.ts / .env, not here (Prisma 7 convention).
+// Docs for this exact version are in .agents/skills/ (prisma init drops them).
+
+generator client {
+  // Prisma 7's generator. Emits TypeScript to the output dir (not node_modules);
+  // Next.js transpiles it. Re-run `prisma generate` after every schema change.
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A developer on the platform. `username` is the public, stable handle.
+model User {
+  id         String   @id @default(cuid())
+  username   String   @unique
+  name       String
+  role       String
+  bio        String
+  location   String
+  avatarColor String
+  // Postgres scalar list: a user's tech skills, no join table needed.
+  skills     String[] @default([])
+  joinedAt   DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // One-to-many: a user authors many posts and comments.
+  posts    Post[]
+  comments Comment[]
+
+  // Many-to-many via explicit join models (each carries its own createdAt).
+  likes     Like[]
+  bookmarks Bookmark[]
+
+  // Self many-to-many (follows), split into the two directions.
+  following Follow[] @relation("follower")  // rows where this user follows someone
+  followers Follow[] @relation("following") // rows where someone follows this user
+}
+
+/// A post in the feed.
+model Post {
+  id        String   @id @default(cuid())
+  content   String
+  images    String[] @default([])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // One-to-many: every post belongs to one author.
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  comments  Comment[]
+  likes     Like[]
+  bookmarks Bookmark[]
+
+  // Many-to-many: a post has many tags, a tag labels many posts.
+  tags Tag[] @relation("PostTags")
+
+  // Newest-first feed, and "posts by author" both scan these.
+  @@index([createdAt])
+  @@index([authorId])
+}
+
+/// A technology tag (e.g. "React"). `slug` is the lowercased unique key.
+model Tag {
+  id    String @id @default(cuid())
+  slug  String @unique
+  label String
+  posts Post[] @relation("PostTags")
+}
+
+/// A comment on a post. One-to-many from both Post and User.
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+
+  postId   String
+  post     Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  // A post's comments, oldest-first, are read by postId.
+  @@index([postId])
+  @@index([authorId])
+}
+
+/// A like: the many-to-many between User and Post. The composite primary key
+/// makes a user liking the same post twice impossible.
+model Like {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId]) // count/list likes for a post
+}
+
+/// A bookmark: User <-> Post, same shape as Like.
+model Bookmark {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId])
+}
+
+/// A follow edge: self many-to-many on User. `followerId` follows `followingId`.
+/// (follower != following is enforced in application code; Prisma can't express
+/// a row-level CHECK in the schema.)
+model Follow {
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+  @@index([followingId]) // "who follows this user" (follower counts)
+}
