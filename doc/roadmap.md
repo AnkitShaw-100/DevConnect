@@ -98,9 +98,19 @@ topic affinities); active user → collaborative takes the lead.
 - **Build + deploy: 100% free** — Next.js + Neon (free Postgres) + Vercel (free Hobby).
 - Live recommender runs in Postgres/Next.js — no model to host, free.
 - **Machine:** i3-1215U, 7.7 GB RAM, Intel UHD (no GPU), C: ~10 GB free, D: ~90 GB free.
-  - App, seed, content-based, and light collaborative (item-item / ALS on CPU): run locally.
-  - Any heavy/neural training: **Google Colab / Kaggle** (free GPU). Do **not** store
-    large datasets on C:; use D: or the cloud.
+  - The laptop only runs the **Next.js app + Prisma/DB client**. No ML runs locally.
+- **All recommender work (dataset download, preprocessing, training, evaluation) runs in
+  Google Colab.** The dataset and heavy compute never touch the laptop.
+- **Train → export → serve boundary (important):** Colab is for *training offline*, not
+  for *serving* the live app — a Colab notebook is ephemeral (session time limits, not a
+  hosted API). So the flow is:
+  1. Colab trains on the Engage Corpus → produces small artifacts: **user topic-affinity
+     vectors**, **item/topic-similarity tables**, and/or a compact model.
+  2. Export those artifacts (CSV/JSON/parquet, a few MB).
+  3. Load them into **Postgres** (Neon) so the Next.js feed reads them at request time.
+  - Net effect: the expensive math is done in Colab ahead of time; the deployed app only
+    does fast table reads + the blend. Keeps Vercel/Neon free-tier happy and needs no
+    model server.
 
 ---
 
