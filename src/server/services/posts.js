@@ -1,0 +1,95 @@
+// Post service: server-side database queries and mutations for posts.
+// Pure async functions over Prisma (no Next.js APIs), so they're testable in
+// plain Node and reused by both route handlers and server actions.
+import { prisma } from "../../lib/db.js";
+import { extractHashtags } from "../../lib/validation.js";
+import { createPostSchema, updatePostSchema, parse } from "../../lib/schemas.js";
+import { forbidden, notFound } from "../errors.js";
+import { serializePost } from "../serialize.js";
+
+const FEED_LIMIT = 20;
+
+// Include that gives serializePost everything it needs, scoped to one viewer.
+function postInclude(viewerId) {
+  return {
+    author: true,
+    tags: true,
+    _count: { select: { likes: true, comments: true } },
+    likes: { where: { userId: viewerId }, select: { userId: true } },
+    bookmarks: { where: { userId: viewerId }, select: { userId: true } },
+  };
+}
+
+const slugify = (label) => label.toLowerCase().replace(/\s+/g, "-");
+
+// Hashtags in the content become Tag rows (created on demand) to connect.
+async function connectTagsFromContent(content) {
+  const labels = extractHashtags(content);
+  for (const label of labels) {
+    const slug = slugify(label);
+    await prisma.tag.upsert({ where: { slug }, update: { label }, create: { slug, label } });
+  }
+  return labels.map((label) => ({ slug: slugify(label) }));
+}
+
+// Newest-first feed, keyset-paginated by id. `cursor` is the last post id seen.
+export async function listFeed(viewer, { cursor, limit = FEED_LIMIT } = {}) {
+  const take = Math.min(Math.max(Number(limit) || FEED_LIMIT, 1), 50);
+  const posts = await prisma.post.findMany({
+    orderBy: { createdAt: "desc" },
+    take: take + 1, // one extra to detect the next page
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    include: postInclude(viewer.id),
+  });
+  const hasMore = posts.length > take;
+  const page = hasMore ? posts.slice(0, take) : posts;
+  return {
+    posts: page.map(serializePost),
+    nextCursor: hasMore ? page[page.length - 1].id : null,
+  };
+}
+
+export async function getPost(viewer, id) {
+  const post = await prisma.post.findUnique({ where: { id }, include: postInclude(viewer.id) });
+  if (!post) throw notFound("Post not found.");
+  return serializePost(post);
+}
+
+export async function createPost(author, input) {
+  const data = parse(createPostSchema, input);
+  const tags = await connectTagsFromContent(data.content);
+  const post = await prisma.post.create({
+    data: {
+      content: data.content,
+      images: data.images,
+      authorId: author.id,
+      tags: { connect: tags },
+    },
+    include: postInclude(author.id),
+  });
+  return serializePost(post);
+}
+
+export async function updatePost(user, id, input) {
+  const data = parse(updatePostSchema, input);
+  const existing = await prisma.post.findUnique({ where: { id }, select: { authorId: true } });
+  if (!existing) throw notFound("Post not found.");
+  // Ownership is enforced on the server, never trusted from the client.
+  if (existing.authorId !== user.id) throw forbidden("You can only edit your own posts.");
+
+  const tags = await connectTagsFromContent(data.content);
+  const post = await prisma.post.update({
+    where: { id },
+    data: { content: data.content, tags: { set: tags } },
+    include: postInclude(user.id),
+  });
+  return serializePost(post);
+}
+
+export async function deletePost(user, id) {
+  const existing = await prisma.post.findUnique({ where: { id }, select: { authorId: true } });
+  if (!existing) throw notFound("Post not found.");
+  if (existing.authorId !== user.id) throw forbidden("You can only delete your own posts.");
+  await prisma.post.delete({ where: { id } }); // comments/likes cascade
+  return { id };
+}

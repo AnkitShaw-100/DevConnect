@@ -19,7 +19,8 @@ src/
 │   ├── loading.js           → Loading skeleton
 │   ├── error.js             → Error page (layout ke andar)
 │   ├── global-error.js      → Root layout hi fail ho jaaye tab ka error page
-│   └── api/health/db/route.js → DB health check (app ke Prisma client se)
+│   ├── actions.js           → Server Actions (createPost, like, follow... "use server")
+│   └── api/                 → Route Handlers (REST): posts, comments, likes, follow, health
 ├── components/              → UI ke saare chhote-bade tukde
 │   ├── providers/           → Shared state: likes, follows, bookmarks, comments, naye posts
 │   ├── layout/              → Navbar, sidebars, nav links, user menu, follow button
@@ -30,12 +31,13 @@ src/
 │   ├── shared/              → Baar-baar use hone wale chhote components
 │   └── ui/                  → shadcn ke components
 ├── data/                    → Dummy data (posts, comments, developers) — abhi UI yahi use karta hai
-├── lib/                     → Helpers: data, URLs, avatar, validation, store, a11y, aur db.js (Prisma client)
+├── server/                  → Server-only backend: services (DB queries), errors, http, current-user
+├── lib/                     → Helpers: data, URLs, avatar, validation, Zod schemas, store, a11y, db.js
 └── generated/prisma/        → Prisma ka generated client (git-ignored, `prisma generate` banata hai)
 
 prisma/                      → schema.prisma, migrations/, seed.mjs (project root mein)
 prisma7.config.ts            → Prisma 7 config (schema path, migrations, DATABASE_URL)
-tests/                       → Unit tests + db.integration.mjs (project root mein)
+tests/                       → Unit tests + *.integration.mjs (DB tests; project root mein)
 e2e/                         → Browser tests, Playwright (project root mein)
 ```
 
@@ -229,7 +231,8 @@ Milestone 3 mein add kiye (shadcn ke style mein, koi naya package nahi):
 | `paths.js` | Saare URLs ek jagah (`paths.developer("priyacodes")` → `/developers/priyacodes`), aur `isActivePath`, jo batata hai kaunsa nav link active hai |
 | `avatar.js` | `getAvatarLetter(name)`: first name ka pehla letter, capital mein. Details neeche wale section mein. |
 | `interactions.js` | Shared store ka **reducer** (pure function): like, follow, bookmark, comment add, post create/delete. Unit tested. |
-| `validation.js` | Forms ki validation: `validatePost` (text ya image zaroori, hashtags max 5), `validateImages` (sirf images, max 4, 5 MB tak), `validateComment`, `validateReport`. Hashtags ke liye `extractHashtags` aur highlight ke liye `splitHashtags`. Har ek cleaned `values` aur `errors` lautata hai. Backend aane pe server pe bhi yahi checks chalne chahiye. |
+| `validation.js` | **Client** forms ki validation (instant feedback): `validatePost`, `validateImages`, `validateComment`, `validateReport`, aur `extractHashtags`/`splitHashtags`. |
+| `schemas.js` | **Server** ki Zod schemas (`createPostSchema`, `updatePostSchema`, `createCommentSchema`) + `parse()` jo galat input pe 400 throw karta hai. Server kabhi client validation pe bharosa nahi karta — yahan dobara check hota hai. |
 | `a11y.js` | Accessibility helpers: `MAIN_CONTENT_ID`, aur `focusMainContent()` / `isFocusLost()`, jo focused cheez page se hat jaaye (post delete, bookmark hata) toh focus main content pe le aate hain |
 | `format.js` | `formatCount`: `1200` → `1.2K`. `formatNumber`: `1871` → `1,871` (profile stats, taaki follow karne pe +1 dikhe). |
 | `utils.js` | `cn` (CSS classes jodna) aur `idList` (`aria-describedby` ke liye ids jodna) |
@@ -247,6 +250,9 @@ Milestone 3 mein add kiye (shadcn ke style mein, koi naya package nahi):
 | `validation.test.mjs` | Post, comment aur report forms ke saare rules: khaali, bahut lamba, galat tags, "Something else" bina details |
 | `design-system.test.mjs` | Design system ke guards: components mein hard-coded neutral/blue rang nahi; custom avatar size ke saath `size="lg"` nahi; `outline-hidden` ke focus outline mein `outline-solid` zaroori; hooks wali file pe `"use client"` |
 | `interactions.test.mjs` | Store reducer: like/unlike, follow, bookmark, comment, apna post banana/delete karna, data ke post delete na ho paana |
+| `schemas.test.mjs` | Server Zod schemas: valid/invalid post, comment; field errors |
+| `db.integration.mjs` | **(DB chahiye)** Schema ke rishte: 1-many, m-m, composite key, cascade |
+| `services.integration.mjs` | **(DB chahiye)** Backend services: feed, create/update/delete (ownership), comment, like, follow |
 
 Chalane ke liye: `npm test` (Node ka built-in test runner, koi extra package nahi).
 
@@ -340,6 +346,66 @@ Hata do: `docker rm -f devconnect-pg`.
 3. `npm run db:deploy && npm run db:seed`.
 
 Code mein kuch nahi badalta — Prisma + pg adapter Neon ke Postgres se waise hi baat karta hai. (Edge runtime chahiye toh `@prisma/adapter-neon` alternative hai, jo Neon ka serverless driver use karta hai.)
+
+---
+
+## 13. 🔌 Backend API (Milestone 6) — Route Handlers, Server Actions, services
+
+Database ab bana hai (Milestone 5); ye milestone uske upar **backend** banata hai: REST route handlers, Server Actions, server-side queries, Zod validation aur ek jaisa error handling. **App abhi bhi dummy data pe chalta hai** — ye backend layer ready hai, UI ko isse jodna aage. (Auth abhi nahi; `getCurrentUser()` filhaal seeded demo user lautata hai.)
+
+### Teen parat
+
+```
+Route Handler (src/app/api/.../route.js)   Server Action (src/app/actions.js)
+                     \                       /
+                      \  dono inhe call karte hain  /
+                       v                     v
+                 Services (src/server/services/*.js)  <- yahan asli kaam
+                              |
+                         Prisma (src/lib/db.js) -> PostgreSQL
+```
+
+Services pure async functions hain (koi Next.js API nahi), isliye plain Node se test ho jaate hain. Route handlers HTTP sambhalte hain; Server Actions components se seedha call hote hain.
+
+### `src/server/`
+
+| File | Kya |
+|---|---|
+| `services/posts.js` | `listFeed` (keyset pagination), `getPost`, `createPost`, `updatePost`, `deletePost`. Update/delete pe **ownership check** (apna hi post). |
+| `services/comments.js` | `listComments`, `addComment` |
+| `services/likes.js` | `likePost`, `unlikePost` — idempotent, live count |
+| `services/follows.js` | `followUser`, `unfollowUser` — khud ko follow nahi; idempotent |
+| `current-user.js` | `getCurrentUser()` — abhi seeded user; auth aane pe sirf yahi badlega |
+| `serialize.js` | Prisma rows → saaf JSON (har jagah ek jaisa post/comment shape) |
+| `errors.js` | `AppError` + helpers (`notFound`, `forbidden`, `badRequest`, `conflict`) aur `toClientError` jo Zod/Prisma errors ko sahi HTTP status mein badalta hai, bina internal detail leak kiye |
+| `http.js` | Route handler wrapper `handle()` (errors → JSON), `json()`, `readJson()` |
+
+### Route Handlers (`src/app/api/`)
+
+| Route | Methods |
+|---|---|
+| `/api/posts` | `GET` (feed), `POST` (create → 201) |
+| `/api/posts/[id]` | `GET`, `PATCH` (edit), `DELETE` |
+| `/api/posts/[id]/comments` | `GET`, `POST` |
+| `/api/posts/[id]/likes` | `POST` (like), `DELETE` (unlike) |
+| `/api/developers/[username]/follow` | `POST`, `DELETE` |
+| `/api/health/db` | `GET` (counts) |
+
+Status codes: `200` ok, `201` created, `400` galat input (field errors ke saath), `403` dusre ka post, `404` nahi mila, `405` galat method (Next auto), `409` duplicate.
+
+### Server Actions (`src/app/actions.js`)
+
+`"use server"` file. Har export ek mutation hai jo seedha POST se bhi call ho sakta hai, isliye har ek **phir se auth aur validate** karta hai (services ke through), phir `revalidatePath` se UI refresh karta hai. `{ ok, data }` ya `{ ok: false, error }` lautate hain. Example: `createPostAction`, `likePostAction`, `followAction`.
+
+### Zod validation
+
+Server ka sach `src/lib/schemas.js` (Zod) hai. Client ki `validation.js` sirf turant feedback deti hai; server kabhi uspe bharosa nahi karta — har request yahan dobara validate hoti hai (defense in depth).
+
+### Verify
+
+- `npm test` — Zod schema unit tests (DB nahi chahiye).
+- `npm run test:db` — services + schema integration tests (DB chahiye).
+- Live HTTP: har method curl se check kiya (200/201/400/403/404/405), aur `/api/health/db` ne live counts diye.
 
 ---
 

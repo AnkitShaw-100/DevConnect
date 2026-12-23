@@ -1,0 +1,59 @@
+"use server";
+
+// Server Actions — the mutation API callable straight from components (they
+// run as POST requests). Every export here is reachable by a direct request,
+// so each one re-resolves the current user (auth) and the services re-validate
+// input and enforce ownership. Thin wrappers: the real work is in the services.
+import { revalidatePath } from "next/cache";
+import { getCurrentUser } from "@/server/current-user";
+import { toClientError } from "@/server/errors";
+import { paths } from "@/lib/paths";
+import * as posts from "@/server/services/posts";
+import * as comments from "@/server/services/comments";
+import * as likes from "@/server/services/likes";
+import * as follows from "@/server/services/follows";
+
+// Run a mutation, refresh the affected routes, and return a plain result the
+// client can branch on: { ok: true, data } or { ok: false, error }.
+async function run(mutate, revalidate = [paths.home]) {
+  try {
+    const user = await getCurrentUser();
+    const data = await mutate(user);
+    for (const path of revalidate) revalidatePath(path);
+    return { ok: true, data };
+  } catch (error) {
+    return { ok: false, error: toClientError(error).body.error };
+  }
+}
+
+export async function createPostAction(input) {
+  return run((user) => posts.createPost(user, input), [paths.home, paths.profile]);
+}
+
+export async function updatePostAction(id, input) {
+  return run((user) => posts.updatePost(user, id, input));
+}
+
+export async function deletePostAction(id) {
+  return run((user) => posts.deletePost(user, id), [paths.home, paths.profile]);
+}
+
+export async function addCommentAction(postId, input) {
+  return run((user) => comments.addComment(user, postId, input));
+}
+
+export async function likePostAction(postId) {
+  return run((user) => likes.likePost(user, postId));
+}
+
+export async function unlikePostAction(postId) {
+  return run((user) => likes.unlikePost(user, postId));
+}
+
+export async function followAction(username) {
+  return run((user) => follows.followUser(user, username), [paths.explore, paths.developer(username)]);
+}
+
+export async function unfollowAction(username) {
+  return run((user) => follows.unfollowUser(user, username), [paths.explore, paths.developer(username)]);
+}
