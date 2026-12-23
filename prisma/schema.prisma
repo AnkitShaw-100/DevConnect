@@ -33,6 +33,11 @@ model User {
   accountRole  AccountRole @default(USER)
   // Postgres scalar list: a user's tech skills, no join table needed.
   skills     String[] @default([])
+  // --- Interest onboarding (Milestone 8) ---
+  // Tag slugs the user chose during onboarding. A scalar list (like `skills`)
+  // keeps the migration non-destructive and bridges straight to Tag.slug, which
+  // the recommender (Phase 5) consumes. Validated against real Tag rows on write.
+  interests  String[] @default([])
   joinedAt   DateTime @default(now())
   updatedAt  DateTime @updatedAt
 

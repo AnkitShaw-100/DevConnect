@@ -6,6 +6,8 @@ import {
   createPostSchema,
   updatePostSchema,
   createCommentSchema,
+  updateProfileSchema,
+  interestsSchema,
   parse,
 } from "../src/lib/schemas.js";
 import { LIMITS } from "../src/lib/validation.js";
@@ -55,4 +57,48 @@ test("createCommentSchema: required and length-limited", () => {
   assert.equal(parse(createCommentSchema, { content: " hi " }).content, "hi");
   assert.throws(() => parse(createCommentSchema, { content: "" }));
   assert.throws(() => parse(createCommentSchema, { content: "c".repeat(LIMITS.commentLength + 1) }));
+});
+
+test("updateProfileSchema: trims, defaults optional fields, keeps skills", () => {
+  const data = parse(updateProfileSchema, {
+    name: "  Jordan Lee  ",
+    bio: "  Building things.  ",
+    skills: ["React", " Node.js "],
+  });
+  assert.equal(data.name, "Jordan Lee");
+  assert.equal(data.bio, "Building things.");
+  assert.equal(data.role, ""); // defaulted
+  assert.equal(data.location, ""); // defaulted
+  assert.deepEqual(data.skills, ["React", " Node.js "].map((s) => s.trim()));
+});
+
+test("updateProfileSchema: name is required and fields are length-limited", () => {
+  assert.throws(() => parse(updateProfileSchema, {}), (e) => Boolean(e.details.name));
+  assert.throws(() => parse(updateProfileSchema, { name: "   " }), (e) => Boolean(e.details.name));
+  assert.throws(
+    () => parse(updateProfileSchema, { name: "ok", bio: "x".repeat(LIMITS.bioLength + 1) }),
+    (e) => Boolean(e.details.bio)
+  );
+  const skills = Array.from({ length: LIMITS.maxSkills + 1 }, (_, i) => `s${i}`);
+  assert.throws(
+    () => parse(updateProfileSchema, { name: "ok", skills }),
+    (e) => Boolean(e.details.skills)
+  );
+});
+
+test("interestsSchema: accepts tag slugs, defaults to empty, limits count", () => {
+  assert.deepEqual(parse(interestsSchema, {}).interests, []);
+  assert.deepEqual(parse(interestsSchema, { interests: ["react", "next.js", "c++"] }).interests, [
+    "react",
+    "next.js",
+    "c++",
+  ]);
+  const many = Array.from({ length: LIMITS.maxInterests + 1 }, (_, i) => `t${i}`);
+  assert.throws(() => parse(interestsSchema, { interests: many }), (e) => Boolean(e.details.interests));
+});
+
+test("interestsSchema: rejects malformed slugs", () => {
+  assert.throws(() => parse(interestsSchema, { interests: ["Has Space"] }));
+  assert.throws(() => parse(interestsSchema, { interests: ["UPPER"] }));
+  assert.throws(() => parse(interestsSchema, { interests: [""] }));
 });

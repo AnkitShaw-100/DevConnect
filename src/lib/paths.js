@@ -5,6 +5,7 @@ export const paths = {
   explore: "/explore",
   bookmarks: "/bookmarks",
   profile: "/profile",
+  onboarding: "/onboarding",
   developer: (username) => `/developers/${encodeURIComponent(username)}`,
 };
 

@@ -27,7 +27,10 @@ after(async () => {
 });
 
 test("seed produced the expected row counts", async () => {
-  assert.equal(await prisma.user.count(), 7);
+  // Users can now register (Milestone 7), so real accounts may sit on top of
+  // the 7 seeded ones — assert "at least the seed" rather than an exact count.
+  // The content counts below stay exact: the seed is their only source.
+  assert.ok((await prisma.user.count()) >= 7, "expected at least the 7 seeded users");
   assert.equal(await prisma.post.count(), 3);
   assert.equal(await prisma.comment.count(), 6);
   assert.equal(await prisma.like.count(), 6);

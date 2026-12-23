@@ -1,0 +1,128 @@
+// Integration tests for profiles + interest onboarding (Milestone 8). Needs a
+// migrated + seeded database. Run with:
+//   npm run db:migrate && npm run db:seed && npm run test:db
+// Throwaway users are created and deleted per test, so seeded data stays intact.
+import "dotenv/config";
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { prisma } from "../src/lib/db.js";
+import * as posts from "../src/server/services/posts.js";
+import {
+  getOwnProfile,
+  updateProfile,
+  setInterests,
+  getInterestSlugs,
+  listInterestOptions,
+} from "../src/server/services/users.js";
+
+let tagSlugs; // real seeded tag slugs
+
+before(async () => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+  } catch (error) {
+    throw new Error(`No database. Migrate + seed first.\n${error.message}`);
+  }
+  const tags = await prisma.tag.findMany({ select: { slug: true }, take: 3 });
+  tagSlugs = tags.map((t) => t.slug);
+  assert.ok(tagSlugs.length >= 2, "seed should provide at least two tags");
+});
+
+after(async () => {
+  await prisma.$disconnect();
+});
+
+// A throwaway user with the required non-null columns.
+async function makeUser(suffix) {
+  const username = `m8_${suffix}_${Date.now()}`;
+  return prisma.user.create({
+    data: {
+      username,
+      name: "Test User",
+      role: "Developer",
+      bio: "",
+      location: "",
+      avatarColor: "bg-sky-100 text-sky-700",
+    },
+  });
+}
+
+test("getOwnProfile returns identity, counts and resolved interests", async () => {
+  const me = await prisma.user.findUniqueOrThrow({ where: { username: "jordanlee" } });
+  const profile = await getOwnProfile(me.id);
+  assert.equal(profile.username, "jordanlee");
+  assert.equal(typeof profile.counts.followers, "number");
+  assert.equal(typeof profile.counts.following, "number");
+  assert.equal(typeof profile.counts.posts, "number");
+  assert.ok(Array.isArray(profile.interests));
+  assert.ok(Array.isArray(profile.skills));
+});
+
+test("updateProfile persists editable fields (trimmed) and nothing else", async () => {
+  const user = await makeUser("update");
+  try {
+    const result = await updateProfile(user.id, {
+      name: "  Renamed Dev  ",
+      role: "Backend engineer",
+      bio: "  Loves databases.  ",
+      location: "Berlin",
+      skills: ["Go", " Postgres "],
+    });
+    assert.equal(result.name, "Renamed Dev");
+    assert.equal(result.bio, "Loves databases.");
+    assert.deepEqual(result.skills, ["Go", "Postgres"]);
+
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    assert.equal(row.role, "Backend engineer");
+    assert.equal(row.location, "Berlin");
+    // username is immutable here — update never touches it.
+    assert.equal(row.username, user.username);
+  } finally {
+    await prisma.user.delete({ where: { id: user.id } });
+  }
+});
+
+test("setInterests keeps only real tag slugs, de-duped and in order", async () => {
+  const user = await makeUser("interests");
+  try {
+    const chosen = [tagSlugs[0], "definitely-not-a-real-tag", tagSlugs[1], tagSlugs[0]];
+    const { interests } = await setInterests(user.id, chosen);
+    // Unknown slug dropped; duplicate removed; original order kept.
+    assert.deepEqual(interests, [tagSlugs[0], tagSlugs[1]]);
+
+    const stored = await getInterestSlugs(user.id);
+    assert.deepEqual(stored, [tagSlugs[0], tagSlugs[1]]);
+
+    // getOwnProfile resolves them to {slug,label} in the same order.
+    const profile = await getOwnProfile(user.id);
+    assert.deepEqual(
+      profile.interests.map((i) => i.slug),
+      [tagSlugs[0], tagSlugs[1]]
+    );
+    assert.ok(profile.interests.every((i) => typeof i.label === "string" && i.label.length > 0));
+
+    // Clearing works too.
+    const cleared = await setInterests(user.id, []);
+    assert.deepEqual(cleared.interests, []);
+  } finally {
+    await prisma.user.delete({ where: { id: user.id } });
+  }
+});
+
+test("listInterestOptions returns tags alphabetically by label", async () => {
+  const options = await listInterestOptions();
+  assert.ok(options.length >= 2);
+  const labels = options.map((o) => o.label);
+  const sorted = [...labels].sort((a, b) => a.localeCompare(b));
+  assert.deepEqual(labels, sorted);
+});
+
+test("listByAuthor returns a developer's own posts, newest-first", async () => {
+  const me = await prisma.user.findUniqueOrThrow({ where: { username: "priyacodes" } });
+  const authored = await posts.listByAuthor(me, "priyacodes");
+  assert.ok(authored.length >= 1);
+  assert.ok(authored.every((p) => p.author.username === "priyacodes"));
+  for (let i = 1; i < authored.length; i++) {
+    assert.ok(authored[i - 1].createdAt >= authored[i].createdAt, "newest-first order");
+  }
+});

@@ -63,6 +63,51 @@ export const registerSchema = z.object({
     .max(200, "Password is too long."),
 });
 
+// --- Profile & interests (Milestone 8) --------------------------------------
+// Editable profile fields. `name` is required; the rest are optional free text
+// that default to "". Skills is a scalar list of short tags.
+const skill = z
+  .string({ error: "Required." })
+  .trim()
+  .min(1, "Required.")
+  .max(LIMITS.skillLength, `Must be at most ${LIMITS.skillLength} characters.`);
+
+export const updateProfileSchema = z.object({
+  name: z
+    .string({ error: "Required." })
+    .trim()
+    .min(1, "Required.")
+    .max(LIMITS.nameLength, "Name is too long."),
+  role: z.string().trim().max(LIMITS.roleLength, `Must be at most ${LIMITS.roleLength} characters.`).default(""),
+  bio: z.string().trim().max(LIMITS.bioLength, `Must be at most ${LIMITS.bioLength} characters.`).default(""),
+  location: z
+    .string()
+    .trim()
+    .max(LIMITS.locationLength, `Must be at most ${LIMITS.locationLength} characters.`)
+    .default(""),
+  skills: z
+    .array(skill)
+    .max(LIMITS.maxSkills, `Up to ${LIMITS.maxSkills} skills.`)
+    .default([]),
+});
+
+// A Tag slug: lowercase, starts alphanumeric, may hold . + # _ - (so "next.js",
+// "c++", "c#" survive). The service additionally checks each slug names a real
+// Tag before storing it, so unknown slugs are dropped, never persisted.
+const slug = z
+  .string({ error: "Required." })
+  .trim()
+  .min(1, "Required.")
+  .max(60, "Too long.")
+  .regex(/^[a-z0-9][a-z0-9.+#_-]*$/, "Invalid tag.");
+
+export const interestsSchema = z.object({
+  interests: z
+    .array(slug)
+    .max(LIMITS.maxInterests, `Up to ${LIMITS.maxInterests} interests.`)
+    .default([]),
+});
+
 // Parse `data` with `schema`, or throw a 400 AppError carrying field messages.
 // Keeps every route handler / action from repeating the same try/catch.
 export function parse(schema, data) {

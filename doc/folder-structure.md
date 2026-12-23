@@ -442,6 +442,36 @@ Milestone 6 ka `getCurrentUser()` ek stub tha; ab real auth hai: **Auth.js v5**,
 
 ---
 
+## 15. 👤 Profiles & interest onboarding (Milestone 8)
+
+Signed-in user ab apni **profile edit** kar sakta hai aur **interests** chun sakta hai (Tag slugs), sab DB mein save. Milestone 7 ka disabled "Edit profile" button ab kaam karta hai. **Interests[]** recommender (Phase 5) ke liye base hai. Feed aur doosre developers ke pages abhi bhi dummy data pe — reads **Milestone 9** mein wire honge.
+
+### Files
+| File | Kya |
+|---|---|
+| `src/app/onboarding/page.js` | Interest picker page (login zaroori; warna `/login`). "Edit interests" ke liye bhi yahi (pre-selected) |
+| `src/components/onboarding/interest-picker.jsx` | Client: Tag chips toggle (max 30) → `setInterestsAction` |
+| `src/app/profile/page.js` | **Session-aware:** logged-in → real DB `OwnProfile`; logged-out → wahi dummy demo profile (disabled Edit) |
+| `src/components/profile/own-profile.jsx` | Signed-in user ka real profile (server): counts, skills, interests, apne posts, working Edit |
+| `src/components/profile/edit-profile-dialog.jsx` | Client dialog: name/role/bio/location/skills → `updateProfileAction` |
+| `src/components/profile/readonly-post-card.jsx` | Real post ka read-only server card (interactive feed M9 mein DB se judega) |
+| `src/server/services/users.js` | `getOwnProfile`, `updateProfile`, `setInterests`, `listInterestOptions`, `getInterestSlugs` |
+| `src/server/services/posts.js` | `listByAuthor()` — user ke apne posts (serialized) |
+
+### Model change
+`User` mein `interests String[] @default([])` — Tag slugs ki scalar list (`skills` jaisa). Migration `add_interests` (non-destructive: empty array default). Koi naya table nahi — slug seedha `Tag.slug`/recommender se match karta hai.
+
+### Rules
+- **/profile session-aware:** logged-out wala path chhua nahi gaya, isliye 72 e2e intact.
+- **Interests write pe validate:** sirf real Tag slugs store hote hain; unknown drop, de-dup, order preserve.
+- **Request-time session read:** `/profile` + `/onboarding` mein `await connection()` (warna Next prerender pe `crypto` error).
+- Naya signup → auto sign-in → `/onboarding`.
+
+### Tests
+`tests/profile.integration.mjs` (getOwnProfile, updateProfile, setInterests filter/de-dup/order, listInterestOptions, listByAuthor — DB chahiye). `tests/schemas.test.mjs` mein updateProfile/interests unit tests. `tests/db.integration.mjs` ka user count ab `>= 7` (real signup possible hai).
+
+---
+
 ## 🎨 Theme colours kahan rehte hain
 
 **Saare rang ek hi jagah hain: `src/app/globals.css`.** Components mein ab `bg-white`, `text-neutral-900`, `bg-blue-50` jaise fixed rang nahi likhe; wo **theme tokens** use karte hain.

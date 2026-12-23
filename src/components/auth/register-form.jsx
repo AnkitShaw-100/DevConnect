@@ -54,7 +54,8 @@ export function RegisterForm() {
       router.push("/login");
       return;
     }
-    router.push(paths.home);
+    // New accounts go straight to interest onboarding (Milestone 8).
+    router.push(paths.onboarding);
     router.refresh();
   }
 

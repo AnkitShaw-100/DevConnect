@@ -12,7 +12,7 @@ import * as posts from "@/server/services/posts";
 import * as comments from "@/server/services/comments";
 import * as likes from "@/server/services/likes";
 import * as follows from "@/server/services/follows";
-import { registerUser } from "@/server/services/users";
+import { registerUser, updateProfile, setInterests } from "@/server/services/users";
 
 // Run a mutation, refresh the affected routes, and return a plain result the
 // client can branch on: { ok: true, data } or { ok: false, error }.
@@ -36,6 +36,15 @@ export async function registerAction(input) {
   } catch (error) {
     return { ok: false, error: toClientError(error).body.error };
   }
+}
+
+// --- Profile & interests (Milestone 8) --------------------------------------
+export async function updateProfileAction(input) {
+  return run((user) => updateProfile(user.id, input), [paths.profile, paths.home]);
+}
+
+export async function setInterestsAction(slugs) {
+  return run((user) => setInterests(user.id, slugs), [paths.profile, paths.onboarding]);
 }
 
 export async function createPostAction(input) {

@@ -11,6 +11,14 @@ export const LIMITS = {
   tagLength: 24,
   maxImages: 4,
   imageBytes: 5 * 1024 * 1024,
+  // Profile (Milestone 8)
+  nameLength: 80,
+  roleLength: 80,
+  bioLength: 280,
+  locationLength: 80,
+  skillLength: 40,
+  maxSkills: 20,
+  maxInterests: 30,
 };
 
 const isEmpty = (errors) => Object.keys(errors).length === 0;

@@ -56,6 +56,19 @@ export async function listFeed(viewer, { cursor, limit = FEED_LIMIT } = {}) {
   };
 }
 
+// A developer's own posts, newest-first. Used by the signed-in user's profile
+// (Milestone 8). Read-only: returns the same serialized shape as the feed.
+export async function listByAuthor(viewer, username, { limit = 20 } = {}) {
+  const take = Math.min(Math.max(Number(limit) || 20, 1), 50);
+  const posts = await prisma.post.findMany({
+    where: { author: { username } },
+    orderBy: { createdAt: "desc" },
+    take,
+    include: postInclude(viewer?.id ?? null),
+  });
+  return posts.map(serializePost);
+}
+
 export async function getPost(viewer, id) {
   const post = await prisma.post.findUnique({ where: { id }, include: postInclude(viewer?.id ?? null) });
   if (!post) throw notFound("Post not found.");

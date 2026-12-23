@@ -1,8 +1,8 @@
 // User service: account registration. Pure async over Prisma + scrypt, so it's
 // testable in plain Node and reused by the registerAction server action.
 import { prisma } from "../../lib/db.js";
-import { registerSchema, parse } from "../../lib/schemas.js";
-import { conflict } from "../errors.js";
+import { registerSchema, updateProfileSchema, interestsSchema, parse } from "../../lib/schemas.js";
+import { conflict, notFound } from "../errors.js";
 import { hashPassword } from "../../lib/password.js";
 
 // Avatar colours mirror the format in src/data/developers.js: a light tint plus
@@ -51,4 +51,92 @@ export async function registerUser(input) {
     },
     select: { id: true, username: true, name: true, email: true, accountRole: true },
   });
+}
+
+// --- Profiles & interest onboarding (Milestone 8) ---------------------------
+
+// The signed-in user's own profile as a plain view model: identity + editable
+// fields, resolved interest labels, and live follower/following/post counts.
+// Interests are stored as Tag slugs; we join to Tag so the UI shows labels and
+// silently drops any slug whose Tag no longer exists.
+export async function getOwnProfile(userId) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw notFound("User not found.");
+
+  const [followers, following, postCount, tags] = await Promise.all([
+    prisma.follow.count({ where: { followingId: userId } }),
+    prisma.follow.count({ where: { followerId: userId } }),
+    prisma.post.count({ where: { authorId: userId } }),
+    user.interests.length
+      ? prisma.tag.findMany({ where: { slug: { in: user.interests } }, select: { slug: true, label: true } })
+      : Promise.resolve([]),
+  ]);
+
+  // Preserve the user's chosen order; map slug -> label via the fetched tags.
+  const labelBySlug = new Map(tags.map((t) => [t.slug, t.label]));
+  const interests = user.interests
+    .filter((s) => labelBySlug.has(s))
+    .map((s) => ({ slug: s, label: labelBySlug.get(s) }));
+
+  return {
+    id: user.id,
+    username: user.username,
+    name: user.name,
+    role: user.role,
+    bio: user.bio,
+    location: user.location,
+    avatarColor: user.avatarColor,
+    joinedAt: user.joinedAt,
+    skills: user.skills,
+    interests,
+    counts: { followers, following, posts: postCount },
+  };
+}
+
+// Update the editable profile fields of the signed-in user. Input is validated
+// and trimmed by the schema; only these fields can change here.
+export async function updateProfile(userId, input) {
+  const data = parse(updateProfileSchema, input);
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: {
+      name: data.name,
+      role: data.role,
+      bio: data.bio,
+      location: data.location,
+      skills: data.skills,
+    },
+    select: { id: true, username: true, name: true, role: true, bio: true, location: true, skills: true },
+  });
+  return user;
+}
+
+// Store the user's interests. Each incoming slug must name a real Tag; unknown
+// slugs are dropped (never persisted) so the list always resolves to tags the
+// recommender understands. Order and de-duplication are preserved.
+export async function setInterests(userId, slugs) {
+  const { interests } = parse(interestsSchema, { interests: slugs });
+  let valid = [];
+  if (interests.length) {
+    const tags = await prisma.tag.findMany({
+      where: { slug: { in: interests } },
+      select: { slug: true },
+    });
+    const known = new Set(tags.map((t) => t.slug));
+    const seen = new Set();
+    valid = interests.filter((s) => known.has(s) && !seen.has(s) && seen.add(s));
+  }
+  await prisma.user.update({ where: { id: userId }, data: { interests: valid } });
+  return { interests: valid };
+}
+
+// All tags as interest options for the onboarding picker, alphabetical by label.
+export async function listInterestOptions() {
+  return prisma.tag.findMany({ orderBy: { label: "asc" }, select: { slug: true, label: true } });
+}
+
+// The user's current interest slugs (for pre-selecting the picker).
+export async function getInterestSlugs(userId) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { interests: true } });
+  return user?.interests ?? [];
 }

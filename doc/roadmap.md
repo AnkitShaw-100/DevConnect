@@ -127,8 +127,8 @@ topic affinities); active user → collaborative takes the lead.
 
 ### Phase 2 (remaining) — Backend & database
 
-- **M7** — Authentication & authorization (Auth.js, sessions, protected routes, roles)
-- **M8** — Developer profiles + **interest onboarding** (`User.interests[]`)
+- **M7** — Authentication & authorization (Auth.js, sessions, protected routes, roles) ✅
+- **M8** — Developer profiles + **interest onboarding** (`User.interests[]`) ✅
 
 ### Phase 3 — Core social features
 
