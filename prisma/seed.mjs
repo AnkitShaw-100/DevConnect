@@ -5,6 +5,7 @@
 // Run with: npm run db:seed   (prisma db seed -> node prisma/seed.mjs)
 import "dotenv/config";
 import { prisma } from "../src/lib/db.js";
+import { hashPassword } from "../src/lib/password.js";
 import { developers } from "../src/data/developers.js";
 import { posts } from "../src/data/posts.js";
 import { commentsByPostId } from "../src/data/comments.js";
@@ -38,12 +39,19 @@ async function seedTags() {
 }
 
 async function seedUsers() {
+  // Dev-only demo credentials so you and the e2e tests can actually sign in.
+  // Every seeded user logs in with password "password123" as a regular USER.
+  // (Admin/moderation is exercised with throwaway users in the integration
+  // tests, so seeded ownership semantics stay intact.)
+  const demoPasswordHash = await hashPassword("password123");
   for (const dev of developers) {
     const { username, name, role, bio, location, avatarColor, skills } = dev;
+    const email = `${username}@devconnect.test`;
+    const auth = { email, passwordHash: demoPasswordHash, accountRole: "USER" };
     await prisma.user.upsert({
       where: { username },
-      update: { name, role, bio, location, avatarColor, skills },
-      create: { username, name, role, bio, location, avatarColor, skills },
+      update: { name, role, bio, location, avatarColor, skills, ...auth },
+      create: { username, name, role, bio, location, avatarColor, skills, ...auth },
     });
   }
 }

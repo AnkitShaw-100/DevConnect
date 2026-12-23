@@ -35,6 +35,34 @@ export const createCommentSchema = z.object({
   content: content(LIMITS.commentLength).min(1, "Required."),
 });
 
+// --- Auth (Milestone 7) -----------------------------------------------------
+const email = z
+  .string({ error: "Required." })
+  .trim()
+  .min(1, "Required.")
+  .max(254, "Email is too long.")
+  .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a valid email.");
+
+const username = z
+  .string({ error: "Required." })
+  .trim()
+  .regex(/^[A-Za-z0-9_.]{3,30}$/, "3–30 characters: letters, numbers, dot or underscore.");
+
+export const loginSchema = z.object({
+  email,
+  password: z.string({ error: "Required." }).min(1, "Required."),
+});
+
+export const registerSchema = z.object({
+  name: z.string({ error: "Required." }).trim().min(1, "Required.").max(80, "Name is too long."),
+  username,
+  email,
+  password: z
+    .string({ error: "Required." })
+    .min(8, "Use at least 8 characters.")
+    .max(200, "Password is too long."),
+});
+
 // Parse `data` with `schema`, or throw a 400 AppError carrying field messages.
 // Keeps every route handler / action from repeating the same try/catch.
 export function parse(schema, data) {

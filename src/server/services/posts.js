@@ -10,13 +10,20 @@ import { serializePost } from "../serialize.js";
 const FEED_LIMIT = 20;
 
 // Include that gives serializePost everything it needs, scoped to one viewer.
+// With no viewer (logged-out read) the per-viewer filters are omitted entirely
+// — Prisma rejects `userId: null` on a required field — so serializePost sees
+// no likes/bookmarks arrays and reports both flags false.
 function postInclude(viewerId) {
   return {
     author: true,
     tags: true,
     _count: { select: { likes: true, comments: true } },
-    likes: { where: { userId: viewerId }, select: { userId: true } },
-    bookmarks: { where: { userId: viewerId }, select: { userId: true } },
+    ...(viewerId
+      ? {
+          likes: { where: { userId: viewerId }, select: { userId: true } },
+          bookmarks: { where: { userId: viewerId }, select: { userId: true } },
+        }
+      : {}),
   };
 }
 
@@ -39,7 +46,7 @@ export async function listFeed(viewer, { cursor, limit = FEED_LIMIT } = {}) {
     orderBy: { createdAt: "desc" },
     take: take + 1, // one extra to detect the next page
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    include: postInclude(viewer.id),
+    include: postInclude(viewer?.id ?? null), // viewer null for logged-out reads
   });
   const hasMore = posts.length > take;
   const page = hasMore ? posts.slice(0, take) : posts;
@@ -50,7 +57,7 @@ export async function listFeed(viewer, { cursor, limit = FEED_LIMIT } = {}) {
 }
 
 export async function getPost(viewer, id) {
-  const post = await prisma.post.findUnique({ where: { id }, include: postInclude(viewer.id) });
+  const post = await prisma.post.findUnique({ where: { id }, include: postInclude(viewer?.id ?? null) });
   if (!post) throw notFound("Post not found.");
   return serializePost(post);
 }
@@ -89,7 +96,10 @@ export async function updatePost(user, id, input) {
 export async function deletePost(user, id) {
   const existing = await prisma.post.findUnique({ where: { id }, select: { authorId: true } });
   if (!existing) throw notFound("Post not found.");
-  if (existing.authorId !== user.id) throw forbidden("You can only delete your own posts.");
+  // Owner can delete their own; an ADMIN can delete any post (moderation).
+  if (existing.authorId !== user.id && user.accountRole !== "ADMIN") {
+    throw forbidden("You can only delete your own posts.");
+  }
   await prisma.post.delete({ where: { id } }); // comments/likes cascade
   return { id };
 }

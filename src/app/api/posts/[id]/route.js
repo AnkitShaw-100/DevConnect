@@ -1,10 +1,11 @@
 // /api/posts/[id] — one post: read, edit, delete.
 import { handle, json, readJson } from "@/server/http";
-import { getCurrentUser } from "@/server/current-user";
+import { getCurrentUser, getOptionalUser } from "@/server/current-user";
 import { deletePost, getPost, updatePost } from "@/server/services/posts";
 
+// Public read; writes below require a signed-in user.
 export const GET = handle(async (_request, { params }) => {
-  const user = await getCurrentUser();
+  const user = await getOptionalUser();
   const { id } = await params;
   return json(await getPost(user, id));
 });

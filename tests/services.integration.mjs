@@ -6,7 +6,6 @@ import "dotenv/config";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "../src/lib/db.js";
-import { getCurrentUser } from "../src/server/current-user.js";
 import * as posts from "../src/server/services/posts.js";
 import * as comments from "../src/server/services/comments.js";
 import * as likes from "../src/server/services/likes.js";
@@ -20,15 +19,19 @@ before(async () => {
   } catch (error) {
     throw new Error(`No database. Migrate + seed first.\n${error.message}`);
   }
-  me = await getCurrentUser();
+  // getCurrentUser() now reads the Auth.js session, which doesn't exist in a
+  // plain-Node test, so load the seeded user directly. Services take an
+  // explicit user argument, so this is all the tests need.
+  me = await prisma.user.findUniqueOrThrow({ where: { username: "jordanlee" } });
 });
 
 after(async () => {
   await prisma.$disconnect();
 });
 
-test("getCurrentUser returns the seeded demo user", () => {
+test("the seeded demo user exists", () => {
   assert.equal(me.username, "jordanlee");
+  assert.equal(me.accountRole, "USER");
 });
 
 test("listFeed returns posts newest-first with author, counts and viewer flags", async () => {
@@ -60,6 +63,17 @@ test("createPost derives tags from hashtags, then delete cleans up", async () =>
   await assert.rejects(posts.getPost(me, created.id), (e) => e.status === 404);
 });
 
+test("listFeed works for a logged-out viewer (no per-viewer flags)", async () => {
+  const { posts: feed } = await posts.listFeed(null, { limit: 10 });
+  assert.equal(feed.length, 3);
+  // No viewer => nothing is liked/bookmarked by "me".
+  assert.equal(feed.every((p) => p.likedByViewer === false), true);
+  assert.equal(feed.every((p) => p.bookmarkedByViewer === false), true);
+  // Public data (author, counts) is still present.
+  assert.equal(feed[0].author.username, "priyacodes");
+  assert.equal(typeof feed[0].counts.likes, "number");
+});
+
 test("createPost rejects an empty post (Zod)", async () => {
   await assert.rejects(posts.createPost(me, { content: "   " }), (e) => e.status === 400 && Boolean(e.details.content));
 });
@@ -74,6 +88,35 @@ test("you can only edit/delete your own post", async () => {
 
 test("updatePost on a missing post is 404", async () => {
   await assert.rejects(posts.updatePost(me, "nope", { content: "x" }), (e) => e.status === 404);
+});
+
+test("roles: a non-owner USER is forbidden, but an ADMIN can delete any post", async () => {
+  const suffix = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const post = await posts.createPost(me, { content: `moderate me ${suffix}` });
+  const admin = await prisma.user.create({
+    data: {
+      username: `mod_${suffix}`,
+      name: "Moderator",
+      role: "Developer",
+      bio: "",
+      location: "",
+      avatarColor: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+      email: `mod_${suffix}@example.com`,
+      accountRole: "ADMIN",
+    },
+  });
+  try {
+    // A non-owner regular user may not delete someone else's post.
+    const stranger = await prisma.user.findUniqueOrThrow({ where: { username: "priyacodes" } });
+    await assert.rejects(posts.deletePost(stranger, post.id), (e) => e.status === 403);
+    // An admin may (moderation).
+    const result = await posts.deletePost(admin, post.id);
+    assert.equal(result.id, post.id);
+    assert.equal(await prisma.post.findUnique({ where: { id: post.id } }), null);
+  } finally {
+    await prisma.post.deleteMany({ where: { id: post.id } });
+    await prisma.user.delete({ where: { id: admin.id } });
+  }
 });
 
 test("addComment appends and is returned with its author; missing post is 404", async () => {

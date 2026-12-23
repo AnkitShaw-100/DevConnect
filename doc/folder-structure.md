@@ -409,6 +409,39 @@ Server ka sach `src/lib/schemas.js` (Zod) hai. Client ki `validation.js` sirf tu
 
 ---
 
+## 14. 🔐 Authentication (Milestone 7) — Auth.js, sessions, roles
+
+Milestone 6 ka `getCurrentUser()` ek stub tha; ab real auth hai: **Auth.js v5**, email+password login, **JWT session**, aur server-side authorization. **App UI abhi bhi dummy data pe** — login/register pages kaam karte hain. Navbar mein ek **"Sign in" button** hai (`/login`); session-aware navbar aur working Sign out UI-wiring milestone mein (account menu ka Sign out abhi disabled, taaki e2e intact rahe).
+
+### Files
+| File | Kya |
+|---|---|
+| `src/auth.config.js` | Edge-safe base config: JWT + session callbacks (id, username, accountRole), signIn page `/login` |
+| `src/auth.js` | `NextAuth()` + Credentials provider. `authorize()` = loginSchema + DB lookup + scrypt verify. Exports `handlers, auth, signIn, signOut` |
+| `src/app/api/auth/[...nextauth]/route.js` | Auth.js ke GET/POST endpoints |
+| `src/lib/password.js` | `hashPassword`/`verifyPassword` — Node built-in `scrypt`, zero dependency, constant-time |
+| `src/server/services/users.js` | `registerUser()` — Zod + uniqueness + hash + create |
+| `src/server/current-user.js` | `getCurrentUser()` (throws 401), `getOptionalUser()` (null), `assertAdmin()` — session se |
+| `src/app/login/page.js`, `register/page.js` | Auth pages (patli, forms render karti hain) |
+| `src/components/auth/login-form.jsx`, `register-form.jsx` | Client forms (`signIn` / `registerAction`) |
+
+### Model change
+`User` mein `email` (unique), `passwordHash`, aur `accountRole` (`USER`/`ADMIN` enum — authorization role, display `role` job-title se **alag**). Migration `add_auth_fields`. Seed har demo user ko `email` + password `password123` (dev only), sab `USER`.
+
+### Rules
+- **Public read, login for writes:** feed/post GET logged-out bhi 200; mutations (POST/PATCH/DELETE) pe 401.
+- **Ownership + roles:** apna post hi edit/delete; `ADMIN` kisi bhi post ko delete kar sakta (moderation).
+- **Sessions JWT** (Credentials provider ke saath zaroori). `AUTH_SECRET` `.env` mein chahiye (`npx auth secret`).
+- **Server kabhi client auth pe bharosa nahi** — har mutation getCurrentUser + Zod re-validate.
+
+### Next.js 16 note
+`next-auth@beta` (v5.0.0-beta.32), install `--legacy-peer-deps`. Next 16 ne `middleware.ts` ko `proxy.ts` rename kiya; hum middleware use nahi karte — protection server-side (`getCurrentUser`) se hai. Lint ke liye `typescript@6` pin kiya (typescript-eslint abhi TS7 support nahi karta).
+
+### Tests
+`tests/auth.test.mjs` (password + schemas, DB nahi chahiye), `tests/auth.integration.mjs` (register, duplicate email/username, lowercase — DB chahiye). `npm run test:db` ab serial (`--test-concurrency=1`) chalti hai.
+
+---
+
 ## 🎨 Theme colours kahan rehte hain
 
 **Saare rang ek hi jagah hain: `src/app/globals.css`.** Components mein ab `bg-white`, `text-neutral-900`, `bg-blue-50` jaise fixed rang nahi likhe; wo **theme tokens** use karte hain.

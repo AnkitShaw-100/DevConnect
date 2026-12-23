@@ -15,7 +15,7 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "db:reset": "prisma migrate reset",
-    "test:db": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/*.integration.mjs"
+    "test:db": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 tests/*.integration.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -26,6 +26,7 @@
     "dotenv": "17.4.2",
     "lucide-react": "^1.80.0",
     "next": "16.4.6",
+    "next-auth": "^5.0.0-beta.32",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-icons": "^5.7.0",
@@ -39,6 +40,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "prisma": "7.10.1",
-    "tailwindcss": "4.3.3"
+    "tailwindcss": "4.3.3",
+    "typescript": "^6.0.3"
   }
 }

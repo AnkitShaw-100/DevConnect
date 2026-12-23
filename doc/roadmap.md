@@ -95,7 +95,7 @@ topic affinities); active user → collaborative takes the lead.
 
 ## 4. Cost & hardware (verified)
 
-- **Build + deploy: 100% free** — Next.js + Neon (free Postgres) + Vercel (free Hobby).
+- **Build + deploy: 100% free** — Next.js + Supabase (free Postgres) + Vercel (free Hobby).
 - Live recommender runs in Postgres/Next.js — no model to host, free.
 - **Machine:** i3-1215U, 7.7 GB RAM, Intel UHD (no GPU), C: ~10 GB free, D: ~90 GB free.
   - The laptop only runs the **Next.js app + Prisma/DB client**. No ML runs locally.
@@ -107,9 +107,9 @@ topic affinities); active user → collaborative takes the lead.
   1. Colab trains on the Engage Corpus → produces small artifacts: **user topic-affinity
      vectors**, **item/topic-similarity tables**, and/or a compact model.
   2. Export those artifacts (CSV/JSON/parquet, a few MB).
-  3. Load them into **Postgres** (Neon) so the Next.js feed reads them at request time.
+  3. Load them into **Postgres** (Supabase) so the Next.js feed reads them at request time.
   - Net effect: the expensive math is done in Colab ahead of time; the deployed app only
-    does fast table reads + the blend. Keeps Vercel/Neon free-tier happy and needs no
+    does fast table reads + the blend. Keeps Vercel/Supabase free-tier happy and needs no
     model server.
 
 ---
@@ -122,7 +122,7 @@ topic affinities); active user → collaborative takes the lead.
 - **M2** — Routing & page structure ✅
 - **M3** — Reusable components & frontend interactions ✅
 - **M4** — UI polish & accessibility ✅
-- **M5** — Database architecture (Prisma 7 + PostgreSQL/Neon) ✅
+- **M5** — Database architecture (Prisma 7 + PostgreSQL/Supabase) ✅
 - **M6** — Next.js backend fundamentals (route handlers, Server Actions, Zod, errors) ✅
 
 ### Phase 2 (remaining) — Backend & database
@@ -149,7 +149,7 @@ topic affinities); active user → collaborative takes the lead.
 - **M17** — Content-based recommender: interest onboarding → topic vectors → "Recommended for you" feed.
 - **M18** — Signal-based + collaborative: `Impression` log, item-item co-occurrence from real behaviour; hybrid blend.
 - **M19** — Offline training/validation on the Engage Corpus (Roles 2–3); matrix factorization / hybrid; metrics (recall@10, nDCG). Portfolio piece.
-- **M20** — (optional) Semantic recommender: post embeddings + `pgvector` on Neon.
+- **M20** — (optional) Semantic recommender: post embeddings + `pgvector` on Supabase.
 
 ---
 

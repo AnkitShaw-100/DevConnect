@@ -12,6 +12,7 @@ import * as posts from "@/server/services/posts";
 import * as comments from "@/server/services/comments";
 import * as likes from "@/server/services/likes";
 import * as follows from "@/server/services/follows";
+import { registerUser } from "@/server/services/users";
 
 // Run a mutation, refresh the affected routes, and return a plain result the
 // client can branch on: { ok: true, data } or { ok: false, error }.
@@ -20,6 +21,17 @@ async function run(mutate, revalidate = [paths.home]) {
     const user = await getCurrentUser();
     const data = await mutate(user);
     for (const path of revalidate) revalidatePath(path);
+    return { ok: true, data };
+  } catch (error) {
+    return { ok: false, error: toClientError(error).body.error };
+  }
+}
+
+// Registration has no current user yet, so it bypasses run() (which resolves
+// one). The service re-validates input and enforces uniqueness on the server.
+export async function registerAction(input) {
+  try {
+    const data = await registerUser(input);
     return { ok: true, data };
   } catch (error) {
     return { ok: false, error: toClientError(error).body.error };

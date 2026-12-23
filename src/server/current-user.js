@@ -1,15 +1,29 @@
+// The signed-in user, resolved from the Auth.js session (JWT). Milestone 7
+// replaced the hard-coded demo stub with this: the session carries the user id,
+// and we load the full row so callers get accountRole, name, etc.
+//
+//   getCurrentUser()  -> the user, or throws 401 (use for writes / protected ops)
+//   getOptionalUser() -> the user, or null (use for public reads)
 import { prisma } from "../lib/db.js";
-import { currentUsername } from "../data/current-user.js";
-import { unauthorized } from "./errors.js";
+import { auth } from "../auth.js";
+import { forbidden, unauthorized } from "./errors.js";
 
-// The signed-in user, resolved from the database. There's no auth yet, so this
-// is a stub that always returns the seeded demo user. When Next.js auth lands
-// (a later milestone), only this function changes: read the session, look up
-// the user, and every route handler / server action gets the real user.
+export async function getOptionalUser() {
+  const session = await auth();
+  const id = session?.user?.id;
+  if (!id) return null;
+  return prisma.user.findUnique({ where: { id } });
+}
+
 export async function getCurrentUser() {
-  const user = await prisma.user.findUnique({ where: { username: currentUsername } });
-  if (!user) {
-    throw unauthorized("No current user. Run the database seed first.");
-  }
+  const user = await getOptionalUser();
+  if (!user) throw unauthorized("You must be signed in.");
+  return user;
+}
+
+// Server-side authorization: throw unless the user is an admin. Authentication
+// never implies authorization — this is checked separately, on the server.
+export function assertAdmin(user) {
+  if (user?.accountRole !== "ADMIN") throw forbidden("Admins only.");
   return user;
 }

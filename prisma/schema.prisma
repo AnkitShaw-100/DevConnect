@@ -23,6 +23,14 @@ model User {
   bio        String
   location   String
   avatarColor String
+  // --- Auth (Milestone 7) ---
+  // email/passwordHash are nullable so this column can be added to existing
+  // rows without a destructive migration; the seed backfills them. A user with
+  // a null passwordHash simply can't sign in with a password.
+  email        String?     @unique
+  passwordHash String?
+  // Authorization role, SEPARATE from the display `role` job title above.
+  accountRole  AccountRole @default(USER)
   // Postgres scalar list: a user's tech skills, no join table needed.
   skills     String[] @default([])
   joinedAt   DateTime @default(now())
@@ -129,4 +137,11 @@ model Follow {
 
   @@id([followerId, followingId])
   @@index([followingId]) // "who follows this user" (follower counts)
+}
+
+/// Authorization role, separate from the display `role` job title on User.
+/// USER is everyone; ADMIN can moderate (e.g. delete any post).
+enum AccountRole {
+  USER
+  ADMIN
 }

@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { Bell } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "cn";
 import { Logo } from "@/components/layout/logo";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { SearchBar } from "@/components/layout/search-bar";
@@ -31,6 +33,15 @@ export function Navbar() {
               aria-hidden="true"
             />
           </Button>
+          {/* Visible entry to auth. The dummy account menu stays until the UI is
+              wired to the session (later milestone); a working Sign out lives
+              there then. */}
+          <Link
+            href="/login"
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "hidden rounded-full sm:inline-flex")}
+          >
+            Sign in
+          </Link>
           <UserMenu user={currentUser} />
         </div>
       </div>
