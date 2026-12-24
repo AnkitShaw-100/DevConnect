@@ -12,6 +12,7 @@ import * as posts from "@/server/services/posts";
 import * as comments from "@/server/services/comments";
 import * as likes from "@/server/services/likes";
 import * as follows from "@/server/services/follows";
+import * as bookmarks from "@/server/services/bookmarks";
 import { registerUser, updateProfile, setInterests } from "@/server/services/users";
 
 // Run a mutation, refresh the affected routes, and return a plain result the
@@ -63,12 +64,24 @@ export async function addCommentAction(postId, input) {
   return run((user) => comments.addComment(user, postId, input));
 }
 
+export async function deleteCommentAction(commentId) {
+  return run((user) => comments.deleteComment(user, commentId));
+}
+
 export async function likePostAction(postId) {
   return run((user) => likes.likePost(user, postId));
 }
 
 export async function unlikePostAction(postId) {
   return run((user) => likes.unlikePost(user, postId));
+}
+
+export async function bookmarkPostAction(postId) {
+  return run((user) => bookmarks.bookmarkPost(user, postId), [paths.home, paths.bookmarks]);
+}
+
+export async function unbookmarkPostAction(postId) {
+  return run((user) => bookmarks.unbookmarkPost(user, postId), [paths.home, paths.bookmarks]);
 }
 
 export async function followAction(username) {

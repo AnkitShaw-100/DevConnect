@@ -495,6 +495,25 @@ Format spec: **`doc/corpus-import.md`**. Corpus seed **additive aur alag** hai (
 
 ---
 
+## 17. 🔁 Social interactions (Milestone 10)
+
+like / comment / bookmark / follow ka server-side layer **poora aur consistent**. Likes/follows M6 mein the; comments ka add/list tha. Ab: **bookmark** ka service/API/action (jo missing tha), **comment delete**, aur har op pe **dedupe + consistency**. **Feed/interactions UI abhi dummy data pe** — in buttons ko DB se jodna **M11** mein.
+
+| Interaction | Service | API | Dedupe / consistency |
+|---|---|---|---|
+| Like / unlike | `likes.js` | `POST/DELETE /api/posts/[id]/likes` | upsert/deleteMany; `likes` count + `likedByViewer` |
+| Comment add | `comments.addComment` | `POST /api/posts/[id]/comments` | post ke `_count` se count |
+| Comment delete | `comments.deleteComment` **(naya)** | `DELETE .../comments/[commentId]` | comment-author / post-author / ADMIN; missing → 404 |
+| Bookmark / unbookmark | `bookmarks.js` **(naya)** | `POST/DELETE /api/posts/[id]/bookmark` | upsert/deleteMany; **private**; `bookmarkedByViewer` |
+| Follow / unfollow | `follows.js` | `POST/DELETE /api/developers/[username]/follow` | upsert/deleteMany; self-follow reject; `followers` count |
+
+**Dedupe:** composite primary keys (`userId,postId` aur `followerId,followingId`) DB level pe duplicate rokte hain; writes `upsert` (idempotent), deletes `deleteMany` (absent ho to error nahi). **Consistency:** har op fresh state (count + viewer flag) deta hai; post delete apne comments/likes/bookmarks ko cascade karta. Bookmarks **private** hain (koi public count nahi). `bookmarks.listBookmarkedPosts(user)` service bhi hai (bookmarks page M11 mein wire hogi). `postInclude` ab `posts.js` se export hota hai (bookmark list wahi feed-shape reuse kare).
+
+### Tests
+`tests/interactions.integration.mjs` (DB chahiye): like/bookmark/follow dedupe + idempotency, comment-delete authorization, missing-post 404, post-delete cascade — throwaway `m10_` users (user delete cascade se cleanup).
+
+---
+
 ## 🎨 Theme colours kahan rehte hain
 
 **Saare rang ek hi jagah hain: `src/app/globals.css`.** Components mein ab `bg-white`, `text-neutral-900`, `bg-blue-50` jaise fixed rang nahi likhe; wo **theme tokens** use karte hain.

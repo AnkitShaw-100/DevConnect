@@ -13,7 +13,7 @@ const FEED_LIMIT = 20;
 // With no viewer (logged-out read) the per-viewer filters are omitted entirely
 // — Prisma rejects `userId: null` on a required field — so serializePost sees
 // no likes/bookmarks arrays and reports both flags false.
-function postInclude(viewerId) {
+export function postInclude(viewerId) {
   return {
     author: true,
     tags: true,

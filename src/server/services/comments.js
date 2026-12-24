@@ -1,7 +1,7 @@
 // Comment service: list and create comments for a post.
 import { prisma } from "../../lib/db.js";
 import { createCommentSchema, parse } from "../../lib/schemas.js";
-import { notFound } from "../errors.js";
+import { forbidden, notFound } from "../errors.js";
 import { serializeComment } from "../serialize.js";
 
 async function assertPostExists(postId) {
@@ -27,4 +27,25 @@ export async function addComment(author, postId, input) {
     include: { author: true },
   });
   return serializeComment(comment);
+}
+
+// Delete a comment. The comment's author can delete their own; the author of
+// the POST can moderate comments on their post; an ADMIN can delete any.
+// Ownership is enforced on the server, never trusted from the client.
+export async function deleteComment(user, commentId) {
+  const comment = await prisma.comment.findUnique({
+    where: { id: commentId },
+    select: { id: true, authorId: true, postId: true, post: { select: { authorId: true } } },
+  });
+  if (!comment) throw notFound("Comment not found.");
+
+  const isCommentAuthor = comment.authorId === user.id;
+  const isPostAuthor = comment.post.authorId === user.id;
+  const isAdmin = user.accountRole === "ADMIN";
+  if (!isCommentAuthor && !isPostAuthor && !isAdmin) {
+    throw forbidden("You can't delete this comment.");
+  }
+
+  await prisma.comment.delete({ where: { id: commentId } });
+  return { id: comment.id, postId: comment.postId };
 }
