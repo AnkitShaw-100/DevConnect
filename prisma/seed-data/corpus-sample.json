@@ -1,0 +1,182 @@
+{
+  "_comment": "Representative SAMPLE of the Reddit Engage Corpus (Role 1 — seed content), hand-authored to match the export format your Colab preprocessing produces. Replace this file (or point CORPUS_FILE at your export) to seed the real tech-filtered corpus. One record per post; see doc/corpus-import.md for the field spec.",
+  "source": "sample",
+  "records": [
+    {
+      "externalId": "s-reactjs-001",
+      "subreddit": "reactjs",
+      "author": "mira_builds",
+      "authorName": "Mira Chandra",
+      "title": "useEffect cleanup gotcha with async fetches",
+      "content": "Spent two hours on a race condition today. If an effect kicks off an async fetch, the cleanup has to ignore the stale response or you get flicker on fast navigation. An AbortController in the cleanup fixed it.",
+      "type": "TEXT",
+      "createdAt": "2026-11-02T09:15:00Z",
+      "score": 214
+    },
+    {
+      "externalId": "s-reactjs-002",
+      "subreddit": "reactjs",
+      "author": "devkoda",
+      "authorName": "Koda N.",
+      "title": "Is it worth migrating to Server Components incrementally?",
+      "content": "We have a large CRA app. Is it possible to adopt RSC gradually, or is it all-or-nothing? How did your migration go?",
+      "type": "QUESTION",
+      "createdAt": "2026-11-05T14:40:00Z",
+      "score": 98
+    },
+    {
+      "externalId": "s-nextjs-001",
+      "subreddit": "nextjs",
+      "author": "mira_builds",
+      "authorName": "Mira Chandra",
+      "title": "Shipped my first app on the App Router",
+      "content": "I just launched a tiny habit tracker built entirely on the Next.js App Router with server actions. No client state library at all. Check it out and tell me what breaks.",
+      "type": "SHOWCASE",
+      "createdAt": "2026-11-08T18:05:00Z",
+      "score": 331
+    },
+    {
+      "externalId": "s-nextjs-002",
+      "subreddit": "nextjs",
+      "author": "arka_t",
+      "authorName": "Arka T.",
+      "title": "Caching mental model that finally clicked",
+      "content": "The request memoization vs data cache vs full route cache layering confused me for weeks. Drawing them as four separate boxes with different lifetimes is what made it stick.",
+      "type": "TEXT",
+      "createdAt": "2026-11-10T11:20:00Z",
+      "score": 156
+    },
+    {
+      "externalId": "s-node-001",
+      "subreddit": "node",
+      "author": "streamsam",
+      "authorName": "Sam Rivers",
+      "title": "Backpressure in streams, minimal example",
+      "content": "```js\nconst { pipeline } = require('node:stream/promises');\nawait pipeline(readable, transform, writable);\n```\npipeline() handles backpressure and cleanup for you. Stop wiring .pipe() by hand.",
+      "type": "CODE",
+      "createdAt": "2026-11-12T08:00:00Z",
+      "score": 189
+    },
+    {
+      "externalId": "s-node-002",
+      "subreddit": "node",
+      "author": "devkoda",
+      "authorName": "Koda N.",
+      "title": "Why is my event loop blocked?",
+      "content": "A sync JSON.parse on a 40MB payload was freezing my server. How do you profile event-loop lag in production without too much overhead?",
+      "type": "QUESTION",
+      "createdAt": "2026-11-13T16:45:00Z",
+      "score": 77
+    },
+    {
+      "externalId": "s-rust-001",
+      "subreddit": "rust",
+      "author": "ferris_fan",
+      "authorName": "Lena O.",
+      "title": "Borrow checker finally clicked",
+      "content": "After a month of fighting it, I realize the borrow checker was right every single time. The errors are a design review, not an obstacle.",
+      "type": "TEXT",
+      "createdAt": "2026-11-15T13:30:00Z",
+      "score": 402
+    },
+    {
+      "externalId": "s-rust-002",
+      "subreddit": "rust",
+      "author": "streamsam",
+      "authorName": "Sam Rivers",
+      "title": "Tiny CLI I open sourced",
+      "content": "I built a fast ripgrep-style line counter in Rust and open sourced it this weekend. First real crate I have published.",
+      "type": "SHOWCASE",
+      "createdAt": "2026-11-16T19:10:00Z",
+      "score": 275
+    },
+    {
+      "externalId": "s-golang-001",
+      "subreddit": "golang",
+      "author": "arka_t",
+      "authorName": "Arka T.",
+      "title": "Context cancellation pattern",
+      "content": "```go\nctx, cancel := context.WithTimeout(ctx, 2*time.Second)\ndefer cancel()\nselect {\ncase <-ctx.Done():\n    return ctx.Err()\ncase res := <-work:\n    return res\n}\n```\nAlways defer cancel, even with a timeout.",
+      "type": "CODE",
+      "createdAt": "2026-11-18T07:25:00Z",
+      "score": 221
+    },
+    {
+      "externalId": "s-python-001",
+      "subreddit": "python",
+      "author": "snakecharm",
+      "authorName": "Priya V.",
+      "title": "Dataclasses over dicts for config",
+      "content": "Switched a config blob from nested dicts to dataclasses. Type hints plus autocomplete made the whole module easier to reason about.",
+      "type": "TEXT",
+      "createdAt": "2026-11-19T10:50:00Z",
+      "score": 143
+    },
+    {
+      "externalId": "s-python-002",
+      "subreddit": "python",
+      "author": "devkoda",
+      "authorName": "Koda N.",
+      "title": "How to speed up a pandas groupby?",
+      "content": "A groupby over 10M rows takes 40s. Is it possible to vectorize this or should I reach for polars? Any benchmarks appreciated.",
+      "type": "QUESTION",
+      "createdAt": "2026-11-20T15:05:00Z",
+      "score": 112
+    },
+    {
+      "externalId": "s-webdev-001",
+      "subreddit": "webdev",
+      "author": "mira_builds",
+      "authorName": "Mira Chandra",
+      "title": "CSS container queries changed my layouts",
+      "content": "Media queries always felt wrong for components. Container queries let a card decide its own layout based on its slot, not the viewport. Huge.",
+      "type": "TEXT",
+      "createdAt": "2026-11-21T12:15:00Z",
+      "score": 268
+    },
+    {
+      "externalId": "s-typescript-001",
+      "subreddit": "typescript",
+      "author": "arka_t",
+      "authorName": "Arka T.",
+      "title": "satisfies is underrated",
+      "content": "```ts\nconst routes = {\n  home: '/',\n  profile: '/profile',\n} satisfies Record<string, string>;\n```\nYou keep the literal types AND get the constraint check. Best of both.",
+      "type": "CODE",
+      "createdAt": "2026-11-22T09:40:00Z",
+      "score": 310
+    },
+    {
+      "externalId": "s-devops-001",
+      "subreddit": "devops",
+      "author": "ferris_fan",
+      "authorName": "Lena O.",
+      "title": "Cut our CI time in half",
+      "content": "Caching the dependency layer and running the test matrix in parallel took our pipeline from 18 minutes to 8. The win was mostly the cache key.",
+      "type": "TEXT",
+      "createdAt": "2026-11-23T17:55:00Z",
+      "score": 198
+    },
+    {
+      "externalId": "s-programming-001",
+      "subreddit": "programming",
+      "author": "snakecharm",
+      "authorName": "Priya V.",
+      "title": "Should I learn a second language deeply or many shallowly?",
+      "content": "Early-ish in my career. Is it better to go deep on one ecosystem or get comfortable across several? How did it play out for you?",
+      "type": "QUESTION",
+      "createdAt": "2026-11-24T08:30:00Z",
+      "score": 85
+    },
+    {
+      "externalId": "s-webdev-002",
+      "subreddit": "webdev",
+      "author": "streamsam",
+      "authorName": "Sam Rivers",
+      "title": "Launched a free color-contrast checker",
+      "content": "I made a small accessibility tool that checks WCAG contrast as you type and suggests the nearest passing shade. Open sourced it too.",
+      "type": "SHOWCASE",
+      "createdAt": "2026-11-25T20:00:00Z",
+      "score": 357
+    }
+  ]
+}

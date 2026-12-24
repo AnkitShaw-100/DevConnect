@@ -53,6 +53,19 @@ test("updatePostSchema: content is required", () => {
   assert.throws(() => parse(updatePostSchema, {}));
 });
 
+test("createPostSchema: type defaults to TEXT and only accepts known values", () => {
+  assert.equal(parse(createPostSchema, { content: "hi" }).type, "TEXT");
+  assert.equal(parse(createPostSchema, { content: "hi", type: "QUESTION" }).type, "QUESTION");
+  assert.throws(() => parse(createPostSchema, { content: "hi", type: "RANT" }));
+  assert.throws(() => parse(createPostSchema, { content: "hi", type: "text" })); // case-sensitive
+});
+
+test("updatePostSchema: type is optional but validated when present", () => {
+  assert.equal(parse(updatePostSchema, { content: "x" }).type, undefined);
+  assert.equal(parse(updatePostSchema, { content: "x", type: "CODE" }).type, "CODE");
+  assert.throws(() => parse(updatePostSchema, { content: "x", type: "nope" }));
+});
+
 test("createCommentSchema: required and length-limited", () => {
   assert.equal(parse(createCommentSchema, { content: " hi " }).content, "hi");
   assert.throws(() => parse(createCommentSchema, { content: "" }));

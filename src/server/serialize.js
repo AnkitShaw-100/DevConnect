@@ -24,6 +24,7 @@ export function serializePost(post) {
     id: post.id,
     content: post.content,
     images: post.images,
+    type: post.type,
     createdAt: post.createdAt.toISOString(),
     author: serializeUser(post.author),
     tags: post.tags.map((tag) => tag.label),

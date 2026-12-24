@@ -472,6 +472,29 @@ Signed-in user ab apni **profile edit** kar sakta hai aur **interests** chun sak
 
 ---
 
+## 16. 📝 Post types & corpus seeding (Milestone 9)
+
+Do cheezein: har post ab ek **type** rakhta hai, aur ek **corpus ingestion** pipeline hai jo tech-subreddit content ko DevConnect posts mein badalti hai (recommender ka "seed content" — Role 1). Corpus ka bhaari kaam (download/filter) **Google Colab** mein hota hai; app sirf chhota export file ingest karti hai. **Feed abhi bhi dummy data pe** — corpus posts feed mein M11 mein dikhenge.
+
+### Post.type
+`Post.type` enum: `TEXT` / `CODE` / `SHOWCASE` / `QUESTION` (default `TEXT`). Migration `add_post_type` (non-destructive) + `Post_type_idx` index (type-aware ranking ke liye). `createPost`/`updatePost` type accept + validate karte hain (Zod `postType`). `inferPostType(content)` (pure heuristic) seeded corpus posts ko type deta hai.
+
+### Corpus ingestion (bridge: subreddit = Tag)
+| File | Kya |
+|---|---|
+| `src/lib/corpus-normalize.js` | Pure normalisers (prisma-free, unit-tested): `subredditToTag`, `authorToUsername`, `normalizeRecord` |
+| `src/server/services/corpus.js` | `ingestCorpus(records)` — Prisma writes, **idempotent** (post id = `corpus-<externalId>`), subreddit→Tag, author→login-less User |
+| `prisma/seed-corpus.mjs` | `npm run db:seed:corpus` — file padhti hai, `ingestCorpus` call karti hai. `CORPUS_FILE=...` se apna Colab export |
+| `prisma/seed-data/corpus-sample.json` | Committed representative sample (16 dev posts) — Colab export ka format dikhata hai |
+| `src/server/services/posts.js` | `countsByType()` — content-management overview (har type ka zero-filled count) |
+
+Format spec: **`doc/corpus-import.md`**. Corpus seed **additive aur alag** hai (base `prisma/seed.mjs` ko nahi chhoota), isliye base demo counts intact. Corpus users ke paas email/password nahi (sign in nahi kar sakte). License: Engage Corpus CC-BY-NC-4.0 (non-commercial).
+
+### Tests
+`tests/corpus.test.mjs` (unit: inferPostType + normalisers, DB nahi chahiye), `tests/corpus.integration.mjs` (ingest/idempotency/skip-malformed + createPost/updatePost type + countsByType — isolated `itest` fixture, cleanup ke saath). `tests/schemas.test.mjs` mein post-type schema tests.
+
+---
+
 ## 🎨 Theme colours kahan rehte hain
 
 **Saare rang ek hi jagah hain: `src/app/globals.css`.** Components mein ab `bg-white`, `text-neutral-900`, `bg-blue-50` jaise fixed rang nahi likhe; wo **theme tokens** use karte hain.

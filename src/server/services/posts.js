@@ -2,7 +2,7 @@
 // Pure async functions over Prisma (no Next.js APIs), so they're testable in
 // plain Node and reused by both route handlers and server actions.
 import { prisma } from "../../lib/db.js";
-import { extractHashtags } from "../../lib/validation.js";
+import { extractHashtags, POST_TYPES } from "../../lib/validation.js";
 import { createPostSchema, updatePostSchema, parse } from "../../lib/schemas.js";
 import { forbidden, notFound } from "../errors.js";
 import { serializePost } from "../serialize.js";
@@ -82,6 +82,7 @@ export async function createPost(author, input) {
     data: {
       content: data.content,
       images: data.images,
+      type: data.type,
       authorId: author.id,
       tags: { connect: tags },
     },
@@ -100,10 +101,23 @@ export async function updatePost(user, id, input) {
   const tags = await connectTagsFromContent(data.content);
   const post = await prisma.post.update({
     where: { id },
-    data: { content: data.content, tags: { set: tags } },
+    data: {
+      content: data.content,
+      tags: { set: tags },
+      ...(data.type ? { type: data.type } : {}), // only change type when provided
+    },
     include: postInclude(user.id),
   });
   return serializePost(post);
+}
+
+// Content-management overview: how many posts of each type exist. Returns an
+// object keyed by every PostType (zero-filled), so callers get a stable shape.
+export async function countsByType() {
+  const grouped = await prisma.post.groupBy({ by: ["type"], _count: { _all: true } });
+  const counts = Object.fromEntries(POST_TYPES.map((t) => [t, 0]));
+  for (const row of grouped) counts[row.type] = row._count._all;
+  return counts;
 }
 
 export async function deletePost(user, id) {

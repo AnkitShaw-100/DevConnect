@@ -24,6 +24,42 @@ export const LIMITS = {
 const isEmpty = (errors) => Object.keys(errors).length === 0;
 const text = (value) => (typeof value === "string" ? value.trim() : "");
 
+// Post content types (Milestone 9). Order is irrelevant; TEXT is the default.
+export const POST_TYPES = ["TEXT", "CODE", "SHOWCASE", "QUESTION"];
+
+// Best-effort guess of a post's type from its text. Used to type seeded corpus
+// posts (and as a fallback when a create request omits an explicit type). Pure
+// and deterministic. Priority: CODE > QUESTION > SHOWCASE > TEXT.
+export function inferPostType(content) {
+  const value = typeof content === "string" ? content : "";
+  const lower = value.toLowerCase();
+
+  // A fenced block or several code-ish lines => CODE.
+  const codeish =
+    /```/.test(value) ||
+    /(^|\n)\s{4,}\S/.test(value) || // indented code line
+    /[;{}]\s*(\n|$)/.test(value) || // statement/brace endings
+    /\b(function|const|let|var|=>|import |class |def |public |SELECT )\b/.test(value);
+  if (codeish) return "CODE";
+
+  // A direct question => QUESTION.
+  const questionish =
+    /\?\s*$/.test(value.trim()) ||
+    /\b(how do i|how to|why does|what('| i)s the|any(one)? (know|help)|is it possible|should i|can i|help)\b/.test(
+      lower
+    );
+  if (questionish) return "QUESTION";
+
+  // "I built / shipped / launched X" => SHOWCASE.
+  const showcaseish =
+    /\b(i (just )?(built|made|shipped|launched|released|created)|check (it|this) out|introducing|my new|just launched|open ?sourced)\b/.test(
+      lower
+    );
+  if (showcaseish) return "SHOWCASE";
+
+  return "TEXT";
+}
+
 // Hashtags are written inline, as on X: "Shipping today #React #Next.js".
 // A tag starts with a letter or digit and may contain . + # - _ (Next.js,
 // C++, C#). "#" right after a letter or digit isn't a tag start (C#), and a

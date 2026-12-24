@@ -3,8 +3,11 @@
 // reaches the database. The client's own lib/validation.js gives instant form
 // feedback; the server never trusts it and re-validates here.
 import { z } from "zod";
-import { LIMITS } from "./validation.js";
+import { LIMITS, POST_TYPES } from "./validation.js";
 import { badRequest } from "../server/errors.js";
+
+// Post content type (Milestone 9). Defaults to TEXT when omitted.
+const postType = z.enum(POST_TYPES);
 
 const content = (max) =>
   z
@@ -20,6 +23,7 @@ export const createPostSchema = z
   .object({
     content: content(LIMITS.postLength).default(""),
     images: z.array(imageUrl).max(LIMITS.maxImages, `At most ${LIMITS.maxImages} images.`).default([]),
+    type: postType.default("TEXT"),
   })
   // A post needs text or at least one image.
   .refine((data) => data.content.length > 0 || data.images.length > 0, {
@@ -29,6 +33,7 @@ export const createPostSchema = z
 
 export const updatePostSchema = z.object({
   content: content(LIMITS.postLength).min(1, "Required."),
+  type: postType.optional(),
 });
 
 export const createCommentSchema = z.object({

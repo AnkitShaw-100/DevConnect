@@ -17,7 +17,7 @@ const AVATAR_COLORS = [
 ];
 
 // Deterministic colour from the username, so an avatar doesn't change on reload.
-function pickAvatarColor(seed) {
+export function pickAvatarColor(seed) {
   let h = 0;
   for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return AVATAR_COLORS[h % AVATAR_COLORS.length];

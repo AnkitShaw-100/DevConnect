@@ -132,7 +132,7 @@ topic affinities); active user → collaborative takes the lead.
 
 ### Phase 3 — Core social features
 
-- **M9** — Posts & content management + **`Post.type`** + **seed from tech-filtered corpus** (Role 1)
+- **M9** — Posts & content management + **`Post.type`** + **seed from tech-filtered corpus** (Role 1) ✅
 - **M10** — Social interactions (like/comment/bookmark/follow, dedupe, consistency)
 - **M11** — Feed & discovery (personalized feed, search, pagination, query optimization)
 - **M12** — Notifications

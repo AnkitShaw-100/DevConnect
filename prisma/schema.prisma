@@ -59,6 +59,11 @@ model Post {
   id        String   @id @default(cuid())
   content   String
   images    String[] @default([])
+  // --- Content type (Milestone 9) ---
+  // What kind of post this is, for type-aware ranking later (Phase 5) and for
+  // tagging seeded corpus content. Defaults to TEXT so the column can be added
+  // to existing rows without a destructive migration.
+  type      PostType @default(TEXT)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -76,6 +81,8 @@ model Post {
   // Newest-first feed, and "posts by author" both scan these.
   @@index([createdAt])
   @@index([authorId])
+  // Type-aware ranking / filtering scans this (Phase 5).
+  @@index([type])
 }
 
 /// A technology tag (e.g. "React"). `slug` is the lowercased unique key.
@@ -149,4 +156,14 @@ model Follow {
 enum AccountRole {
   USER
   ADMIN
+}
+
+/// The kind of a post, for type-aware ranking and corpus seeding (Milestone 9).
+/// TEXT: plain update. CODE: a code snippet / technical walkthrough.
+/// SHOWCASE: "I built/shipped X". QUESTION: asking for help.
+enum PostType {
+  TEXT
+  CODE
+  SHOWCASE
+  QUESTION
 }
