@@ -1,0 +1,42 @@
+// Signed-in e2e (Milestone 11). The other specs run logged OUT (dummy data);
+// these log in as a seeded user and assert the real DB-backed paths render.
+// READ-ONLY on purpose — no posting/liking/following — so they don't mutate the
+// shared database the integration tests count on.
+import { test, expect } from "./fixtures.mjs";
+
+async function login(page) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("jordanlee@devconnect.test");
+  await page.getByLabel("Password").fill("password123");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  // Sign-in redirects to the DB-backed personalized home, whose first render
+  // runs the feed query against the (remote) database — legitimately slower than
+  // a static page, and all three signed-in specs log in at once. Allow for that
+  // round-trip rather than Playwright's 5s default; the heading must still appear.
+  await expect(page.getByRole("heading", { name: /Welcome back, Jordan/ })).toBeVisible({
+    timeout: 20_000,
+  });
+}
+
+test("signed-in home renders the personalized DB feed with a composer", async ({ page }) => {
+  await login(page);
+  await expect(page.getByRole("heading", { name: /Welcome back, Jordan/ })).toBeVisible();
+  await expect(page.getByPlaceholder("What are you building?")).toBeVisible();
+  // The Post.type selector (Milestone 9) is present on the DB composer.
+  await expect(page.getByRole("combobox", { name: "Post type" })).toBeVisible();
+});
+
+test("search finds a seeded developer by name", async ({ page }) => {
+  await login(page);
+  await page.goto("/search?q=Priya");
+  await expect(page.getByRole("heading", { name: /Results for/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Priya Raman" }).first()).toBeVisible();
+});
+
+test("signed-in explore lists developers to follow", async ({ page }) => {
+  await login(page);
+  await page.getByRole("link", { name: "Explore" }).first().click();
+  await expect(page.getByRole("heading", { name: "Explore", exact: true })).toBeVisible();
+  // At least one follow control is present (seeded users jordanlee can follow).
+  await expect(page.getByRole("button", { name: /^Follow / }).first()).toBeVisible();
+});

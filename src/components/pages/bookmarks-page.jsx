@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Bookmark } from "lucide-react";
+import { AppLink } from "@/components/shared/app-link";
 import { buttonVariants } from "@/components/ui/button";
 import { BookmarkedPosts } from "@/components/feed/bookmarked-posts";
 import { PostCard } from "@/components/feed/post-card";
@@ -30,9 +30,9 @@ export function BookmarksPage() {
             title="No bookmarks yet"
             description="Save posts you want to revisit and they'll show up here."
           >
-            <Link href={paths.explore} className={buttonVariants({ size: "sm" })}>
+            <AppLink href={paths.explore} className={buttonVariants({ size: "sm" })}>
               Explore posts
-            </Link>
+            </AppLink>
           </EmptyState>
         }
       />

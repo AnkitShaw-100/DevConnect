@@ -13,6 +13,7 @@ import * as comments from "@/server/services/comments";
 import * as likes from "@/server/services/likes";
 import * as follows from "@/server/services/follows";
 import * as bookmarks from "@/server/services/bookmarks";
+import { listPersonalizedFeed } from "@/server/services/feed";
 import { registerUser, updateProfile, setInterests } from "@/server/services/users";
 
 // Run a mutation, refresh the affected routes, and return a plain result the
@@ -50,6 +51,17 @@ export async function setInterestsAction(slugs) {
 
 export async function createPostAction(input) {
   return run((user) => posts.createPost(user, input), [paths.home, paths.profile]);
+}
+
+// Feed pagination (Milestone 11): read-only, so it bypasses run()'s revalidate.
+export async function loadMoreFeedAction(offset) {
+  try {
+    const user = await getCurrentUser();
+    const data = await listPersonalizedFeed(user, { offset });
+    return { ok: true, data };
+  } catch (error) {
+    return { ok: false, error: toClientError(error).body.error };
+  }
 }
 
 export async function updatePostAction(id, input) {

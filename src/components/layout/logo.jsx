@@ -1,9 +1,9 @@
 import { CodeXml } from "lucide-react";
-import Link from "next/link";
+import { AppLink } from "@/components/shared/app-link";
 
 export function Logo() {
   return (
-    <Link
+    <AppLink
       href="/"
       className="flex shrink-0 items-center gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring"
       aria-label="DevConnect home"
@@ -14,6 +14,6 @@ export function Logo() {
       <span className="text-[17px] font-semibold tracking-tight text-foreground">
         DevConnect
       </span>
-    </Link>
+    </AppLink>
   );
 }

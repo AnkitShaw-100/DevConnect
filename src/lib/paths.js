@@ -6,7 +6,20 @@ export const paths = {
   bookmarks: "/bookmarks",
   profile: "/profile",
   onboarding: "/onboarding",
+  search: "/search",
   developer: (username) => `/developers/${encodeURIComponent(username)}`,
+};
+
+// These public routes are statically prerendered for logged-out visitors, but a
+// signed-in request is rewritten to a dynamic, DB-backed route at the same URL
+// (see src/middleware.js). Next.js can't prefetch a statically-prerendered route
+// whose request a rewrite sends to a dynamic route — the prefetch 404s — so nav
+// links to these paths must disable prefetch. Single source of truth: the
+// middleware reads this map too.
+export const sessionRewritePaths = {
+  "/": "/home",
+  "/explore": "/discover",
+  "/bookmarks": "/saved",
 };
 
 // A nav link is active on its own URL and on any URL nested under it.

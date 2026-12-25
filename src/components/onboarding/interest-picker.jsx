@@ -4,7 +4,7 @@
 // the chosen slugs go to setInterestsAction, which validates them against real
 // Tag rows on the server. Also used to edit interests later (pre-selected).
 import { useState } from "react";
-import Link from "next/link";
+import { AppLink } from "@/components/shared/app-link";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { setInterestsAction } from "@/app/actions";
@@ -98,12 +98,12 @@ export function InterestPicker({ options, initialSelected = [] }) {
               {selected.size} selected{atLimit ? ` (max ${LIMITS.maxInterests})` : ""}
             </p>
             <div className="flex items-center gap-2">
-              <Link
+              <AppLink
                 href={paths.home}
                 className="text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
               >
                 Skip for now
-              </Link>
+              </AppLink>
               <Button onClick={onSave} disabled={pending} className="rounded-full">
                 {pending ? "Saving…" : "Save interests"}
               </Button>

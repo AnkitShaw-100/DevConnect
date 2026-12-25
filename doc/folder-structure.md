@@ -514,6 +514,45 @@ like / comment / bookmark / follow ka server-side layer **poora aur consistent**
 
 ---
 
+## 18. 🧭 Feed & discovery (Milestone 11)
+
+Yahan dummy UI **live DB se wire** hoti hai. Signed-in user ko **personalized feed**, **search** (developers + posts), aur **pagination** milta hai. Logged-out users ko wahi pehle wala dummy demo dikhta hai (e2e green rehta hai).
+
+### Session-aware routing (middleware rewrite)
+
+`/`, `/explore`, `/bookmarks` ko **statically prerender** hi rakha (fast first paint, zero per-nav server work — isi pe 72 logged-out e2e depend karte hain). Signed-in user ko **same URL pe** dynamic, DB-backed version chahiye tha. Pehle page ke andar `connection()` + auth branch try kiya tha, par usse ye teen routes **dynamic** ban gaye aur `fullyParallel` e2e load pe har soft-nav ka server render 5s assertion ko blow karta tha (contention).
+
+Fix: `src/middleware.js` (Next 16 mein convention `proxy`, warning aata hai par chalta hai) edge-safe `authConfig` se session cookie decode karta hai aur signed-in request ko rewrite karta hai:
+
+| Public (static, logged-out) | Rewrite target (dynamic, signed-in) | Content |
+|---|---|---|
+| `/` | `/home` | `DbHome` — personalized feed + composer |
+| `/explore` | `/discover` | `DbExplore` — suggested developers |
+| `/bookmarks` | `/saved` | `DbBookmarks` — saved posts |
+
+URL nahi badalta (rewrite, redirect nahi), to navbar active-link highlight waise ka waisa. DB routes `getOptionalUser()` + `redirect("/login")` se guard karte hain, so direct `/home` hit logged-out → login.
+
+**Prefetch gotcha:** Next ek static route ka prefetch middleware-rewrite ke through dynamic route pe nahi bhej sakta — prefetch **404** deta hai (signed-in user ke console pe error). Isliye in teen paths ke nav links prefetch **disable** karte hain via `AppLink` (`src/components/shared/app-link.jsx`), jo `sessionRewritePaths` (single source of truth, `lib/paths.js`) ko dekh ke prefetch off karta hai. Click navigation unaffected.
+
+### Services
+
+| Service | Kya karta hai |
+|---|---|
+| `feed.js` `listPersonalizedFeed(user, {offset, limit})` | Heuristic scoring: follow (W=3), interest-tag match (1.5/tag, cap 3), recency (~daily half-life), popularity (log1p likes ×0.3), same-author diversity penalty. Apne posts exclude. `CANDIDATE_WINDOW=300`, offset pagination, `{posts, nextOffset}`. |
+| `search.js` `search(viewer, query, {limit})` | Posts (content / tag label+slug, case-insensitive) + developers (name / username / skills). Signed-in viewer ko `followedByViewer` annotate karta hai. `{query, posts, developers}`. |
+| `users.listSuggestedDevelopers(user, {limit})` | Jinhe follow nahi karte, follower-count desc. Explore/discover ke liye. |
+
+`loadMoreFeedAction(offset)` (`actions.js`) read-only server action — "Load more" pagination `DbFeedClient` se.
+
+### UI (`src/components/feed/db/`)
+
+`DbHome`, `DbExplore`, `DbBookmarks` (server components, real DB se read). Client bits: `DbFeedClient` (feed state + prepend-on-create + Load more), `DbCreatePost` (post-type select, M9), `DbPostCard` / `DbPostActions` / `DbLikeButton` / `DbBookmarkButton` / `DbComments` (lazy fetch, add/delete-own), `DbFollowButton`, `DbDeveloperCard`. Search page `src/app/search/page.js` (public read; follow button sirf signed-in). Search bar native GET form (`action="/search"`).
+
+### Tests
+`tests/feed.integration.mjs` (DB): feed ranking (follow/interest/recency order), pagination (`nextOffset`), search (post + developer match) — throwaway `m11_` users + `m11*` tags, cleanup. `e2e/authenticated.spec.mjs` (naya): seeded user (`jordanlee@devconnect.test` / `password123`) login karke DB home/search/explore render read-only verify karta. `e2e/global-setup.mjs` ab ek signed-in warm-up bhi karta (DB path cold na rahe).
+
+---
+
 ## 🎨 Theme colours kahan rehte hain
 
 **Saare rang ek hi jagah hain: `src/app/globals.css`.** Components mein ab `bg-white`, `text-neutral-900`, `bg-blue-50` jaise fixed rang nahi likhe; wo **theme tokens** use karte hain.

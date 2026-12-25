@@ -1,8 +1,8 @@
 "use client"; // Error boundaries must be Client Components
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { CircleExclamationPoint, RotateCw } from "lucide-react";
+import { AppLink } from "@/components/shared/app-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -29,12 +29,12 @@ export default function Error({ error, retry }) {
             <RotateCw />
             Try again
           </Button>
-          <Link
+          <AppLink
             href={paths.home}
             className={buttonVariants({ size: "sm", variant: "outline" })}
           >
             Go to home
-          </Link>
+          </AppLink>
         </div>
       </EmptyState>
     </div>

@@ -1,8 +1,8 @@
 "use client";
 
 import { Suspense } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AppLink } from "@/components/shared/app-link";
 import { cn } from "@/lib/utils";
 import { isActivePath } from "@/lib/paths";
 
@@ -23,8 +23,11 @@ const variants = {
 
 function NavLinkView({ href, active, onClick, variant = "sidebar", className, children }) {
   const styles = variants[variant];
+  // AppLink disables prefetch for the session-rewritten routes (a static route
+  // rewritten to a dynamic one 404s on prefetch); every other link prefetches
+  // normally.
   return (
-    <Link
+    <AppLink
       href={href}
       onClick={onClick}
       aria-current={active ? "page" : undefined}
@@ -36,7 +39,7 @@ function NavLinkView({ href, active, onClick, variant = "sidebar", className, ch
       )}
     >
       {children}
-    </Link>
+    </AppLink>
   );
 }
 

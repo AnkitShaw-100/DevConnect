@@ -1,5 +1,6 @@
 import { BriefcaseBusiness, CalendarDays, FileText, MapPin, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { AppLink } from "@/components/shared/app-link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -140,9 +141,9 @@ export function OwnProfile({ profile, posts }) {
             title="No posts yet"
             description="Share what you're working on and it will show up here."
           >
-            <Link href={paths.home} className={buttonVariants({ size: "sm" })}>
+            <AppLink href={paths.home} className={buttonVariants({ size: "sm" })}>
               Write a post
-            </Link>
+            </AppLink>
           </EmptyState>
         )}
       </section>

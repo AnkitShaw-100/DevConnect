@@ -1,5 +1,5 @@
 import { BriefcaseBusiness, CalendarDays, FileText, MapPin, Pencil } from "lucide-react";
-import Link from "next/link";
+import { AppLink } from "@/components/shared/app-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PostCard } from "@/components/feed/post-card";
@@ -125,9 +125,9 @@ export function DeveloperProfilePage({ username }) {
               }
             >
               {isOwnProfile && (
-                <Link href={paths.home} className={buttonVariants({ size: "sm" })}>
+                <AppLink href={paths.home} className={buttonVariants({ size: "sm" })}>
                   Write a post
-                </Link>
+                </AppLink>
               )}
             </EmptyState>
           }

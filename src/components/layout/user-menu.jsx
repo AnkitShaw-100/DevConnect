@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Bookmark, Compass, LogOut, Settings, UserRound } from "lucide-react";
+import { AppLink } from "@/components/shared/app-link";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,11 +39,11 @@ export function UserMenu({ user }) {
           <UserRound />
           My profile
         </DropdownMenuLinkItem>
-        <DropdownMenuLinkItem render={<Link href={paths.bookmarks} />}>
+        <DropdownMenuLinkItem render={<AppLink href={paths.bookmarks} />}>
           <Bookmark />
           Bookmarks
         </DropdownMenuLinkItem>
-        <DropdownMenuLinkItem render={<Link href={paths.explore} />}>
+        <DropdownMenuLinkItem render={<AppLink href={paths.explore} />}>
           <Compass />
           Explore
         </DropdownMenuLinkItem>

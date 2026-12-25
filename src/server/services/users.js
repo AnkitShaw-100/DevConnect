@@ -140,3 +140,39 @@ export async function getInterestSlugs(userId) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { interests: true } });
   return user?.interests ?? [];
 }
+
+// Discovery (Milestone 11): developers the viewer could follow — everyone the
+// viewer isn't already following (and not themselves), most-followed first.
+// Each carries followersCount so the card can show reach.
+export async function listSuggestedDevelopers(user, { limit = 12 } = {}) {
+  const take = Math.min(Math.max(Number(limit) || 12, 1), 50);
+  const following = await prisma.follow.findMany({
+    where: { followerId: user.id },
+    select: { followingId: true },
+  });
+  const excludeIds = [user.id, ...following.map((f) => f.followingId)];
+
+  const users = await prisma.user.findMany({
+    where: { id: { notIn: excludeIds } },
+    orderBy: { followers: { _count: "desc" } },
+    take,
+    select: {
+      username: true,
+      name: true,
+      role: true,
+      avatarColor: true,
+      bio: true,
+      skills: true,
+      _count: { select: { followers: true } },
+    },
+  });
+  return users.map((u) => ({
+    username: u.username,
+    name: u.name,
+    role: u.role,
+    avatarColor: u.avatarColor,
+    bio: u.bio,
+    skills: u.skills,
+    followersCount: u._count.followers,
+  }));
+}
