@@ -141,7 +141,7 @@ topic affinities); active user → collaborative takes the lead.
 
 - **M13** — Advanced Next.js (SSR/SSG, streaming/Suspense, caching, optimistic updates, SEO) ✅
 - **M14** — Security & performance (sanitization, rate limiting, authz, indexing, monitoring) ✅
-- **M15** — Testing & production readiness (unit, integration, e2e, CI/CD)
+- **M15** — Testing & production readiness (unit, integration, e2e, CI/CD) ✅
 - **M16** — Deployment & launch (Vercel, prod Postgres, env, domain/HTTPS, smoke tests)
 
 ### Phase 5 — AI & Recommendations (NEW)

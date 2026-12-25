@@ -660,6 +660,26 @@ Har route pe: `Content-Security-Policy` (default-src 'self'; object/base/frame/f
 
 ---
 
+## 22. 🏭 CI/CD & production readiness (Milestone 15)
+
+Testing pehle se 3 tier pe thi (unit/integration/e2e); M15 ne unko ek **GitHub Actions pipeline** mein daala aur deploy-reproducibility ke chhote gaps band kiye. Koi app code change nahi.
+
+### CI pipeline (`.github/workflows/ci.yml`)
+Push/PR to `master` (+ manual dispatch) pe 3 parallel jobs:
+- **quality** — `npm ci` → `db:generate` → `lint` → `test` (unit) → `build`. **Koi DB nahi**: build static pages dummy data se prerender karta, dynamic pages prerender nahi hote, aur Prisma client query tabhi karta jab koi request aaye — isliye build ko reachable DB ki zaroorat nahi (placeholder `DATABASE_URL` kaafi; locally unreachable URL se verify kiya).
+- **integration** — ek throwaway `postgres:17` **service container** (kabhi real Supabase nahi), fir `db:generate` → `db:deploy` → `db:seed` → `test:db`.
+- **e2e** — wahi postgres service + seed, `playwright install --with-deps chromium`, fir `test:e2e` (jo khud build+start karta). GitHub `CI=true` set karta to config retries:2 use karta, server reuse nahi.
+- Concurrency: naya push purane run ko cancel kar deta. e2e fail pe `playwright-report` artifact upload hota.
+
+**Fresh-DB verify:** CI empty DB pe saari 6 migrations deploy karke seed karta — ye flow ab tak Supabase pe sirf **incremental** chala tha. Local Prisma dev Postgres (no Docker) pe scratch se verify kiya: 6 migrations clean, seed (7 users/3 posts/…), integration 51/51.
+
+### Production-readiness housekeeping
+- **`db:*` npm scripts** ab `--config prisma7.config.ts` pass karte (pehle flag missing tha → scripts config hi load nahi karte the; sirf manual `npx prisma … --config` chalta tha). Ab `npm run db:deploy`/`db:seed`/`db:generate` seedhe kaam karte — reproducible deploy/CI ke liye zaroori.
+- **`.nvmrc` (22)** + `package.json` `engines.node >=22` — CI aur deploy ek hi Node pin karein.
+- **`.npmrc` `legacy-peer-deps=true`** — next-auth beta ka peer conflict `npm ci` ko na tode (pehle manually `--legacy-peer-deps` dena padta tha).
+
+---
+
 ## 🎨 Theme colours kahan rehte hain
 
 **Saare rang ek hi jagah hain: `src/app/globals.css`.** Components mein ab `bg-white`, `text-neutral-900`, `bg-blue-50` jaise fixed rang nahi likhe; wo **theme tokens** use karte hain.

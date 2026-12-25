@@ -1,0 +1,125 @@
+name: CI
+
+# Milestone 15. Three jobs:
+#   quality     — lint + unit tests + production build (no database)
+#   integration — Prisma migrate + seed, then the DB-backed integration tests
+#   e2e         — build + seeded DB, then Playwright end-to-end
+# The DB jobs run against a throwaway postgres:17 service container (never the
+# real Supabase). AUTH_SECRET / DATABASE_URL here are disposable CI values.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+# A newer push to the same ref cancels an in-flight run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, unit, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Build never connects to the DB (static pages use dummy data; dynamic
+      # pages aren't prerendered), so an unreachable placeholder is enough to
+      # satisfy the client/config that read these at import time.
+      DATABASE_URL: postgresql://ci:ci@localhost:5999/ci
+      DIRECT_URL: postgresql://ci:ci@localhost:5999/ci
+      AUTH_SECRET: ci-placeholder-secret-not-used-for-anything-real
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The Prisma client is git-ignored, so generate it before anything imports it.
+      - run: npm run db:generate
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://devconnect:devconnect@localhost:5432/devconnect
+      DIRECT_URL: postgresql://devconnect:devconnect@localhost:5432/devconnect
+      AUTH_SECRET: ci-placeholder-secret-not-used-for-anything-real
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: devconnect
+          POSTGRES_PASSWORD: devconnect
+          POSTGRES_DB: devconnect
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run db:deploy
+      - run: npm run db:seed
+      - run: npm run test:db
+
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: postgresql://devconnect:devconnect@localhost:5432/devconnect
+      DIRECT_URL: postgresql://devconnect:devconnect@localhost:5432/devconnect
+      AUTH_SECRET: ci-placeholder-secret-not-used-for-anything-real
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: devconnect
+          POSTGRES_PASSWORD: devconnect
+          POSTGRES_DB: devconnect
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run db:deploy
+      - run: npm run db:seed
+      # Both Playwright projects (Desktop Chrome, Pixel 7) are Chromium-based.
+      - run: npx playwright install --with-deps chromium
+      # test:e2e builds and starts the app itself (see playwright.config.mjs).
+      # GitHub sets CI=true, so the config uses retries: 2 and does not reuse a server.
+      - run: npm run test:e2e
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
