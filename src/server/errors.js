@@ -23,6 +23,10 @@ export const notFound = (message = "Not found.") =>
   new AppError(message, { status: 404, code: "not_found" });
 export const conflict = (message = "Already exists.") =>
   new AppError(message, { status: 409, code: "conflict" });
+// 429: the caller has sent too many requests in the current window. The
+// retryAfter (seconds) is echoed in a Retry-After header by the HTTP layer.
+export const tooManyRequests = (retryAfter, message = "Too many requests. Please slow down.") =>
+  new AppError(message, { status: 429, code: "rate_limited", details: { retryAfter } });
 
 // Normalise any thrown value into a safe client shape: { status, body }.
 // - AppError: trusted, passed through.

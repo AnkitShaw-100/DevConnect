@@ -629,6 +629,37 @@ JSON-LD ek chhoti `JsonLd` component (`src/components/shared/json-ld.jsx`) se �
 
 ---
 
+## 21. 🔐 Security & performance (Milestone 14)
+
+Pehle se strong base tha (Zod validation har input pe, service-layer authz + ownership checks, typed errors jo internals leak nahi karte, achhe indexes, React auto-escape). M14 ne uske upar **hardening** add kiya — kuch bhi refactor nahi, sirf naye guards.
+
+### Rate limiting (Postgres-backed fixed window)
+- `src/server/rate-limit.js` — `enforce(rule, id)` ek atomic upsert `"RateLimit"` table pe chalata (window expire hua to reset, warna increment); limit cross → `429` (`Retry-After` header). **Transport layer only** — services isko nahi chhute, isliye seed aur integration tests (jo services ko seedhe call karte) kabhi throttle nahi hote.
+- Kyun Postgres aur Map nahi: Vercel pe har request alag serverless instance pe ja sakti hai, to per-instance counter production mein kuch enforce nahi karta. Shared DB counter sahi hai, free hai, extra infra (Redis) nahi chahiye.
+- Kahan laga: saare authenticated **mutations** (server actions ka `run()` choke point + mirror REST route handlers), **register** (per-IP), aur **login** (`authorize()` mein per-IP, over-limit = failed sign-in taaki account-existence leak na ho). Buckets: auth 10/15min, post 15/min, comment 30/min, general write 60/min.
+
+### Input sanitization
+- `imageUrl` schema ab **safe-scheme allowlist**: sirf `http(s)://`, app-relative `/…`, `blob:` (local preview), `data:image/…`. `javascript:`, `data:text/html`, `vbscript:`, `file:` reject — stored value kabhi script-bearing URL na ban paye.
+
+### Security headers (`next.config.mjs` → `headers()`)
+Har route pe: `Content-Security-Policy` (default-src 'self'; object/base/frame/form locked; img-src data:/blob:/https:), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security`. CSP mein `script-src 'unsafe-inline'` rakha (Next App Router + PPR inline bootstrap scripts; nonce-based CSP future hardening — milestone doc mein noted).
+
+### Indexing
+- `Post` `[authorId]` → **`[authorId, createdAt]`** (profile feed: author ke posts newest-first, sort index se).
+- `Comment` `[postId]` → **`[postId, createdAt]`** (post ke comments oldest-first).
+- Migration `20261225130000_security_perf` — non-destructive (index change = koi data loss nahi) + `RateLimit` table.
+
+### Monitoring (in-app, lightweight)
+- `src/server/logger.js` — ek JSON line per event (`request` / `request_error` / `rate_limited`), koi body/credential nahi. `handle()` ab har route ko time karke log karta; Next ke control-flow signals (`NEXT_*` digest: redirect/notFound/prerender bail-out) re-throw hote hain, 500 mein convert nahi.
+- `src/app/api/health` — cheap liveness probe (DB nahi chhuta; `/api/health/db` wo karta).
+
+### Tests
+- Unit: `schemas.test.mjs` mein safe/dangerous image-URL scheme tests (+2).
+- Integration: `tests/rate-limit.integration.mjs` — under-limit allow, over-limit 429, per-id isolation, window reset (throwaway `m14_` keys).
+- E2E: `e2e/security.spec.mjs` — security headers present + `/api/health` ok. `global-setup.mjs` ab har run se pehle `RateLimit` clear karta (raw `pg`, kyunki Prisma `.ts` client Playwright setup context mein load nahi hota) — localhost pe sab ek hi IP share karte, warna auth counter re-runs ke across jama ho ke login block kar deta.
+
+---
+
 ## 🎨 Theme colours kahan rehte hain
 
 **Saare rang ek hi jagah hain: `src/app/globals.css`.** Components mein ab `bg-white`, `text-neutral-900`, `bg-blue-50` jaise fixed rang nahi likhe; wo **theme tokens** use karte hain.

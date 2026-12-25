@@ -13,8 +13,10 @@ async function login(page) {
   // runs the feed query against the (remote) database — legitimately slower than
   // a static page, and all three signed-in specs log in at once. Allow for that
   // round-trip rather than Playwright's 5s default; the heading must still appear.
+  // 30s: the slowest single page in the suite, and this dev machine's disk is
+  // slow enough under parallel load that 20s occasionally wasn't enough.
   await expect(page.getByRole("heading", { name: /Welcome back, Jordan/ })).toBeVisible({
-    timeout: 20_000,
+    timeout: 30_000,
   });
 }
 

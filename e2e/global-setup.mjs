@@ -1,4 +1,6 @@
+import "dotenv/config";
 import { chromium } from "@playwright/test";
+import pg from "pg";
 
 // Runs once after the web server starts and before any test. Loading each
 // route once warms the server and the disk cache, so the first tests aren't
@@ -43,8 +45,31 @@ async function warmSignedIn(browser, baseURL) {
   }
 }
 
+// Milestone 14: rate-limit counters live in Postgres and are keyed by IP for
+// auth. On localhost every request shares one IP, so without this reset the
+// "auth:ip:..." counter would accumulate across repeated e2e runs and
+// eventually block the warm-up / authenticated logins. Clearing it gives each
+// run a clean budget; it does not weaken the control (production keys by the
+// real per-caller IP). Uses a raw pg client (not the Prisma client, whose .ts
+// generated files don't load in Playwright's plain-node setup context).
+// Best-effort: a DB hiccup must not abort the suite.
+async function resetRateLimits() {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) return;
+  const client = new pg.Client({ connectionString });
+  try {
+    await client.connect();
+    await client.query('DELETE FROM "RateLimit"');
+  } catch (err) {
+    console.warn("[global-setup] rate-limit reset skipped:", err?.message ?? err);
+  } finally {
+    await client.end().catch(() => {});
+  }
+}
+
 export default async function globalSetup(config) {
   const baseURL = config.projects[0].use.baseURL;
+  await resetRateLimits();
   const browser = await chromium.launch();
   const page = await browser.newPage();
   for (const route of routes) {

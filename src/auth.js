@@ -11,6 +11,7 @@ import { authConfig } from "./auth.config.js";
 import { prisma } from "./lib/db.js";
 import { verifyPassword } from "./lib/password.js";
 import { loginSchema } from "./lib/schemas.js";
+import { RL, enforce, ipFromHeaders } from "./server/rate-limit.js";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
@@ -19,7 +20,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: { email: {}, password: {} },
       // Return a user object on success, or null on any failure. Returning null
       // (never throwing with details) avoids leaking whether the email exists.
-      async authorize(raw) {
+      async authorize(raw, request) {
+        // Rate limit sign-in attempts per IP before any DB/scrypt work, to
+        // blunt credential stuffing. Over the limit is treated as a failed
+        // sign-in (null) so it never leaks whether an account exists.
+        try {
+          await enforce(RL.auth, `ip:${ipFromHeaders(request?.headers ?? new Headers())}`);
+        } catch {
+          return null;
+        }
+
         const parsed = loginSchema.safeParse(raw);
         if (!parsed.success) return null;
 

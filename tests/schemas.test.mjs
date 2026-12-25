@@ -24,6 +24,36 @@ test("createPostSchema: image-only post is allowed", () => {
   assert.deepEqual(data.images, ["blob:abc"]);
 });
 
+test("createPostSchema: safe image URL schemes are accepted", () => {
+  for (const url of [
+    "https://cdn.example.com/a.png",
+    "http://example.com/b.jpg",
+    "/uploads/c.webp",
+    "blob:https://app/local",
+    "data:image/png;base64,AAAA",
+  ]) {
+    const data = parse(createPostSchema, { content: "hi", images: [url] });
+    assert.deepEqual(data.images, [url], `expected ${url} to be accepted`);
+  }
+});
+
+test("createPostSchema: dangerous image URL schemes are rejected (sanitization)", () => {
+  for (const url of [
+    "javascript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "vbscript:msgbox(1)",
+    "file:///etc/passwd",
+    "ftp://example.com/x.png",
+    "notaurl.png", // no scheme and not app-relative
+  ]) {
+    assert.throws(
+      () => parse(createPostSchema, { content: "hi", images: [url] }),
+      (e) => Boolean(e.details.images),
+      `expected ${url} to be rejected`
+    );
+  }
+});
+
 test("createPostSchema: empty post is rejected with a field error", () => {
   assert.throws(
     () => parse(createPostSchema, {}),

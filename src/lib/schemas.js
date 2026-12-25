@@ -16,8 +16,17 @@ const content = (max) =>
     .max(max, `Must be at most ${max} characters.`);
 
 // An image URL attached to a post. (Real uploads are a later milestone; the
-// DB stores URLs as a string array, matching Post.images.)
-const imageUrl = z.string().min(1, "Required.").max(2048);
+// DB stores URLs as a string array, matching Post.images.) Milestone 14:
+// restrict to a safe-scheme allowlist so a stored value can never be a
+// script-bearing URL (javascript:, data:text/html, vbscript:, file:, …).
+// Allowed: http(s), an app-relative path (/…), a local blob: preview, and a
+// data:image/… payload (future inline uploads). Anything else is rejected.
+const SAFE_IMAGE_URL = /^(https?:\/\/|blob:|data:image\/|\/)/i;
+const imageUrl = z
+  .string()
+  .min(1, "Required.")
+  .max(2048)
+  .regex(SAFE_IMAGE_URL, "Unsupported image URL.");
 
 export const createPostSchema = z
   .object({

@@ -5,8 +5,10 @@
 // so each one re-resolves the current user (auth) and the services re-validate
 // input and enforce ownership. Thin wrappers: the real work is in the services.
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { getCurrentUser } from "@/server/current-user";
 import { toClientError } from "@/server/errors";
+import { RL, enforce, ipFromHeaders } from "@/server/rate-limit";
 import { paths } from "@/lib/paths";
 import * as posts from "@/server/services/posts";
 import * as comments from "@/server/services/comments";
@@ -18,10 +20,13 @@ import { markAllRead } from "@/server/services/notifications";
 import { registerUser, updateProfile, setInterests } from "@/server/services/users";
 
 // Run a mutation, refresh the affected routes, and return a plain result the
-// client can branch on: { ok: true, data } or { ok: false, error }.
-async function run(mutate, revalidate = [paths.home]) {
+// client can branch on: { ok: true, data } or { ok: false, error }. Every
+// mutation is rate limited per user (Milestone 14) at this single choke point;
+// `rule` picks the bucket (default: the general write bucket).
+async function run(mutate, revalidate = [paths.home], rule = RL.write) {
   try {
     const user = await getCurrentUser();
+    await enforce(rule, `u:${user.id}`);
     const data = await mutate(user);
     for (const path of revalidate) revalidatePath(path);
     return { ok: true, data };
@@ -31,9 +36,11 @@ async function run(mutate, revalidate = [paths.home]) {
 }
 
 // Registration has no current user yet, so it bypasses run() (which resolves
-// one). The service re-validates input and enforces uniqueness on the server.
+// one). The service re-validates input and enforces uniqueness on the server;
+// here we rate limit per IP to blunt automated sign-up abuse.
 export async function registerAction(input) {
   try {
+    await enforce(RL.auth, `ip:${ipFromHeaders(await headers())}`);
     const data = await registerUser(input);
     return { ok: true, data };
   } catch (error) {
@@ -51,7 +58,7 @@ export async function setInterestsAction(slugs) {
 }
 
 export async function createPostAction(input) {
-  return run((user) => posts.createPost(user, input), [paths.home, paths.profile]);
+  return run((user) => posts.createPost(user, input), [paths.home, paths.profile], RL.post);
 }
 
 // Feed pagination (Milestone 11): read-only, so it bypasses run()'s revalidate.
@@ -74,7 +81,7 @@ export async function deletePostAction(id) {
 }
 
 export async function addCommentAction(postId, input) {
-  return run((user) => comments.addComment(user, postId, input));
+  return run((user) => comments.addComment(user, postId, input), [paths.home], RL.comment);
 }
 
 export async function deleteCommentAction(commentId) {

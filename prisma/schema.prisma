@@ -86,9 +86,11 @@ model Post {
   // Many-to-many: a post has many tags, a tag labels many posts.
   tags Tag[] @relation("PostTags")
 
-  // Newest-first feed, and "posts by author" both scan these.
+  // Newest-first feed scans this.
   @@index([createdAt])
-  @@index([authorId])
+  // "posts by author, newest first" (profile feed) — composite so the sort is
+  // served by the index, not a separate sort step (Milestone 14).
+  @@index([authorId, createdAt])
   // Type-aware ranking / filtering scans this (Phase 5).
   @@index([type])
 }
@@ -116,8 +118,9 @@ model Comment {
   // undone comment never leaves a stale "X commented" behind).
   notifications Notification[]
 
-  // A post's comments, oldest-first, are read by postId.
-  @@index([postId])
+  // A post's comments, oldest-first, are read by postId — composite so the
+  // createdAt sort is served by the index too (Milestone 14).
+  @@index([postId, createdAt])
   @@index([authorId])
 }
 
@@ -213,4 +216,18 @@ enum PostType {
   CODE
   SHOWCASE
   QUESTION
+}
+
+/// A fixed-window rate-limit counter (Milestone 14). One row per bucket+caller
+/// key (e.g. "post:u:<userId>" or "auth:ip:<ip>"). The window resets in-place
+/// via an atomic upsert in src/server/rate-limit.js; stale rows are swept by
+/// windowStart. Transport-layer only — services don't touch this, so the seed
+/// and integration tests (which call services directly) are never throttled.
+model RateLimit {
+  key         String   @id
+  windowStart DateTime @default(now())
+  count       Int      @default(0)
+
+  // Sweep expired windows by age.
+  @@index([windowStart])
 }
