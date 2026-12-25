@@ -167,6 +167,67 @@ async function seedFollows() {
   }
 }
 
+// Notifications (Milestone 12) for the signed-in demo user, DERIVED from the
+// follows/likes/comments already seeded above (so every notification matches a
+// real row). Deterministic ids keep it idempotent. These stay unread so the
+// demo bell shows a count. Only events where someone else acted ON the demo
+// user are notifications (you're never notified of your own actions).
+async function seedNotifications() {
+  const me = await prisma.user.findUniqueOrThrow({
+    where: { username: currentUsername },
+    select: { id: true },
+  });
+
+  const myPosts = await prisma.post.findMany({ where: { authorId: me.id }, select: { id: true } });
+  const myPostIds = myPosts.map((p) => p.id);
+
+  const upsert = (id, data) =>
+    prisma.notification.upsert({ where: { id }, update: {}, create: { id, recipientId: me.id, ...data } });
+
+  // FOLLOW: everyone who follows the demo user.
+  const followers = await prisma.follow.findMany({
+    where: { followingId: me.id },
+    select: { followerId: true, createdAt: true },
+  });
+  for (const f of followers) {
+    await upsert(`seed-notif-follow-${f.followerId}`, {
+      type: "FOLLOW",
+      actorId: f.followerId,
+      createdAt: f.createdAt,
+    });
+  }
+
+  // LIKE / COMMENT: reactions on the demo user's own posts, by someone else.
+  if (myPostIds.length > 0) {
+    const likes = await prisma.like.findMany({
+      where: { postId: { in: myPostIds }, NOT: { userId: me.id } },
+      select: { userId: true, postId: true, createdAt: true },
+    });
+    for (const l of likes) {
+      await upsert(`seed-notif-like-${l.userId}-${l.postId}`, {
+        type: "LIKE",
+        actorId: l.userId,
+        postId: l.postId,
+        createdAt: l.createdAt,
+      });
+    }
+
+    const comments = await prisma.comment.findMany({
+      where: { postId: { in: myPostIds }, NOT: { authorId: me.id } },
+      select: { id: true, authorId: true, postId: true, createdAt: true },
+    });
+    for (const c of comments) {
+      await upsert(`seed-notif-comment-${c.id}`, {
+        type: "COMMENT",
+        actorId: c.authorId,
+        postId: c.postId,
+        commentId: c.id,
+        createdAt: c.createdAt,
+      });
+    }
+  }
+}
+
 async function main() {
   const tagCount = await seedTags();
   await seedUsers();
@@ -175,18 +236,20 @@ async function main() {
   await seedLikes();
   await seedBookmarks();
   await seedFollows();
+  await seedNotifications();
 
-  const [users, postCount, comments, likes, bookmarks, follows] = await Promise.all([
+  const [users, postCount, comments, likes, bookmarks, follows, notifications] = await Promise.all([
     prisma.user.count(),
     prisma.post.count(),
     prisma.comment.count(),
     prisma.like.count(),
     prisma.bookmark.count(),
     prisma.follow.count(),
+    prisma.notification.count(),
   ]);
   console.log(
     `Seeded: ${users} users, ${postCount} posts, ${tagCount} tags, ${comments} comments, ` +
-      `${likes} likes, ${bookmarks} bookmarks, ${follows} follows.`
+      `${likes} likes, ${bookmarks} bookmarks, ${follows} follows, ${notifications} notifications.`
   );
 }
 

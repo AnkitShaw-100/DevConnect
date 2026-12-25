@@ -2,10 +2,13 @@
 // client can safely retry.
 import { prisma } from "../../lib/db.js";
 import { notFound } from "../errors.js";
+import { createNotification, removeLikeNotification } from "./notifications.js";
 
-async function assertPostExists(postId) {
-  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true } });
+// Fetch the post (with its author, the notification recipient) or 404.
+async function postOrThrow(postId) {
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true, authorId: true } });
   if (!post) throw notFound("Post not found.");
+  return post;
 }
 
 async function likeState(postId, userId) {
@@ -17,18 +20,32 @@ async function likeState(postId, userId) {
 }
 
 export async function likePost(user, postId) {
-  await assertPostExists(postId);
-  // upsert = no error if already liked (idempotent).
-  await prisma.like.upsert({
-    where: { userId_postId: { userId: user.id, postId } },
-    update: {},
-    create: { userId: user.id, postId },
+  const post = await postOrThrow(postId);
+  // createMany + skipDuplicates is idempotent AND tells us (via count) whether
+  // this was a NEW like — so we notify the author exactly once, never on a retry.
+  await prisma.$transaction(async (tx) => {
+    const { count } = await tx.like.createMany({
+      data: { userId: user.id, postId },
+      skipDuplicates: true,
+    });
+    if (count > 0) {
+      await createNotification(tx, {
+        recipientId: post.authorId,
+        actorId: user.id,
+        type: "LIKE",
+        postId,
+      });
+    }
   });
   return likeState(postId, user.id);
 }
 
 export async function unlikePost(user, postId) {
-  await assertPostExists(postId);
-  await prisma.like.deleteMany({ where: { userId: user.id, postId } }); // no error if absent
+  const post = await postOrThrow(postId);
+  await prisma.$transaction(async (tx) => {
+    await tx.like.deleteMany({ where: { userId: user.id, postId } }); // no error if absent
+    // Undo-consistency: drop the "liked your post" notification too.
+    await removeLikeNotification(tx, { recipientId: post.authorId, actorId: user.id, postId });
+  });
   return likeState(postId, user.id);
 }

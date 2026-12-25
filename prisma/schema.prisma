@@ -52,6 +52,12 @@ model User {
   // Self many-to-many (follows), split into the two directions.
   following Follow[] @relation("follower")  // rows where this user follows someone
   followers Follow[] @relation("following") // rows where someone follows this user
+
+  // --- Notifications (Milestone 12) ---
+  // Two directions: notifications this user RECEIVES, and ones their actions
+  // triggered for others. Both cascade when the user is deleted.
+  notificationsReceived Notification[] @relation("recipient")
+  notificationsActed    Notification[] @relation("actor")
 }
 
 /// A post in the feed.
@@ -74,6 +80,8 @@ model Post {
   comments  Comment[]
   likes     Like[]
   bookmarks Bookmark[]
+  // LIKE/COMMENT notifications reference the post; deleting it clears them.
+  notifications Notification[]
 
   // Many-to-many: a post has many tags, a tag labels many posts.
   tags Tag[] @relation("PostTags")
@@ -103,6 +111,10 @@ model Comment {
   post     Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
   authorId String
   author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  // A COMMENT notification points here; deleting the comment clears it (so an
+  // undone comment never leaves a stale "X commented" behind).
+  notifications Notification[]
 
   // A post's comments, oldest-first, are read by postId.
   @@index([postId])
@@ -149,6 +161,41 @@ model Follow {
 
   @@id([followerId, followingId])
   @@index([followingId]) // "who follows this user" (follower counts)
+}
+
+/// An in-app notification (Milestone 12). Someone (`actor`) did something a
+/// `recipient` should know about: followed them, or liked/commented on their
+/// post. FOLLOW has no post; LIKE/COMMENT point at the post, and COMMENT also
+/// at the comment so deleting that comment clears the notification (DB cascade).
+/// A user is never notified of their own actions (enforced in the service).
+model Notification {
+  id        String           @id @default(cuid())
+  type      NotificationType
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  recipientId String
+  recipient   User   @relation("recipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actorId     String
+  actor       User   @relation("actor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  // LIKE/COMMENT carry a post; FOLLOW does not. Deleting the post/comment
+  // cascades the notification away.
+  postId    String?
+  post      Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  commentId String?
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  // Newest-first list for a recipient, and the unread-count query.
+  @@index([recipientId, createdAt])
+  @@index([recipientId, read])
+}
+
+/// The kind of a notification (Milestone 12).
+enum NotificationType {
+  FOLLOW
+  LIKE
+  COMMENT
 }
 
 /// Authorization role, separate from the display `role` job title on User.

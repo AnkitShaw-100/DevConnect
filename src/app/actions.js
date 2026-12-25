@@ -14,6 +14,7 @@ import * as likes from "@/server/services/likes";
 import * as follows from "@/server/services/follows";
 import * as bookmarks from "@/server/services/bookmarks";
 import { listPersonalizedFeed } from "@/server/services/feed";
+import { markAllRead } from "@/server/services/notifications";
 import { registerUser, updateProfile, setInterests } from "@/server/services/users";
 
 // Run a mutation, refresh the affected routes, and return a plain result the
@@ -102,4 +103,9 @@ export async function followAction(username) {
 
 export async function unfollowAction(username) {
   return run((user) => follows.unfollowUser(user, username), [paths.explore, paths.developer(username)]);
+}
+
+// Notifications (Milestone 12): mark every unread notification as read.
+export async function markAllNotificationsReadAction() {
+  return run((user) => markAllRead(user), [paths.notifications]);
 }

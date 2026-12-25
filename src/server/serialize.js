@@ -47,3 +47,17 @@ export function serializeComment(comment) {
     author: serializeUser(comment.author),
   };
 }
+
+// A notification for the list UI. `actor` is who triggered it; `post` (a short
+// excerpt) is present for LIKE/COMMENT, null for FOLLOW. Fetch with
+// `include: { actor: true, post: { select: { id: true, content: true } } }`.
+export function serializeNotification(n) {
+  return {
+    id: n.id,
+    type: n.type,
+    read: n.read,
+    createdAt: n.createdAt.toISOString(),
+    actor: serializeUser(n.actor),
+    post: n.post ? { id: n.post.id, excerpt: n.post.content.slice(0, 100) } : null,
+  };
+}

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Bell } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
 import { Logo } from "@/components/layout/logo";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { SearchBar } from "@/components/layout/search-bar";
 import { UserMenu } from "@/components/layout/user-menu";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { currentUser } from "@/data/current-user";
 
 export function Navbar() {
@@ -21,18 +21,7 @@ export function Navbar() {
         <SearchBar className="hidden w-full md:block" />
 
         <div className="ml-auto flex items-center justify-end gap-1 sm:gap-2">
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            className="relative rounded-full text-muted-foreground"
-            aria-label="Notifications, 3 unread"
-          >
-            <Bell className="size-5" />
-            <span
-              className="absolute top-1.5 right-1.5 size-2 rounded-full bg-brand ring-2 ring-background"
-              aria-hidden="true"
-            />
-          </Button>
+          <NotificationBell />
           {/* Visible entry to auth. The dummy account menu stays until the UI is
               wired to the session (later milestone); a working Sign out lives
               there then. */}

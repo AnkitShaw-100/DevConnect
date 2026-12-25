@@ -40,3 +40,16 @@ test("signed-in explore lists developers to follow", async ({ page }) => {
   // At least one follow control is present (seeded users jordanlee can follow).
   await expect(page.getByRole("button", { name: /^Follow / }).first()).toBeVisible();
 });
+
+test("the notifications page lists seeded activity and the bell shows a count", async ({ page }) => {
+  await login(page);
+  // The navbar bell island fetches the real unread count (jordanlee has seeded
+  // notifications) and shows it in its label. Read-only: we never mark them read.
+  await expect(page.getByRole("link", { name: /Notifications, \d+ unread/ })).toBeVisible();
+
+  await page.goto("/notifications");
+  await expect(page.getByRole("heading", { name: "Notifications", exact: true })).toBeVisible();
+  await expect(
+    page.getByText(/started following you|liked your post|commented on your post/).first()
+  ).toBeVisible();
+});

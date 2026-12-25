@@ -3,6 +3,7 @@ import { prisma } from "../../lib/db.js";
 import { createCommentSchema, parse } from "../../lib/schemas.js";
 import { forbidden, notFound } from "../errors.js";
 import { serializeComment } from "../serialize.js";
+import { createNotification } from "./notifications.js";
 
 async function assertPostExists(postId) {
   const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true } });
@@ -20,11 +21,24 @@ export async function listComments(postId) {
 }
 
 export async function addComment(author, postId, input) {
-  await assertPostExists(postId);
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true, authorId: true } });
+  if (!post) throw notFound("Post not found.");
   const data = parse(createCommentSchema, input);
-  const comment = await prisma.comment.create({
-    data: { content: data.content, postId, authorId: author.id },
-    include: { author: true },
+  // Comment + notification together: the notification carries the comment id, so
+  // deleting the comment later cascades the notification away (undo-consistency).
+  const comment = await prisma.$transaction(async (tx) => {
+    const created = await tx.comment.create({
+      data: { content: data.content, postId, authorId: author.id },
+      include: { author: true },
+    });
+    await createNotification(tx, {
+      recipientId: post.authorId,
+      actorId: author.id,
+      type: "COMMENT",
+      postId,
+      commentId: created.id,
+    });
+    return created;
   });
   return serializeComment(comment);
 }

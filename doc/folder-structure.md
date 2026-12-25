@@ -553,6 +553,48 @@ URL nahi badalta (rewrite, redirect nahi), to navbar active-link highlight waise
 
 ---
 
+## 19. 🔔 Notifications (Milestone 12)
+
+Follow / like / comment pe recipient ko **in-app notification** milta hai. Live **unread count** navbar bell pe, aur ek `/notifications` page jahan list + "Mark all as read" hai.
+
+### Model
+
+`Notification` (migration `add_notifications`, non-destructive naya table + `NotificationType` enum FOLLOW/LIKE/COMMENT):
+
+| Field | Note |
+|---|---|
+| `recipientId` | kisko notify karna hai (User, cascade) |
+| `actorId` | kisne trigger kiya (User, cascade) |
+| `type` | FOLLOW / LIKE / COMMENT |
+| `postId?` | LIKE/COMMENT ke liye post (cascade); FOLLOW pe null |
+| `commentId?` | COMMENT ke liye comment (cascade) — isi se undo kaam karta |
+| `read` | default false |
+
+Index: `(recipientId, createdAt)` list ke liye, `(recipientId, read)` unread-count ke liye.
+
+### Generation + undo-consistency (service layer)
+
+`notifications.js` ke helpers (`createNotification` / `removeLikeNotification` / `removeFollowNotification`) ek `db` (prisma ya transaction client) lete hain, taaki trigger karne wali action ke saath **ek hi transaction** mein chalein. Hooks:
+
+| Event | Generate | Undo → remove |
+|---|---|---|
+| Like (`likes.js`) | `createMany({skipDuplicates})` ka `count>0` → naya like → LIKE notif | `unlikePost` → `removeLikeNotification` |
+| Follow (`follows.js`) | same pattern → FOLLOW notif | `unfollowUser` → `removeFollowNotification` |
+| Comment (`comments.js`) | `addComment` → COMMENT notif (with `commentId`) | `deleteComment` → **DB cascade** `commentId` pe (koi manual code nahi) |
+
+**Self-action pe koi notif nahi** (`createNotification` recipient===actor pe skip). `skipDuplicates` ka count idempotency deta — retry pe double notif nahi. Post delete → uske LIKE/COMMENT notifs cascade.
+
+### Read side + UI
+
+`listNotifications(user,{limit,offset})`, `countUnread(user)`, `markAllRead(user)`. API `GET /api/notifications/unread-count` (signed-out pe `{count:0}`, 401 nahi). Action `markAllNotificationsReadAction`.
+
+**Layout static rehna chahiye (M11)** — isliye navbar bell ek chhota **client island** `NotificationBell` hai jo mount + window-focus pe count fetch karta (layout session nahi padhta, warna sab dynamic ho jata). `/notifications` page dynamic + signed-in (getOptionalUser + redirect login); visit pe kuch read-mark NAHI hota (woh explicit button `MarkAllReadButton`), to page pure read hai.
+
+### Seed + Tests
+`prisma/seed.mjs` ka `seedNotifications()` demo user (jordanlee) ke liye notifications banata — already-seeded follows/likes/comments se DERIVED (deterministic ids, idempotent, unread rehte). `tests/notifications.integration.mjs` (`m12_` throwaway users): generate-on-action, no-self-notif, remove-on-undo, comment-delete + post-delete cascade, countUnread/markAllRead. `e2e/authenticated.spec.mjs` mein ek read-only test: bell count + `/notifications` list.
+
+---
+
 ## 🎨 Theme colours kahan rehte hain
 
 **Saare rang ek hi jagah hain: `src/app/globals.css`.** Components mein ab `bg-white`, `text-neutral-900`, `bg-blue-50` jaise fixed rang nahi likhe; wo **theme tokens** use karte hain.
