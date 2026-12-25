@@ -4,7 +4,7 @@ import { InterestPicker } from "@/components/onboarding/interest-picker";
 import { getOptionalUser } from "@/server/current-user";
 import { getInterestSlugs, listInterestOptions } from "@/server/services/users";
 
-export const metadata = { title: "Choose your interests · DevConnect" };
+export const metadata = { title: "Choose your interests" };
 
 // Interest onboarding (Milestone 8). Signed-in only — a session is required to
 // save interests, so logged-out visitors are sent to sign in. Doubles as the

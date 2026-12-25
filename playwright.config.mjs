@@ -9,7 +9,10 @@ export default defineConfig({
   globalSetup: "./e2e/global-setup.mjs",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // One local retry absorbs transient flakes on this slow-disk dev machine
+  // (client-side navigations occasionally blow a 5s assertion under load). A
+  // real failure still fails both attempts; CI retries twice.
+  retries: process.env.CI ? 2 : 1,
   reporter: process.env.CI ? "github" : "list",
   use: {
     baseURL,

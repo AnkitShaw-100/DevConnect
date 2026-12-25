@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono, Noto_Color_Emoji } from "next/font/google";
 import { AppShell } from "@/components/layout/app-shell";
 import { InteractionsProvider } from "@/components/providers/interactions-provider";
+import { siteUrl, siteName, siteDescription } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -24,9 +25,33 @@ const notoEmoji = Noto_Color_Emoji({
   display: "swap",
 });
 
+// Site-wide metadata (Milestone 13). `metadataBase` makes every relative URL
+// (OG image, canonicals) absolute. The title `template` lets each page set only
+// its own name — "Explore" renders as "Explore · DevConnect" — while the home
+// page uses `default`. Open Graph + Twitter give link unfurls a title, blurb
+// and a branded default image.
 export const metadata = {
-  title: "DevConnect",
-  description: "A community for developers to share what they build and learn.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: siteName,
+    template: `%s · ${siteName}`,
+  },
+  description: siteDescription,
+  applicationName: siteName,
+  openGraph: {
+    type: "website",
+    siteName,
+    title: siteName,
+    description: siteDescription,
+    url: "/",
+    images: [{ url: "/og-default.png", width: 1200, height: 630, alt: siteName }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteName,
+    description: siteDescription,
+    images: ["/og-default.png"],
+  },
 };
 
 export default function RootLayout({ children }) {

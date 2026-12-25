@@ -6,8 +6,22 @@ import { DbPostCard } from "@/components/feed/db/db-post-card";
 import { DbDeveloperCard } from "@/components/feed/db/db-developer-card";
 import { getOptionalUser } from "@/server/current-user";
 import { search } from "@/server/services/search";
+import { siteName, siteDescription } from "@/lib/site";
 
-export const metadata = { title: "Search · DevConnect" };
+// Dynamic title from the query. Result pages are thin / effectively infinite, so
+// they're marked noindex (the canonical bare /search is what crawlers keep).
+export async function generateMetadata({ searchParams }) {
+  const { q = "" } = await searchParams;
+  const query = q.trim();
+  return {
+    title: query ? `Results for “${query}”` : "Search",
+    description: query
+      ? `Developers and posts matching “${query}” on ${siteName}.`
+      : siteDescription,
+    robots: { index: false, follow: true },
+    alternates: { canonical: "/search" },
+  };
+}
 
 // Search results (Milestone 11). A public read — works signed-out too; the
 // follow button only shows when signed in. Query comes from ?q=.

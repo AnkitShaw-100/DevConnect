@@ -595,6 +595,40 @@ Index: `(recipientId, createdAt)` list ke liye, `(recipientId, read)` unread-cou
 
 ---
 
+## 20. 🔎 SEO & metadata (Milestone 13)
+
+M13 "Advanced Next.js" tha, par SSR/SSG (PPR), streaming/Suspense, aur **optimistic updates** (like/bookmark/follow buttons M11 mein hi optimistic the) pehle se ho chuke the. To M13 ka asli kaam **SEO** raha (caching layer jaan-boojh ke chhoda — M11 ke static/dynamic balance ko risk mein na daalne ke liye).
+
+### Site config + metadata
+
+`src/lib/site.js` — `siteUrl` (`NEXT_PUBLIC_SITE_URL` se, warna localhost:3000), `siteName`, `siteDescription`, `absoluteUrl(path)`. Koi import nahi, to client-safe.
+
+Root `layout.js` metadata upgrade:
+- `metadataBase` — saari relative URLs (OG image, canonical) ko absolute banata.
+- `title: { default: "DevConnect", template: "%s · DevConnect" }` — har page sirf apna naam set kare ("Explore" → "Explore · DevConnect"). Purane full titles ("Sign in · DevConnect") ko **bare** kiya.
+- `openGraph` + `twitter` defaults — ek branded static OG image `public/og-default.png` (1200×630, Pillow se banayi, dark + blue-600 brand).
+
+### Dynamic metadata + structured data
+
+| Route | Kya |
+|---|---|
+| `/developers/[username]` | `generateMetadata` — per-person title `Name (@user)`, bio description, canonical, `og:type=profile`. Plus **Person JSON-LD** (name, jobTitle, knowsAbout, url). |
+| `/search` | `generateMetadata` — title query se; result pages `robots: { index: false }` (thin/infinite). |
+| `/` (home) | **WebSite JSON-LD** + `SearchAction` (sitelinks search box → /search). Static rehta. |
+| `/explore`, `/bookmarks` | static title + canonical. |
+
+JSON-LD ek chhoti `JsonLd` component (`src/components/shared/json-ld.jsx`) se — `<` ko escape karti hai taaki user bio `</script>` se bahar na nikal paye.
+
+### Crawl files
+
+- `src/app/sitemap.js` → `/sitemap.xml`: public routes (/, /explore, /login, /register) + har developer profile (dummy data se, no DB).
+- `src/app/robots.js` → `/robots.txt`: public allow; `/api/`, `/onboarding`, `/profile`, signed-in routes (`/home`,`/discover`,`/saved`,`/notifications`), aur `/search` disallow; sitemap advertise.
+
+### Tests
+`e2e/seo.spec.mjs` (logged-out — jaisa crawler dekhta): robots.txt rules + sitemap, home OG/Twitter/WebSite JSON-LD, developer profile ka per-person title + Person JSON-LD, title template. Koi DB/schema change nahi, to integration suite unchanged.
+
+---
+
 ## 🎨 Theme colours kahan rehte hain
 
 **Saare rang ek hi jagah hain: `src/app/globals.css`.** Components mein ab `bg-white`, `text-neutral-900`, `bg-blue-50` jaise fixed rang nahi likhe; wo **theme tokens** use karte hain.

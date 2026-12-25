@@ -8,7 +8,7 @@ import { MarkAllReadButton } from "@/components/notifications/mark-all-read-butt
 import { getOptionalUser } from "@/server/current-user";
 import { listNotifications } from "@/server/services/notifications";
 
-export const metadata = { title: "Notifications · DevConnect" };
+export const metadata = { title: "Notifications" };
 
 // Signed-in notifications page (Milestone 12). Dynamic — reads the session and
 // the database. Visiting it does NOT mark anything read (that's an explicit

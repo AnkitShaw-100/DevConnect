@@ -1,7 +1,7 @@
 import { NotFoundPage } from "@/components/pages/not-found-page";
 
 export const metadata = {
-  title: "Developer not found · DevConnect",
+  title: "Developer not found",
 };
 
 // Unknown usernames. This segment has its own loading.js (a Suspense
