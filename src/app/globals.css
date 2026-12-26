@@ -142,4 +142,32 @@
   html {
     @apply font-sans;
   }
+
+  /* Custom scrollbar. Themed with the design tokens (color-mix on --foreground)
+     so it adapts to dark and light automatically: a subtle, rounded, inset
+     thumb over a transparent track, darker on hover. Firefox reads
+     scrollbar-width/color; Chromium/Safari use the ::-webkit pseudo-elements. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--foreground) 22%, transparent) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklch, var(--foreground) 22%, transparent);
+    /* Transparent border + padding-box clip gives the thumb breathing room,
+       so it reads as a slim pill rather than filling the full track width. */
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklch, var(--foreground) 40%, transparent);
+  }
 }

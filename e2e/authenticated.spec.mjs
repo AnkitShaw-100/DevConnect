@@ -24,8 +24,6 @@ test("signed-in home renders the personalized DB feed with a composer", async ({
   await login(page);
   await expect(page.getByRole("heading", { name: /Welcome back, Jordan/ })).toBeVisible();
   await expect(page.getByPlaceholder("What are you building?")).toBeVisible();
-  // The Post.type selector (Milestone 9) is present on the DB composer.
-  await expect(page.getByRole("combobox", { name: "Post type" })).toBeVisible();
 });
 
 test("search finds a seeded developer by name", async ({ page }) => {

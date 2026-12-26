@@ -1,27 +1,29 @@
 "use client";
 
+// Emoji button + popover (Milestone 17: upgraded to the full emoji-mart set).
+// The heavy emoji-mart panel is code-split and only mounts once the popover is
+// opened, so the dataset never weighs down the initial bundle. Picking an emoji
+// calls `onPick(nativeChar)` and closes the popover.
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Popover } from "@base-ui/react/popover";
 import { Smile } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-// A small, curated set: enough for a dev community, no extra package.
-const EMOJIS = [
-  ["😀", "grinning face"], ["😂", "tears of joy"], ["🙂", "slightly smiling face"], ["😉", "winking face"],
-  ["😍", "heart eyes"], ["🤔", "thinking face"], ["😅", "sweat smile"], ["😎", "cool face"],
-  ["🥳", "partying face"], ["😴", "sleeping face"], ["🤯", "mind blown"], ["😬", "grimacing face"],
-  ["👍", "thumbs up"], ["👎", "thumbs down"], ["👏", "clapping hands"], ["🙌", "raised hands"],
-  ["🙏", "folded hands"], ["💪", "flexed biceps"], ["👀", "eyes"], ["🤝", "handshake"],
-  ["❤️", "red heart"], ["🔥", "fire"], ["✨", "sparkles"], ["🎉", "party popper"],
-  ["🚀", "rocket"], ["💡", "light bulb"], ["⚡", "high voltage"], ["✅", "check mark"],
-  ["❌", "cross mark"], ["⚠️", "warning"], ["🐛", "bug"], ["🛠️", "hammer and wrench"],
-  ["💻", "laptop"], ["⌨️", "keyboard"], ["🧠", "brain"], ["📦", "package"],
-  ["📈", "chart increasing"], ["☕", "hot beverage"], ["🌙", "crescent moon"], ["🎯", "direct hit"],
-];
+// Lazy, client-only: avoids SSR (emoji-mart touches the DOM) and keeps the
+// dataset out of the first load.
+const EmojiMartPanel = dynamic(() => import("@/components/feed/emoji-mart-panel"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-72 w-[22rem] max-w-[90vw] items-center justify-center text-sm text-muted-foreground">
+      Loading emoji…
+    </div>
+  ),
+});
 
 /**
- * Emoji button + popover grid. Picking an emoji calls `onPick(emoji)` and
- * closes the popover; focus returns to the button (Base UI default).
+ * Emoji button + popover. Picking an emoji calls `onPick(emoji)` (the native
+ * unicode character) and closes the popover; focus returns to the button.
  */
 export function EmojiPicker({ onPick }) {
   const [open, setOpen] = useState(false);
@@ -43,27 +45,15 @@ export function EmojiPicker({ onPick }) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="start" sideOffset={6} className="z-50">
-          <Popover.Popup className="w-72 rounded-xl bg-popover p-2 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none">
-            <Popover.Title className="px-1 pb-1.5 text-xs font-medium text-muted-foreground">
-              Emoji
-            </Popover.Title>
-            <div className="grid grid-cols-8 gap-0.5">
-              {EMOJIS.map(([emoji, name]) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-label={name}
-                  title={name}
-                  onClick={() => {
-                    onPick(emoji);
-                    setOpen(false);
-                  }}
-                  className="flex size-8 items-center justify-center rounded-md text-lg hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
+          <Popover.Popup className="overflow-hidden rounded-xl bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none">
+            {open && (
+              <EmojiMartPanel
+                onPick={(emoji) => {
+                  onPick(emoji);
+                  setOpen(false);
+                }}
+              />
+            )}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

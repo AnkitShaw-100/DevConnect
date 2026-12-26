@@ -8,6 +8,8 @@ import { TechTag } from "@/components/shared/tech-tag";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { DbPostActions } from "./db-post-actions";
 import { paths } from "@/lib/paths";
+import { cn } from "@/lib/utils";
+import { isVideoUrl } from "@/lib/media";
 import { formatDate } from "@/lib/format";
 import { extractHashtags, splitHashtags } from "@/lib/validation";
 
@@ -69,6 +71,50 @@ export function DbPostCard({ post, viewerUsername }) {
                   <TechTag>{tag}</TechTag>
                 </li>
               ))}
+            </ul>
+          )}
+
+          {post.images?.length > 0 && (
+            <ul
+              aria-label="Post media"
+              className={cn("mt-3 grid gap-2", post.images.length > 1 && "grid-cols-2")}
+            >
+              {post.images.map((src, index) =>
+                isVideoUrl(src) ? (
+                  <li
+                    key={`${post.id}-media-${index}`}
+                    className="overflow-hidden rounded-2xl border border-border bg-muted"
+                  >
+                    <video
+                      src={src}
+                      controls
+                      preload="metadata"
+                      className={cn(
+                        "w-full object-contain",
+                        post.images.length > 1 ? "aspect-square" : "max-h-96"
+                      )}
+                    />
+                  </li>
+                ) : (
+                  <li
+                    key={`${post.id}-media-${index}`}
+                    className="overflow-hidden rounded-2xl border border-border bg-muted"
+                  >
+                    {/* Remote media (Supabase/Giphy URLs); next/image isn't used so
+                        no per-host config is needed and animated GIFs play. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={src}
+                      alt={`Media shared by ${post.author.name}`}
+                      loading="lazy"
+                      className={cn(
+                        "w-full object-cover",
+                        post.images.length > 1 ? "aspect-square" : "max-h-96"
+                      )}
+                    />
+                  </li>
+                )
+              )}
             </ul>
           )}
         </div>

@@ -144,12 +144,18 @@ topic affinities); active user → collaborative takes the lead.
 - **M15** — Testing & production readiness (unit, integration, e2e, CI/CD) ✅
 - **M16** — Deployment & launch (Vercel, prod Postgres, env, domain/HTTPS, smoke tests) ✅ _(repo deploy-ready; Vercel deploy is a manual developer step — see doc/deployment.md)_
 
-### Phase 5 — AI & Recommendations (NEW)
+### Phase 4.5 — Product features (developer-directed)
 
-- **M17** — Content-based recommender: interest onboarding → topic vectors → "Recommended for you" feed.
-- **M18** — Signal-based + collaborative: `Impression` log, item-item co-occurrence from real behaviour; hybrid blend.
-- **M19** — Offline training/validation on the Engage Corpus (Roles 2–3); matrix factorization / hybrid; metrics (recall@10, nDCG). Portfolio piece.
-- **M20** — (optional) Semantic recommender: post embeddings + `pgvector` on Supabase.
+- **M17** — Rich media & emoji in posts: image + video upload to Supabase Storage (server-side, auth-gated), Giphy GIF search, native emoji picker. Standard limits — 4 images or 1 video (≤50 MB) per post. ✅
+- **M18** — Polls: create a poll on a post, vote once, see results.
+- **M19** — Direct messaging / chat between developers.
+
+### Phase 5 — AI & Recommendations
+
+- **M20** — Content-based recommender: interest onboarding → topic vectors → "Recommended for you" feed.
+- **M21** — Signal-based + collaborative: `Impression` log, item-item co-occurrence from real behaviour; hybrid blend.
+- **M22** — Offline training/validation on the Engage Corpus (Roles 2–3); matrix factorization / hybrid; metrics (recall@10, nDCG). Portfolio piece.
+- **M23** — (optional) Semantic recommender: post embeddings + `pgvector` on Supabase.
 
 ---
 

@@ -11,6 +11,11 @@ export const LIMITS = {
   tagLength: 24,
   maxImages: 4,
   imageBytes: 5 * 1024 * 1024,
+  // Video (Milestone 17): standard limits — one video per post, up to 50 MB
+  // (also the Supabase bucket's per-file ceiling). A post carries EITHER up to
+  // maxImages images/GIFs OR one video, enforced in the composer.
+  maxVideos: 1,
+  videoBytes: 50 * 1024 * 1024,
   // Profile (Milestone 8)
   nameLength: 80,
   roleLength: 80,

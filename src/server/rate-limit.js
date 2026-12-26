@@ -19,6 +19,8 @@ export const RL = {
   write: { bucket: "write", limit: 60, windowMs: 60 * 1000 }, // general mutation per user
   post: { bucket: "post", limit: 15, windowMs: 60 * 1000 }, // create post per user
   comment: { bucket: "comment", limit: 30, windowMs: 60 * 1000 }, // create comment per user
+  upload: { bucket: "upload", limit: 30, windowMs: 60 * 1000 }, // media upload per user (M17)
+  gif: { bucket: "gif", limit: 60, windowMs: 60 * 1000 }, // GIF search per user (M17)
 };
 
 // The caller's IP, from the proxy headers Vercel/Node set. `headers` is a

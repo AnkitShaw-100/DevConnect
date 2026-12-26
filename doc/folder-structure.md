@@ -698,6 +698,30 @@ Repo ko **Vercel + Supabase** pe deploy-ready banaya. Actual deploy developer ke
 
 ---
 
+## 24. 🖼️ Rich media & emoji (Milestone 17)
+
+Post composer mein ab **image + video upload, GIF search, aur full emoji picker** hai. `Post.images` (String[]) pehle se tha; is milestone ne upload backend + UI + card rendering jode. Standard limits: ek post mein **4 images/GIF _ya_ 1 video** (≤50 MB) — dono mix nahi.
+
+### Upload backend (server-side, auth-gated)
+- **`src/lib/media.js`** — pure helpers (client + server dono use karte): allowed types (image: png/jpeg/webp/gif/avif; video: mp4/webm/mov), per-kind size cap (image 5 MB, video 50 MB), `mediaObjectPath()` (random uuid + sahi extension), `checkUploadFile()`, `isVideoUrl()` (card decide karta `<img>` vs `<video>` — URL ka extension dekh ke, kyunki hamare storage path mein hamesha asli extension hota).
+- **`src/server/storage.js`** — SERVER-ONLY Supabase Storage uploader. Raw REST (koi SDK nahi), service/`sb_secret_` key se (`apikey` + `Authorization` dono headers, taaki legacy service_role JWT aur naya secret key dono chalein). Bucket `post-media` (public read). Public URL `Post.images` pe save hota (SAFE_IMAGE_URL allowlist `https:` accept karta).
+- **`src/app/api/uploads/route.js`** — POST multipart, ek `file`. `getCurrentUser()` (signed-in only) + rate-limit (`RL.upload`, 30/min/user). Type + size server-side validate, phir upload → `{ url }`. Real bytes pe bhi size recheck (client `file.size` spoof-proof).
+- **`src/app/api/gifs/route.js`** — GIF search proxy. Key server-side (client ko kabhi nahi milti). **Giphy (`GIPHY_API_KEY`)** ya **Tenor (`TENOR_API_KEY`)** — jo bhi set ho (Giphy preferred). `RL.gif`. Query par (`new URL(request.url)`) request-time rehta.
+
+### Composer + rendering (client)
+- **`src/components/feed/db/db-create-post.jsx`** — unified `media` array (kind: image/gif/video, status: uploading/ready). Image/video alag file inputs, "4 images _ya_ 1 video" rule `handleFiles` mein. Blob previews (image `<img>`, video `<video controls>`), uploading spinner, remove. Submit par ready media ke URLs `images[]` mein jaate `createPostAction` ko.
+- **`src/components/feed/gif-picker.jsx`** — Tenor/Giphy search popover; trigger ab **"GIF" text chip** (film icon confusing lag raha tha video ke saath). Debounced search, provider attribution (Giphy/Tenor terms).
+- **`src/components/feed/emoji-picker.jsx`** + **`emoji-mart-panel.jsx`** — emoji-mart full set, **lazily loaded** (dataset sirf open hone pe). **Native rendering** (`set="native"`): image set (`google`) sprites CDN se aate the jo Brave/ad-blocker block kar deta tha → sab "#" dikhte the; native hamesha chalta hai aur posted character same. Skin-tone dot off.
+- **`src/components/feed/db/db-post-card.jsx`** — `post.images` grid render; `isVideoUrl()` par `<video controls>` warna `<img>`. Letterbox `bg-muted` token (hard-coded `bg-black` design-system test todta).
+
+### Env (sab `.env`, git-ignored)
+- `NEXT_PUBLIC_SUPABASE_URL` (`https://<ref>.supabase.co` — project home page pe), `SUPABASE_SECRET_KEY` (server-only), `GIPHY_API_KEY` ya `TENOR_API_KEY`.
+
+### Checks
+- ESLint clean · unit 99/99 (incl. `tests/media.test.mjs`: type/kind/caps/path/`isVideoUrl`) · integration 4/4 (`tests/media.integration.mjs`: images persist/serialize, max-4, unsafe-URL reject) · build exit 0 · **live upload** `post-media` bucket pe 200 OK + Giphy API 200 verify kiya.
+
+---
+
 ## 🎨 Theme colours kahan rehte hain
 
 **Saare rang ek hi jagah hain: `src/app/globals.css`.** Components mein ab `bg-white`, `text-neutral-900`, `bg-blue-50` jaise fixed rang nahi likhe; wo **theme tokens** use karte hain.
