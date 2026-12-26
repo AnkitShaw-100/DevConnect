@@ -9,6 +9,7 @@ import { prisma } from "../src/lib/db.js";
 import * as posts from "../src/server/services/posts.js";
 import {
   getOwnProfile,
+  getShellCounts,
   updateProfile,
   setInterests,
   getInterestSlugs,
@@ -124,5 +125,25 @@ test("listByAuthor returns a developer's own posts, newest-first", async () => {
   assert.ok(authored.every((p) => p.author.username === "priyacodes"));
   for (let i = 1; i < authored.length; i++) {
     assert.ok(authored[i - 1].createdAt >= authored[i].createdAt, "newest-first order");
+  }
+});
+
+// Milestone: app-shell session wiring. getShellCounts feeds /api/me (sidebar
+// profile card). Deterministic over a throwaway user + one follower + one post.
+test("getShellCounts returns live follower and post counts", async () => {
+  const user = await makeUser("shell");
+  const follower = await makeUser("shellfollower");
+  try {
+    let counts = await getShellCounts(user.id);
+    assert.deepEqual(counts, { followers: 0, posts: 0 });
+
+    await prisma.post.create({ data: { content: "hello", authorId: user.id } });
+    await prisma.follow.create({ data: { followerId: follower.id, followingId: user.id } });
+
+    counts = await getShellCounts(user.id);
+    assert.equal(counts.followers, 1);
+    assert.equal(counts.posts, 1);
+  } finally {
+    await prisma.user.deleteMany({ where: { id: { in: [user.id, follower.id] } } });
   }
 });

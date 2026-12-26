@@ -1,12 +1,8 @@
-import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "cn";
 import { Logo } from "@/components/layout/logo";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { SearchBar } from "@/components/layout/search-bar";
-import { UserMenu } from "@/components/layout/user-menu";
+import { NavbarAuth } from "@/components/layout/navbar-auth";
 import { NotificationBell } from "@/components/notifications/notification-bell";
-import { currentUser } from "@/data/current-user";
 
 export function Navbar() {
   return (
@@ -22,16 +18,10 @@ export function Navbar() {
 
         <div className="ml-auto flex items-center justify-end gap-1 sm:gap-2">
           <NotificationBell />
-          {/* Visible entry to auth. The dummy account menu stays until the UI is
-              wired to the session (later milestone); a working Sign out lives
-              there then. */}
-          <Link
-            href="/login"
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "hidden rounded-full sm:inline-flex")}
-          >
-            Sign in
-          </Link>
-          <UserMenu user={currentUser} />
+          {/* Session-aware auth area (client island): "Sign in" when logged out,
+              the real account menu + Sign out when signed in. Kept an island so
+              the layout stays static (M11). */}
+          <NavbarAuth />
         </div>
       </div>
     </header>

@@ -55,6 +55,17 @@ export async function registerUser(input) {
 
 // --- Profiles & interest onboarding (Milestone 8) ---------------------------
 
+// Just the two counts the app shell (sidebar profile card) shows for the
+// signed-in user. Kept lean on purpose — it runs on every page via /api/me,
+// so it avoids getOwnProfile's extra interest/following work.
+export async function getShellCounts(userId) {
+  const [followers, posts] = await Promise.all([
+    prisma.follow.count({ where: { followingId: userId } }),
+    prisma.post.count({ where: { authorId: userId } }),
+  ]);
+  return { followers, posts };
+}
+
 // The signed-in user's own profile as a plain view model: identity + editable
 // fields, resolved interest labels, and live follower/following/post counts.
 // Interests are stored as Tag slugs; we join to Tag so the UI shows labels and

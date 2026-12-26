@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { signOut } from "next-auth/react";
 import { Bookmark, Compass, LogOut, Settings, UserRound } from "lucide-react";
 import { AppLink } from "@/components/shared/app-link";
 import {
@@ -16,9 +17,11 @@ import {
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { paths } from "@/lib/paths";
 
-// Account menu behind the navbar avatar. Settings and sign-out are shown
-// but disabled until authentication exists.
-export function UserMenu({ user }) {
+// Account menu behind the navbar avatar. When `authenticated` is false (the
+// logged-out demo) Sign out is shown but disabled; when the viewer is really
+// signed in it becomes a working Sign out. Settings has no page yet, so it
+// stays disabled in both states.
+export function UserMenu({ user, authenticated = false }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -52,10 +55,17 @@ export function UserMenu({ user }) {
           <Settings />
           Settings
         </DropdownMenuItem>
-        <DropdownMenuItem disabled>
-          <LogOut />
-          Sign out
-        </DropdownMenuItem>
+        {authenticated ? (
+          <DropdownMenuItem onClick={() => signOut({ callbackUrl: "/" })}>
+            <LogOut />
+            Sign out
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem disabled>
+            <LogOut />
+            Sign out
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

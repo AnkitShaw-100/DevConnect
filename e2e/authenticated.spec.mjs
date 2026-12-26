@@ -43,6 +43,24 @@ test("signed-in explore lists developers to follow", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Follow / }).first()).toBeVisible();
 });
 
+test("the app shell reflects the signed-in user (navbar + sidebar islands)", async ({ page }) => {
+  await login(page);
+
+  // Navbar auth island: the "Sign in" link is replaced by the account menu with
+  // a WORKING Sign out (disabled in the logged-out demo).
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await expect(page.getByRole("menuitem", { name: "Sign out" })).not.toHaveAttribute(
+    "aria-disabled",
+    "true"
+  );
+  await page.keyboard.press("Escape");
+
+  // Sidebar profile island: real follower/post counts, not the demo 1,204 / 86.
+  await expect(page.locator('[data-shell-stat="followers"]')).not.toHaveText("1,204");
+  await expect(page.locator('[data-shell-stat="posts"]')).not.toHaveText("86");
+});
+
 test("the notifications page lists seeded activity and the bell shows a count", async ({ page }) => {
   await login(page);
   // The navbar bell island fetches the real unread count (jordanlee has seeded
