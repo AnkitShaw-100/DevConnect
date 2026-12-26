@@ -66,8 +66,8 @@ test("surfaces use the theme tokens", async ({ page }) => {
 test("avatars show only the first letter of the first name", async ({ page }) => {
   await page.goto("/");
 
-  // Navbar, sidebar profile card and create-post all show the current user.
-  await expect(page.getByRole("button", { name: "Account menu" })).toHaveText("J");
+  // The feed avatars show each author's first-name initial. (Logged out there
+  // is no navbar account avatar — see Milestone 18.)
   const feed = page.getByRole("region", { name: "Feed" });
   await expect(feed.getByRole("article").nth(0).locator('[data-slot="avatar-fallback"]')).toHaveText("P");
   await expect(feed.getByRole("article").nth(1).locator('[data-slot="avatar-fallback"]')).toHaveText("D");
@@ -116,11 +116,8 @@ function classBackground(page, className) {
 test("inputs use their intended backgrounds, not the default input tint", async ({ page }) => {
   await page.goto("/");
   const search = page.getByRole("searchbox", { name: "Search DevConnect" });
-  const composer = page.getByRole("textbox", { name: "Write a post" });
 
   await expect(search).toHaveCSS("background-color", await classBackground(page, "bg-muted"));
-  // The composer text box is borderless and transparent, like the card behind it.
-  await expect(composer).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 
   // Focusing the search box switches it to the page background.
   await search.focus();

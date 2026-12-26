@@ -50,12 +50,11 @@ test("another developer's profile shows Follow, skills and posts", async ({ page
   ).toHaveCount(0);
 });
 
-test("own profile shows a disabled Edit profile button", async ({ page }) => {
+test("the own-profile route redirects a logged-out visitor to sign in", async ({ page }) => {
+  // Milestone 18: no fake "me" for visitors. The real own profile is signed-in
+  // only (covered by authenticated.spec).
   await page.goto("/profile");
-  const main = page.getByRole("main");
-  await expect(main.getByRole("button", { name: "Edit profile" })).toBeDisabled();
-  // Follow buttons in the sidebar are fine; the profile itself has none.
-  await expect(main.getByRole("button", { name: /^Follow / })).toHaveCount(0);
+  await expect(page).toHaveURL("/login");
 });
 
 test("a developer without posts shows the empty state", async ({ page }) => {

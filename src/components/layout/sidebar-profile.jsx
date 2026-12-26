@@ -2,19 +2,17 @@
 
 // Sidebar profile card as a CLIENT island (same reason as NavbarAuth): the
 // layout stays static, and this reads /api/me to show the real signed-in user
-// and their live follower/post counts. Logged out, it falls back to the demo
-// card (unchanged), so public pages and their e2e stay intact.
+// and their live follower/post counts. Logged out, it shows a sign-up CTA (no
+// fake user) — the viewer is not impersonating anyone.
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Card } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { cn } from "@/lib/utils";
 import { fetchMe } from "@/lib/me-client";
-import { currentUser } from "@/data/current-user";
 import { paths } from "@/lib/paths";
-
-// Demo values shown when logged out (match the original static card).
-const DEMO = { user: currentUser, followers: "1,204", posts: "86" };
 
 function ProfileCard({ user, followers, posts }) {
   return (
@@ -51,6 +49,30 @@ function ProfileCard({ user, followers, posts }) {
   );
 }
 
+// Logged-out: invite the visitor to join instead of showing a fake profile.
+function SignUpCard() {
+  return (
+    <Card className="gap-0 p-4 shadow-xs">
+      <h2 className="text-base font-bold text-foreground">New to DevConnect?</h2>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Sign up to follow developers, join the conversation, and get a feed tuned to you.
+      </p>
+      <Link
+        href="/register"
+        className={cn(buttonVariants({ size: "sm" }), "mt-3 w-full rounded-full font-semibold")}
+      >
+        Create account
+      </Link>
+      <Link
+        href="/login"
+        className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-2 w-full rounded-full")}
+      >
+        Sign in
+      </Link>
+    </Card>
+  );
+}
+
 function LiveProfile() {
   const [me, setMe] = useState(null);
   const pathname = usePathname();
@@ -76,12 +98,12 @@ function LiveProfile() {
       />
     );
   }
-  return <ProfileCard {...DEMO} />;
+  return <SignUpCard />;
 }
 
 export function SidebarProfile() {
   return (
-    <Suspense fallback={<ProfileCard {...DEMO} />}>
+    <Suspense fallback={<SignUpCard />}>
       <LiveProfile />
     </Suspense>
   );

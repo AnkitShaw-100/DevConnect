@@ -147,15 +147,16 @@ topic affinities); active user → collaborative takes the lead.
 ### Phase 4.5 — Product features (developer-directed)
 
 - **M17** — Rich media & emoji in posts: image + video upload to Supabase Storage (server-side, auth-gated), Giphy GIF search, native emoji picker. Standard limits — 4 images or 1 video (≤50 MB) per post. ✅
-- **M18** — Polls: create a poll on a post, vote once, see results.
-- **M19** — Direct messaging / chat between developers.
+- **M18** — Logged-out visitor mode: no fake "signed-in" demo user; public feed stays viewable but every interaction (like/comment/share/follow/post) prompts sign-up; X-style Sign in / Sign up.
+- **M19** — Polls: create a poll on a post, vote once, see results.
+- **M20** — Direct messaging / chat between developers.
 
 ### Phase 5 — AI & Recommendations
 
-- **M20** — Content-based recommender: interest onboarding → topic vectors → "Recommended for you" feed.
-- **M21** — Signal-based + collaborative: `Impression` log, item-item co-occurrence from real behaviour; hybrid blend.
-- **M22** — Offline training/validation on the Engage Corpus (Roles 2–3); matrix factorization / hybrid; metrics (recall@10, nDCG). Portfolio piece.
-- **M23** — (optional) Semantic recommender: post embeddings + `pgvector` on Supabase.
+- **M21** — Content-based recommender: interest onboarding → topic vectors → "Recommended for you" feed.
+- **M22** — Signal-based + collaborative: `Impression` log, item-item co-occurrence from real behaviour; hybrid blend.
+- **M23** — Offline training/validation on the Engage Corpus (Roles 2–3); matrix factorization / hybrid; metrics (recall@10, nDCG). Portfolio piece.
+- **M24** — (optional) Semantic recommender: post embeddings + `pgvector` on Supabase.
 
 ---
 

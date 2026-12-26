@@ -2,8 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from "react";
 import { bookmarkedPostIds } from "@/data/bookmarks";
-import { currentUser } from "@/data/current-user";
-import { focusMainContent, isFocusLost } from "@/lib/a11y";
+import { SignupDialog } from "@/components/feed/signup-dialog";
 import {
   createInitialState,
   interactionsReducer,
@@ -34,7 +33,15 @@ export function InteractionsProvider({ children }) {
     (text) => setAnnouncement((current) => ({ text, nonce: current.nonce + 1 })),
     []
   );
-  const value = useMemo(() => ({ state, dispatch, announce }), [state, announce]);
+  // Logged-out gating (Milestone 18): any interaction opens the sign-up prompt
+  // instead of mutating local demo state. This provider is the logged-out
+  // context (signed-in pages are DB-backed and don't use these hooks).
+  const [signup, setSignup] = useState({ open: false, action: "" });
+  const promptSignup = useCallback((action = "") => setSignup({ open: true, action }), []);
+  const value = useMemo(
+    () => ({ state, dispatch, announce, promptSignup }),
+    [state, announce, promptSignup]
+  );
 
   // Marks the page as interactive once React has hydrated (clicks before
   // that are lost). End-to-end tests wait for this before interacting.
@@ -50,6 +57,11 @@ export function InteractionsProvider({ children }) {
       <p role="status" aria-live="polite" className="sr-only" data-announcer="">
         <span key={announcement.nonce}>{announcement.text}</span>
       </p>
+      <SignupDialog
+        open={signup.open}
+        action={signup.action}
+        onOpenChange={(open) => setSignup((current) => ({ ...current, open }))}
+      />
     </InteractionsContext.Provider>
   );
 }
@@ -60,48 +72,37 @@ function useInteractions() {
   return context;
 }
 
-// Run after React has removed elements (and any dialog has restored focus):
-// if the focused element disappeared, move focus to the main content.
-function recoverFocusSoon() {
-  requestAnimationFrame(() => {
-    if (isFocusLost()) focusMainContent();
-  });
-}
-
-const newId = (prefix) =>
-  `${prefix}-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`;
-
-// Announce a short message to screen readers, e.g. after an action that
-// removes the focused element.
+// Announce a short message to screen readers (used by the demo post menu).
 export function useAnnounce() {
   return useInteractions().announce;
 }
 
+// Open the sign-up prompt directly (e.g. a disabled composer that invites
+// visitors to join). `action` fills in "Sign up to <action>."
+export function useSignupPrompt() {
+  return useInteractions().promptSignup;
+}
+
+// The hooks below are used only by the logged-out demo feed. Their selectors
+// still return the seed data so the feed renders normally, but every ACTION
+// opens the sign-up prompt instead of mutating local state (Milestone 18).
 export function useLike(postId, initialLiked, initialCount) {
-  const { state, dispatch } = useInteractions();
+  const { state, promptSignup } = useInteractions();
   const { liked, count } = selectLike(state, postId, initialLiked, initialCount);
-  const toggle = useCallback(
-    () => dispatch({ type: "toggleLike", postId, initialLiked, initialCount }),
-    [dispatch, postId, initialLiked, initialCount]
-  );
+  const toggle = useCallback(() => promptSignup("like posts"), [promptSignup]);
   return { liked, count, toggle };
 }
 
 export function useFollow(username) {
-  const { state, dispatch } = useInteractions();
-  const toggle = useCallback(() => dispatch({ type: "toggleFollow", username }), [dispatch, username]);
+  const { state, promptSignup } = useInteractions();
+  const toggle = useCallback(() => promptSignup("follow developers"), [promptSignup]);
   return { following: selectIsFollowing(state, username), toggle };
 }
 
 export function useBookmark(postId) {
-  const { state, dispatch, announce } = useInteractions();
+  const { state, promptSignup } = useInteractions();
   const bookmarked = selectIsBookmarked(state, postId);
-  const toggle = useCallback(() => {
-    dispatch({ type: "toggleBookmark", postId });
-    announce(bookmarked ? "Removed from bookmarks." : "Saved to bookmarks.");
-    // On the Bookmarks page the card (and the focused button) disappears.
-    recoverFocusSoon();
-  }, [dispatch, announce, postId, bookmarked]);
+  const toggle = useCallback(() => promptSignup("save posts"), [promptSignup]);
   return { bookmarked, toggle };
 }
 
@@ -110,58 +111,18 @@ export function useBookmarks() {
   return state.bookmarks;
 }
 
-// Comments the post came with, plus any the user added.
+// Comments the post came with. Adding a reply prompts sign-up.
 export function useComments(postId, initialComments) {
-  const { state, dispatch } = useInteractions();
+  const { state, promptSignup } = useInteractions();
   const comments = selectComments(state, postId, initialComments);
-  const add = useCallback(
-    (content) =>
-      dispatch({
-        type: "addComment",
-        postId,
-        comment: {
-          id: newId("comment"),
-          authorUsername: currentUser.username,
-          author: currentUser,
-          timestamp: "Just now",
-          content,
-        },
-      }),
-    [dispatch, postId]
-  );
+  const add = useCallback(() => promptSignup("reply"), [promptSignup]);
   return { comments, add };
 }
 
-// Posts the user wrote this session, newest first.
+// Posting / deleting prompt sign-up. `posts` stays empty (nothing is created).
 export function useCreatedPosts() {
-  const { state, dispatch, announce } = useInteractions();
-  const create = useCallback(
-    ({ content, tags, images = [] }) => {
-      const post = {
-        id: newId("post"),
-        authorUsername: currentUser.username,
-        author: currentUser,
-        timestamp: "Just now",
-        content,
-        tags,
-        images,
-        likes: 0,
-        likedByMe: false,
-        comments: [],
-        createdLocally: true,
-      };
-      dispatch({ type: "createPost", post });
-      return post;
-    },
-    [dispatch]
-  );
-  const remove = useCallback(
-    (postId) => {
-      dispatch({ type: "deletePost", postId });
-      announce("Post deleted.");
-      recoverFocusSoon();
-    },
-    [dispatch, announce]
-  );
+  const { state, promptSignup } = useInteractions();
+  const create = useCallback(() => promptSignup("post"), [promptSignup]);
+  const remove = useCallback(() => promptSignup("post"), [promptSignup]);
   return { posts: state.createdPosts, create, remove };
 }

@@ -1,17 +1,17 @@
 import { test, expect, markDocument, expectSameDocument } from "./fixtures.mjs";
 
-const pages = [
-  { path: "/", link: "Home", heading: "Welcome back, Jordan" },
+// Milestone 18: logged out. Home and Explore are public; the personal routes
+// (Bookmarks, My Profile) redirect to the sign-in page.
+const publicPages = [
+  { path: "/", link: "Home", heading: "See what developers are building" },
   { path: "/explore", link: "Explore", heading: "Explore" },
-  { path: "/bookmarks", link: "Bookmarks", heading: "Bookmarks" },
-  { path: "/profile", link: "My Profile", heading: "Jordan Lee" },
 ];
 
 function primaryNav(page) {
   return page.getByRole("navigation", { name: "Primary" });
 }
 
-for (const { path, link, heading } of pages) {
+for (const { path, link, heading } of publicPages) {
   test(`direct load of ${path} shows its page and active link`, async ({ page }) => {
     await page.goto(path);
 
@@ -25,19 +25,28 @@ for (const { path, link, heading } of pages) {
   });
 }
 
+test("personal routes redirect a logged-out visitor to sign in", async ({ page }) => {
+  for (const path of ["/bookmarks", "/profile"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL("/login");
+  }
+});
+
 test("sidebar links navigate client-side without a page reload", async ({ page }) => {
   await page.goto("/");
   await markDocument(page);
 
-  for (const { path, link, heading } of pages.slice(1)) {
-    await primaryNav(page).getByRole("link", { name: link }).click();
-    await expect(page).toHaveURL(path);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
-    await expect(primaryNav(page).getByRole("link", { name: link })).toHaveAttribute(
-      "aria-current",
-      "page"
-    );
-  }
+  await primaryNav(page).getByRole("link", { name: "Explore" }).click();
+  await expect(page).toHaveURL("/explore");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Explore");
+  await expect(primaryNav(page).getByRole("link", { name: "Explore" })).toHaveAttribute(
+    "aria-current",
+    "page"
+  );
+
+  await primaryNav(page).getByRole("link", { name: "Home" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what developers are building");
 
   await expectSameDocument(page);
 });
@@ -46,16 +55,10 @@ test("browser back and forward buttons move between routes", async ({ page }) =>
   await page.goto("/");
   await primaryNav(page).getByRole("link", { name: "Explore" }).click();
   await expect(page).toHaveURL("/explore");
-  await primaryNav(page).getByRole("link", { name: "Bookmarks" }).click();
-  await expect(page).toHaveURL("/bookmarks");
-
-  await page.goBack();
-  await expect(page).toHaveURL("/explore");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Explore");
 
   await page.goBack();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back, Jordan");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what developers are building");
 
   await page.goForward();
   await expect(page).toHaveURL("/explore");
@@ -65,30 +68,29 @@ test("browser back and forward buttons move between routes", async ({ page }) =>
   );
 });
 
-test("logo links home and the account menu links to the profile", async ({ page }) => {
+test("the logo links home and the navbar offers sign in / sign up", async ({ page }) => {
   await page.goto("/explore");
 
-  // The navbar avatar opens the account menu (Milestone 3) instead of linking directly.
-  await page.getByRole("button", { name: "Account menu" }).click();
-  await page.getByRole("menuitem", { name: "My profile" }).click();
-  await expect(page).toHaveURL("/profile");
+  // No fake account menu for logged-out visitors. (A "Sign in" link also lives
+  // in the sidebar sign-up card, so scope these to the navbar.)
+  const navbar = page.getByRole("banner");
+  await expect(navbar.getByRole("button", { name: "Account menu" })).toHaveCount(0);
+  await expect(navbar.getByRole("link", { name: "Sign in" })).toBeVisible();
 
+  await navbar.getByRole("link", { name: "Sign up" }).click();
+  await expect(page).toHaveURL("/register");
+
+  await page.goto("/explore");
   await page.getByRole("link", { name: "DevConnect home" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back, Jordan");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what developers are building");
 });
 
-test("home feed shows the create-post card and three posts", async ({ page }) => {
+test("the home feed shows the public hero and three posts", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("textbox", { name: "Write a post" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Write a post" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what developers are building");
   await expect(page.getByRole("region", { name: "Feed" }).getByRole("article")).toHaveCount(3);
-});
-
-test("bookmarks page lists the saved posts", async ({ page }) => {
-  await page.goto("/bookmarks");
-  const saved = page.getByRole("region", { name: "Bookmarked posts" }).getByRole("article");
-  await expect(saved).toHaveCount(2);
-  await expect(saved.first()).toContainText("Daniel Okafor");
 });
 
 test("navigating after scrolling shows the new page from the top", async ({ page }) => {
@@ -118,20 +120,15 @@ test("navigating after scrolling shows the new page from the top", async ({ page
     .toBeGreaterThanOrEqual(0);
 });
 
-test("the layout keeps its state across navigations", async ({ page }) => {
+test("the layout shell is preserved across navigations", async ({ page }) => {
   await page.goto("/");
   const suggestions = page.getByRole("complementary", { name: "Community highlights" });
-  await suggestions.getByRole("button", { name: "Follow Sofia Martins" }).click();
-  await expect(
-    suggestions.getByRole("button", { name: "Unfollow Sofia Martins" })
-  ).toBeVisible();
+  await expect(suggestions.getByRole("button", { name: "Follow Sofia Martins" })).toBeVisible();
 
   // The sidebar lives in the root layout, which isn't re-rendered on navigation.
-  await primaryNav(page).getByRole("link", { name: "Bookmarks" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bookmarks");
-  await expect(
-    suggestions.getByRole("button", { name: "Unfollow Sofia Martins" })
-  ).toBeVisible();
+  await primaryNav(page).getByRole("link", { name: "Explore" }).click();
+  await expect(page).toHaveURL("/explore");
+  await expect(suggestions.getByRole("button", { name: "Follow Sofia Martins" })).toBeVisible();
 });
 
 test("the bottom tab bar is only for phones", async ({ page }) => {

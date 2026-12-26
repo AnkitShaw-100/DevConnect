@@ -722,6 +722,31 @@ Post composer mein ab **image + video upload, GIF search, aur full emoji picker*
 
 ---
 
+## 25. 🔓 Logged-out visitor mode (Milestone 18)
+
+Pehle logged-out visitor ko ek **fake signed-in "Jordan Lee"** dikhता tha: "Welcome back, Jordan", navbar account menu/avatar, kaam karte like/follow/bookmark/comment/post (sab local, kuch persist nahi). Ab koi fake user nahi — visitor ko **asli logged-out experience** milta hai (X/Twitter jaisa): public feed dikhta hai, par **har interaction sign-up prompt kholta hai**.
+
+### Kya badla (sab existing files, naya ek `signup-dialog.jsx`)
+- **`src/components/feed/signup-dialog.jsx`** (NAYA) — controlled `<Dialog>` ("Join DevConnect" + "Sign up to {action}." + Create account / Sign in links). `InteractionsProvider` ise render + control karta.
+- **`src/components/providers/interactions-provider.jsx`** — `signup` state + `promptSignup(action)` add. Saare action hooks ab mutate nahi karte, `promptSignup(...)` call karte: `useLike`→"like posts", `useFollow`→"follow developers", `useBookmark`→"save posts", `useComments.add`→"reply", `useCreatedPosts`→"post". **Selectors still seed data return karte** (feed normally render hota). `useSignupPrompt()` export bhi.
+- **`src/components/pages/home-page.jsx`** — logged-out landing: `<PublicHero>` ("See what developers are building" + Create account / Sign in CTAs) + feed. Composer / NewPosts / currentUser hata diye.
+- **`src/components/layout/navbar-auth.jsx`** — logged-out ab sirf **"Sign in" (ghost + LogIn icon) + "Sign up" (primary)** links; koi fake avatar/account menu nahi. Signed-in → asli account menu (pehle jaisa).
+- **`src/components/layout/sidebar-profile.jsx`** — logged-out ab `<SignUpCard>` ("New to DevConnect?"), demo ProfileCard nahi. Signed-in → asli stats wala card.
+- **`src/app/profile/page.js`** — logged-out → `redirect("/login")` (pehle demo Jordan profile). Signed-in → asli DB own-profile.
+- **`src/app/bookmarks/page.js`** — logged-out → `redirect("/login")`; signed-in → `/saved` (middleware waise bhi rewrite karta). Ab `connection()` ke saath ◐ dynamic.
+
+### Architecture decisions
+- **Nav items static rahe** (Home / Explore / Bookmarks / My Profile). Logged-out Bookmarks/My Profile pe click → `/login` redirect (dead-end nahi, sign-in pe le jaata). Nav ko client island banane se bachne ke liye (mobile menu + bottom bar sab primaryNav share karte) — M18 ka core ask "fake identity hatao" tha, wo poora hua.
+- **Share (copy-link) gated nahi** — ye mutation nahi, public post ka link copy karna auth nahi maangta (X bhi allow karta). Report dialog bhi local no-op rehta.
+- `/`, `/explore` **static (○) hi rahe**; sirf personal routes ◐ dynamic hue (redirect ke liye session padhni padti).
+
+### Tests
+- **6 logged-out e2e specs rewrite** (interactions, navigation, posts, follow-and-menus, accessibility, not-found): ab assert karte — har interaction pe sign-up prompt, naya home hero, koi account menu nahi, profile/bookmarks → `/login`.
+- theme / profiles / mobile specs ke stale demo assertions (account-menu "J", composer, Bookmarks nav) public-page equivalents se replace kiye.
+- `authenticated.spec` **unchanged** — signed-in paths M18 ne preserve kiye.
+
+---
+
 ## 🎨 Theme colours kahan rehte hain
 
 **Saare rang ek hi jagah hain: `src/app/globals.css`.** Components mein ab `bg-white`, `text-neutral-900`, `bg-blue-50` jaise fixed rang nahi likhe; wo **theme tokens** use karte hain.

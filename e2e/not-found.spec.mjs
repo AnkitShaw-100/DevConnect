@@ -35,7 +35,7 @@ test("the 404 page links back into the app", async ({ page }) => {
 
   await page.getByRole("link", { name: "Back to home" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back, Jordan");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what developers are building");
 
   await page.goto("/settings");
   await page.getByRole("link", { name: "Explore developers" }).click();
@@ -45,8 +45,8 @@ test("the 404 page links back into the app", async ({ page }) => {
 
 test("sidebar navigation works from the 404 page", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Bookmarks" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Explore" }).click();
 
-  await expect(page).toHaveURL("/bookmarks");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bookmarks");
+  await expect(page).toHaveURL("/explore");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Explore");
 });

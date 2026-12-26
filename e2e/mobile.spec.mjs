@@ -18,17 +18,19 @@ test("mobile menu navigates and closes itself", async ({ page }) => {
     menu.getByRole("navigation", { name: "Mobile" }).getByRole("link", { name: "Home" })
   ).toHaveAttribute("aria-current", "page");
 
-  await menu.getByRole("link", { name: "Bookmarks" }).click();
+  // Navigate to a public page (Bookmarks/My Profile redirect a visitor to
+  // sign in — see Milestone 18).
+  await menu.getByRole("link", { name: "Explore" }).click();
 
-  await expect(page).toHaveURL("/bookmarks");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bookmarks");
+  await expect(page).toHaveURL("/explore");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Explore");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expectSameDocument(page);
 
   // Reopening shows the new active page.
   await page.getByRole("button", { name: "Open navigation menu" }).click();
   await expect(
-    page.getByRole("dialog").getByRole("link", { name: "Bookmarks" })
+    page.getByRole("dialog").getByRole("link", { name: "Explore" })
   ).toHaveAttribute("aria-current", "page");
 });
 
@@ -48,9 +50,9 @@ test("bottom tab bar navigates and marks the current section", async ({ page }) 
   await expect(tabs).toBeVisible();
   await expect(tabs.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
 
-  await tabs.getByRole("link", { name: "Bookmarks" }).click();
-  await expect(page).toHaveURL("/bookmarks");
-  await expect(tabs.getByRole("link", { name: "Bookmarks" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Explore" }).click();
+  await expect(page).toHaveURL("/explore");
+  await expect(tabs.getByRole("link", { name: "Explore" })).toHaveAttribute("aria-current", "page");
   await expect(tabs.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current", "page");
 });
 
