@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { TechTag } from "@/components/shared/tech-tag";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { EditProfileDialog } from "@/components/profile/edit-profile-dialog";
-import { ReadonlyPostCard } from "@/components/profile/readonly-post-card";
+import { DbPostCard } from "@/components/feed/db/db-post-card";
 import { formatDate, formatNumber } from "@/lib/format";
 import { paths } from "@/lib/paths";
 
@@ -122,7 +122,9 @@ export function OwnProfile({ profile, posts }) {
           Posts
         </h2>
         {posts.length ? (
-          posts.map((post) => <ReadonlyPostCard key={post.id} post={post} />)
+          posts.map((post) => (
+            <DbPostCard key={post.id} post={post} viewerUsername={profile.username} />
+          ))
         ) : (
           <EmptyState
             icon={FileText}
