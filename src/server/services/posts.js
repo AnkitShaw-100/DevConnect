@@ -18,6 +18,18 @@ export function postInclude(viewerId) {
     author: true,
     tags: true,
     _count: { select: { likes: true, comments: true } },
+    // Poll (Milestone 19): options in author order with per-option counts, the
+    // total count, and — for a signed-in viewer — which option they picked.
+    poll: {
+      include: {
+        options: {
+          orderBy: { position: "asc" },
+          include: { _count: { select: { votes: true } } },
+        },
+        _count: { select: { votes: true } },
+        ...(viewerId ? { votes: { where: { userId: viewerId }, select: { optionId: true } } } : {}),
+      },
+    },
     ...(viewerId
       ? {
           likes: { where: { userId: viewerId }, select: { userId: true } },
@@ -85,6 +97,16 @@ export async function createPost(author, input) {
       type: data.type,
       authorId: author.id,
       tags: { connect: tags },
+      // Attach a poll with its options in author order (Milestone 19).
+      poll: data.poll
+        ? {
+            create: {
+              options: {
+                create: data.poll.options.map((text, index) => ({ text, position: index })),
+              },
+            },
+          }
+        : undefined,
     },
     include: postInclude(author.id),
   });

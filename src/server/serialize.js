@@ -21,6 +21,22 @@ export function serializeUser(user) {
   };
 }
 
+// A poll on a post (Milestone 19). Fetch with the Poll include in
+// posts.postInclude. `votedOptionId` is the viewer's choice, or null if they
+// haven't voted (or aren't signed in).
+export function serializePoll(poll) {
+  return {
+    id: poll.id,
+    options: poll.options.map((option) => ({
+      id: option.id,
+      text: option.text,
+      votes: option._count?.votes ?? 0,
+    })),
+    totalVotes: poll._count?.votes ?? 0,
+    votedOptionId: poll.votes?.[0]?.optionId ?? null,
+  };
+}
+
 export function serializePost(post) {
   return {
     id: post.id,
@@ -29,6 +45,7 @@ export function serializePost(post) {
     type: post.type,
     createdAt: post.createdAt.toISOString(),
     author: serializeUser(post.author),
+    poll: post.poll ? serializePoll(post.poll) : null,
     tags: post.tags.map((tag) => tag.label),
     counts: {
       likes: post._count?.likes ?? 0,

@@ -64,6 +64,9 @@ model User {
   // triggered for others. Both cascade when the user is deleted.
   notificationsReceived Notification[] @relation("recipient")
   notificationsActed    Notification[] @relation("actor")
+
+  // --- Polls (Milestone 19) ---
+  pollVotes PollVote[]
 }
 
 /// A post in the feed.
@@ -88,6 +91,10 @@ model Post {
   bookmarks Bookmark[]
   // LIKE/COMMENT notifications reference the post; deleting it clears them.
   notifications Notification[]
+
+  // --- Polls (Milestone 19) ---
+  // A post may carry one poll (optional). Deleting the post removes it.
+  poll Poll?
 
   // Many-to-many: a post has many tags, a tag labels many posts.
   tags Tag[] @relation("PostTags")
@@ -236,4 +243,47 @@ model RateLimit {
 
   // Sweep expired windows by age.
   @@index([windowStart])
+}
+
+// --- Polls (Milestone 19) ---
+// A poll belongs to exactly one post (Post.poll is optional). It has 2–4
+// options; each user may cast one vote (enforced by PollVote's unique).
+model Poll {
+  id        String       @id @default(cuid())
+  postId    String       @unique
+  post      Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+
+  options PollOption[]
+  votes   PollVote[]
+}
+
+model PollOption {
+  id       String @id @default(cuid())
+  pollId   String
+  poll     Poll   @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  text     String
+  // Display order (0-based), so options render as the author wrote them.
+  position Int
+
+  votes PollVote[]
+
+  @@index([pollId])
+}
+
+// One row per (poll, user). The unique makes voting idempotent and final:
+// a second vote violates it, so a user votes exactly once per poll.
+model PollVote {
+  id        String   @id @default(cuid())
+  pollId    String
+  poll      Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  optionId  String
+  option    PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([pollId, userId])
+  @@index([pollId])
+  @@index([optionId])
 }

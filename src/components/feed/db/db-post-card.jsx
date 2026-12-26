@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { TechTag } from "@/components/shared/tech-tag";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { DbPostActions } from "./db-post-actions";
+import { DbPoll } from "./db-poll";
 import { paths } from "@/lib/paths";
 import { cn } from "@/lib/utils";
 import { isVideoUrl } from "@/lib/media";
@@ -73,6 +74,8 @@ export function DbPostCard({ post, viewerUsername }) {
               ))}
             </ul>
           )}
+
+          {post.poll && <DbPoll poll={post.poll} />}
 
           {post.images?.length > 0 && (
             <ul

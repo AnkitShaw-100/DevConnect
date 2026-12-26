@@ -6,9 +6,10 @@
 // and emoji (full emoji-mart set). Hashtags in the text become the post's tags. Every
 // post is stored as Post.type = "TEXT" (the explicit type picker was removed).
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { ImagePlus, Loader2, Video, X } from "lucide-react";
+import { ImagePlus, ListChecks, Loader2, Plus, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { EmojiPicker } from "@/components/feed/emoji-picker";
 import { GifPicker } from "@/components/feed/gif-picker";
@@ -29,6 +30,9 @@ export function DbCreatePost({ user, onCreated }) {
   // Each item: { id, kind: "image"|"gif", status: "uploading"|"ready",
   //   url: string|null (remote, when ready), preview: string (blob or remote) }
   const [media, setMedia] = useState([]);
+  // Poll (Milestone 19): null when off, otherwise an array of option strings
+  // (starts with two empty options). Mutually exclusive with media.
+  const [pollOptions, setPollOptions] = useState(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const textareaRef = useRef(null);
@@ -40,12 +44,19 @@ export function DbCreatePost({ user, onCreated }) {
   const tooLong = length > LIMITS.postLength;
   const readyMedia = media.filter((m) => m.status === "ready");
   const uploading = media.some((m) => m.status === "uploading");
-  const canPost = (length > 0 || readyMedia.length > 0) && !tooLong && !pending && !uploading;
-  // A post carries EITHER up to maxImages images/GIFs OR a single video.
+  // A poll is valid once at least minPollOptions options have text.
+  const pollActive = pollOptions !== null;
+  const filledPollOptions = pollOptions?.filter((o) => o.trim().length > 0) ?? [];
+  const pollReady = pollActive && filledPollOptions.length >= LIMITS.minPollOptions;
+  const canPost =
+    (length > 0 || readyMedia.length > 0 || pollReady) && !tooLong && !pending && !uploading;
+  // A post carries EITHER up to maxImages images/GIFs OR a single video OR a
+  // poll — media and polls are mutually exclusive.
   const hasVideo = media.some((m) => m.kind === "video");
   const imageCount = media.filter((m) => m.kind !== "video").length;
-  const canAddImage = !hasVideo && imageCount < LIMITS.maxImages;
-  const canAddVideo = media.length === 0;
+  const canAddImage = !pollActive && !hasVideo && imageCount < LIMITS.maxImages;
+  const canAddVideo = !pollActive && media.length === 0;
+  const canAddPoll = media.length === 0;
 
   // Revoke any object-URL previews still around when the composer unmounts.
   const mediaRef = useRef(media);
@@ -162,16 +173,40 @@ export function DbCreatePost({ user, onCreated }) {
     });
   }
 
+  // Poll editing (Milestone 19). Toggling on starts with two empty options;
+  // toggling off clears them. Options can be added up to maxPollOptions.
+  function togglePoll() {
+    setError("");
+    setPollOptions((current) => (current === null ? ["", ""] : null));
+  }
+
+  function updatePollOption(index, value) {
+    setError("");
+    setPollOptions((current) => current.map((o, i) => (i === index ? value : o)));
+  }
+
+  function addPollOption() {
+    setPollOptions((current) =>
+      current.length < LIMITS.maxPollOptions ? [...current, ""] : current
+    );
+  }
+
+  function removePollOption(index) {
+    setPollOptions((current) => current.filter((_, i) => i !== index));
+  }
+
   function submit(event) {
     event.preventDefault();
     if (!canPost) return;
     setError("");
-    const images = readyMedia.map((m) => m.url).filter(Boolean);
+    const images = pollActive ? [] : readyMedia.map((m) => m.url).filter(Boolean);
+    const poll = pollActive ? { options: filledPollOptions } : undefined;
     startTransition(async () => {
-      const res = await createPostAction({ content, images, type: "TEXT" });
+      const res = await createPostAction({ content, images, type: "TEXT", poll });
       if (res.ok) {
         onCreated?.(res.data);
         setContent("");
+        setPollOptions(null);
         setMedia((current) => {
           current.forEach((m) => {
             if (m.preview?.startsWith("blob:")) URL.revokeObjectURL(m.preview);
@@ -261,6 +296,63 @@ export function DbCreatePost({ user, onCreated }) {
               </ul>
             )}
 
+            {pollActive && (
+              <div className="mt-3 space-y-2" aria-label="Poll options">
+                {pollOptions.map((option, index) => (
+                  <div key={index} className="flex items-center gap-2">
+                    <label htmlFor={`${id}-poll-${index}`} className="sr-only">
+                      {`Option ${index + 1}`}
+                    </label>
+                    <Input
+                      id={`${id}-poll-${index}`}
+                      value={option}
+                      onChange={(e) => updatePollOption(index, e.target.value)}
+                      maxLength={LIMITS.pollOptionLength}
+                      placeholder={`Option ${index + 1}`}
+                      className="rounded-full"
+                    />
+                    {pollOptions.length > LIMITS.minPollOptions && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="shrink-0 rounded-full text-muted-foreground"
+                        aria-label={`Remove option ${index + 1}`}
+                        onClick={() => removePollOption(index)}
+                      >
+                        <X />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+                <div className="flex items-center justify-between">
+                  {pollOptions.length < LIMITS.maxPollOptions ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="rounded-full text-brand-soft-foreground hover:bg-brand-soft"
+                      onClick={addPollOption}
+                    >
+                      <Plus />
+                      Add option
+                    </Button>
+                  ) : (
+                    <span />
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="rounded-full text-muted-foreground"
+                    onClick={togglePoll}
+                  >
+                    Remove poll
+                  </Button>
+                </div>
+              </div>
+            )}
+
             {error && (
               <p role="alert" className="mt-1 text-xs text-destructive">
                 {error}
@@ -311,6 +403,18 @@ export function DbCreatePost({ user, onCreated }) {
               </Button>
               <GifPicker onPick={addGif} disabled={!canAddImage} />
               <EmojiPicker onPick={insertEmoji} />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className={toolbarButton}
+                aria-label={pollActive ? "Remove poll" : "Add a poll"}
+                aria-pressed={pollActive}
+                disabled={!canAddPoll}
+                onClick={togglePoll}
+              >
+                <ListChecks />
+              </Button>
 
               <div className="ml-auto flex items-center gap-3">
                 <p

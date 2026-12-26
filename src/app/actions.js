@@ -16,6 +16,7 @@ import * as likes from "@/server/services/likes";
 import * as follows from "@/server/services/follows";
 import * as bookmarks from "@/server/services/bookmarks";
 import { listPersonalizedFeed } from "@/server/services/feed";
+import { votePoll } from "@/server/services/polls";
 import { markAllRead } from "@/server/services/notifications";
 import { registerUser, updateProfile, setInterests } from "@/server/services/users";
 
@@ -110,6 +111,12 @@ export async function followAction(username) {
 
 export async function unfollowAction(username) {
   return run((user) => follows.unfollowUser(user, username), [paths.explore, paths.developer(username)]);
+}
+
+// Polls (Milestone 19): cast a vote on a poll. The service enforces that the
+// option belongs to the poll and that a user votes at most once.
+export async function votePollAction(pollId, optionId) {
+  return run((user) => votePoll(user, pollId, optionId), [paths.home, paths.profile]);
 }
 
 // Notifications (Milestone 12): mark every unread notification as read.

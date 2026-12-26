@@ -24,6 +24,10 @@ export const LIMITS = {
   skillLength: 40,
   maxSkills: 20,
   maxInterests: 30,
+  // Polls (Milestone 19): 2–4 options, each up to 80 characters.
+  minPollOptions: 2,
+  maxPollOptions: 4,
+  pollOptionLength: 80,
 };
 
 const isEmpty = (errors) => Object.keys(errors).length === 0;

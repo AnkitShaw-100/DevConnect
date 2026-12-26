@@ -37,16 +37,36 @@ const profileImageUrl = z
   .refine((v) => v === "" || SAFE_IMAGE_URL.test(v), "Unsupported image URL.")
   .default("");
 
+// A poll attached to a new post (Milestone 19): 2–4 non-empty options.
+export const pollInput = z.object({
+  options: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, "Options can't be empty.")
+        .max(LIMITS.pollOptionLength, `Keep each option under ${LIMITS.pollOptionLength} characters.`)
+    )
+    .min(LIMITS.minPollOptions, `Add at least ${LIMITS.minPollOptions} options.`)
+    .max(LIMITS.maxPollOptions, `A poll can have at most ${LIMITS.maxPollOptions} options.`),
+});
+
 export const createPostSchema = z
   .object({
     content: content(LIMITS.postLength).default(""),
     images: z.array(imageUrl).max(LIMITS.maxImages, `At most ${LIMITS.maxImages} images.`).default([]),
     type: postType.default("TEXT"),
+    poll: pollInput.optional(),
   })
-  // A post needs text or at least one image.
-  .refine((data) => data.content.length > 0 || data.images.length > 0, {
-    message: "Write something or add an image.",
+  // A post needs text, at least one image, or a poll.
+  .refine((data) => data.content.length > 0 || data.images.length > 0 || Boolean(data.poll), {
+    message: "Write something, add an image, or create a poll.",
     path: ["content"],
+  })
+  // Images and a poll are mutually exclusive (same as the composer).
+  .refine((data) => !(data.poll && data.images.length > 0), {
+    message: "A post can have images or a poll, not both.",
+    path: ["poll"],
   });
 
 export const updatePostSchema = z.object({

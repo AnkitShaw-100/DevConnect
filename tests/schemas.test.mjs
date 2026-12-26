@@ -96,6 +96,41 @@ test("updatePostSchema: type is optional but validated when present", () => {
   assert.throws(() => parse(updatePostSchema, { content: "x", type: "nope" }));
 });
 
+test("createPostSchema: a poll with 2–4 options is accepted and trimmed", () => {
+  const data = parse(createPostSchema, { poll: { options: ["  Yes ", "No"] } });
+  assert.deepEqual(data.poll.options, ["Yes", "No"]);
+  assert.equal(data.content, "");
+
+  const four = parse(createPostSchema, { content: "pick", poll: { options: ["a", "b", "c", "d"] } });
+  assert.equal(four.poll.options.length, 4);
+});
+
+test("createPostSchema: a poll needs at least the minimum options and at most the max", () => {
+  assert.throws(
+    () => parse(createPostSchema, { poll: { options: ["only one"] } }),
+    (e) => Boolean(e.details.poll)
+  );
+  const tooMany = Array.from({ length: LIMITS.maxPollOptions + 1 }, (_, i) => `o${i}`);
+  assert.throws(
+    () => parse(createPostSchema, { poll: { options: tooMany } }),
+    (e) => Boolean(e.details.poll)
+  );
+});
+
+test("createPostSchema: poll options can't be empty or over length", () => {
+  assert.throws(() => parse(createPostSchema, { poll: { options: ["ok", "   "] } }));
+  assert.throws(
+    () => parse(createPostSchema, { poll: { options: ["ok", "x".repeat(LIMITS.pollOptionLength + 1)] } })
+  );
+});
+
+test("createPostSchema: a poll and images are mutually exclusive", () => {
+  assert.throws(
+    () => parse(createPostSchema, { images: ["blob:a"], poll: { options: ["a", "b"] } }),
+    (e) => Boolean(e.details.poll)
+  );
+});
+
 test("createCommentSchema: required and length-limited", () => {
   assert.equal(parse(createCommentSchema, { content: " hi " }).content, "hi");
   assert.throws(() => parse(createCommentSchema, { content: "" }));
