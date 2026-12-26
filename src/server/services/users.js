@@ -97,6 +97,8 @@ export async function getOwnProfile(userId) {
     bio: user.bio,
     location: user.location,
     avatarColor: user.avatarColor,
+    image: user.image,
+    bannerImage: user.bannerImage,
     joinedAt: user.joinedAt,
     skills: user.skills,
     interests,
@@ -116,8 +118,21 @@ export async function updateProfile(userId, input) {
       bio: data.bio,
       location: data.location,
       skills: data.skills,
+      // Empty string clears the photo/banner back to null.
+      image: data.image ? data.image : null,
+      bannerImage: data.bannerImage ? data.bannerImage : null,
     },
-    select: { id: true, username: true, name: true, role: true, bio: true, location: true, skills: true },
+    select: {
+      id: true,
+      username: true,
+      name: true,
+      role: true,
+      bio: true,
+      location: true,
+      skills: true,
+      image: true,
+      bannerImage: true,
+    },
   });
   return user;
 }
@@ -172,6 +187,7 @@ export async function listSuggestedDevelopers(user, { limit = 12 } = {}) {
       name: true,
       role: true,
       avatarColor: true,
+      image: true,
       bio: true,
       skills: true,
       _count: { select: { followers: true } },
@@ -182,6 +198,7 @@ export async function listSuggestedDevelopers(user, { limit = 12 } = {}) {
     name: u.name,
     role: u.role,
     avatarColor: u.avatarColor,
+    image: u.image ?? null,
     bio: u.bio,
     skills: u.skills,
     followersCount: u._count.followers,

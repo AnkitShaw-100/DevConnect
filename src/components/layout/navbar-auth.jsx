@@ -11,7 +11,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogIn } from "lucide-react";
+import { LogIn, UserPlus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { fetchMe } from "@/lib/me-client";
@@ -39,8 +39,12 @@ function AuthArea({ me }) {
       </Link>
       <Link
         href="/register"
-        className={cn(buttonVariants({ size: "sm" }), "rounded-full px-3 font-semibold sm:px-4")}
+        className={cn(
+          buttonVariants({ variant: "brand", size: "sm" }),
+          "gap-1.5 rounded-full px-3 font-semibold sm:px-4"
+        )}
       >
+        <UserPlus className="size-4" />
         Sign up
       </Link>
     </div>

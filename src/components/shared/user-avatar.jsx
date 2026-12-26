@@ -1,14 +1,16 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getAvatarLetter } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
 
-// Letter avatar: the first letter of the user's first name, derived from
-// `name`. Dummy users have no photos, so no image request is made.
+// Avatar for a user. Shows their uploaded photo (`user.image`) when present,
+// otherwise the first letter of their first name on a coloured background.
+// The fallback stays mounted, so it shows while the photo loads or if it fails.
 // For a custom size, pass a size-* class and leave `size` at "default":
 // size="lg" sets data-size, whose size-10 rule outranks a plain size-* class.
 export function UserAvatar({ user, size = "default", className }) {
   return (
     <Avatar size={size} className={className}>
+      {user.image ? <AvatarImage src={user.image} alt="" /> : null}
       <AvatarFallback className={cn("font-medium", user.avatarColor)}>
         {getAvatarLetter(user.name)}
       </AvatarFallback>

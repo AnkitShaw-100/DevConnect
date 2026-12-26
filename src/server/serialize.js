@@ -16,6 +16,8 @@ export function serializeUser(user) {
     name: user.name,
     role: user.role,
     avatarColor: user.avatarColor,
+    // Uploaded photo (null -> UserAvatar shows the initial-letter fallback).
+    image: user.image ?? null,
   };
 }
 

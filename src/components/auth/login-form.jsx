@@ -37,7 +37,7 @@ export function LoginForm() {
   return (
     <div className="mx-auto flex min-h-[60vh] w-full max-w-sm flex-col justify-center py-8">
       <Card size="default" className="gap-6 py-6">
-        <CardHeader>
+        <CardHeader className="text-center">
           <CardTitle className="text-xl">Sign in to DevConnect</CardTitle>
           <CardDescription>Welcome back. Enter your details to continue.</CardDescription>
         </CardHeader>
@@ -80,7 +80,7 @@ export function LoginForm() {
               {pending ? "Signing in…" : "Sign in"}
             </Button>
           </form>
-          <p className="mt-4 text-sm text-muted-foreground">
+          <p className="mt-4 text-center text-sm text-muted-foreground">
             New here?{" "}
             <Link href="/register" className="font-medium text-foreground underline underline-offset-4">
               Create an account

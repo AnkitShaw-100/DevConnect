@@ -7,6 +7,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LogIn, UserPlus } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -17,7 +18,12 @@ import { paths } from "@/lib/paths";
 function ProfileCard({ user, followers, posts }) {
   return (
     <Card className="gap-0 py-0 shadow-xs">
-      <div className="h-14 bg-muted" />
+      <div className="h-14 overflow-hidden rounded-t-xl bg-muted">
+        {user.bannerImage ? (
+          // eslint-disable-next-line @next/next/no-img-element -- user-uploaded cover of arbitrary size; next/image adds no real benefit here
+          <img src={user.bannerImage} alt="" className="h-full w-full object-cover" />
+        ) : null}
+      </div>
       <div className="-mt-7 flex flex-col items-center px-4 pb-4 text-center">
         <UserAvatar
           user={user}
@@ -59,14 +65,22 @@ function SignUpCard() {
       </p>
       <Link
         href="/register"
-        className={cn(buttonVariants({ size: "sm" }), "mt-3 w-full rounded-full font-semibold")}
+        className={cn(
+          buttonVariants({ variant: "brand", size: "sm" }),
+          "mt-3 w-full gap-1.5 rounded-full font-semibold"
+        )}
       >
+        <UserPlus className="size-4" />
         Create account
       </Link>
       <Link
         href="/login"
-        className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-2 w-full rounded-full")}
+        className={cn(
+          buttonVariants({ variant: "outline", size: "sm" }),
+          "mt-2 w-full gap-1.5 rounded-full"
+        )}
       >
+        <LogIn className="size-4" />
         Sign in
       </Link>
     </Card>

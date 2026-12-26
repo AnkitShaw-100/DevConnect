@@ -24,6 +24,8 @@ export const GET = handle(async (request) => {
       username: user.username,
       role: user.role,
       avatarColor: user.avatarColor,
+      image: user.image,
+      bannerImage: user.bannerImage,
     },
     stats,
   });

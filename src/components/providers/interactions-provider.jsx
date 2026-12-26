@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from "react";
 import { bookmarkedPostIds } from "@/data/bookmarks";
 import { SignupDialog } from "@/components/feed/signup-dialog";
+import { fetchMe } from "@/lib/me-client";
 import {
   createInitialState,
   interactionsReducer,
@@ -38,15 +39,39 @@ export function InteractionsProvider({ children }) {
   // context (signed-in pages are DB-backed and don't use these hooks).
   const [signup, setSignup] = useState({ open: false, action: "" });
   const promptSignup = useCallback((action = "") => setSignup({ open: true, action }), []);
+
+  // Whether the viewer is signed in. The static app shell (navbar, sidebars)
+  // is shared with signed-in users via the M11 middleware rewrite, so demo
+  // controls that live in the shell — e.g. the right-sidebar "Suggested
+  // developers" follow — must behave correctly for them (real action), and
+  // only prompt sign-up for logged-out visitors. `null` until the first fetch.
+  const [authenticated, setAuthenticated] = useState(null);
   const value = useMemo(
-    () => ({ state, dispatch, announce, promptSignup }),
-    [state, announce, promptSignup]
+    () => ({ state, dispatch, announce, promptSignup, authenticated }),
+    [state, announce, promptSignup, authenticated]
   );
 
   // Marks the page as interactive once React has hydrated (clicks before
   // that are lost). End-to-end tests wait for this before interacting.
   useEffect(() => {
     document.documentElement.dataset.hydrated = "true";
+  }, []);
+
+  // Read the session once (and on tab focus), so shell controls can tell a
+  // signed-in viewer from a logged-out one. Shares the in-flight /api/me
+  // request with the navbar/sidebar islands (see me-client).
+  useEffect(() => {
+    let active = true;
+    const refresh = () =>
+      fetchMe()
+        .then((data) => active && setAuthenticated(Boolean(data?.authenticated)))
+        .catch(() => {});
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+    };
   }, []);
 
   return (
@@ -81,6 +106,13 @@ export function useAnnounce() {
 // visitors to join). `action` fills in "Sign up to <action>."
 export function useSignupPrompt() {
   return useInteractions().promptSignup;
+}
+
+// Viewer auth for shell controls shared with signed-in users (via the M11
+// rewrite). `authenticated` is `null` until the first /api/me resolves.
+export function useViewerAuth() {
+  const { authenticated, promptSignup } = useInteractions();
+  return { authenticated, promptSignup };
 }
 
 // The hooks below are used only by the logged-out demo feed. Their selectors

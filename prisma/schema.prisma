@@ -23,6 +23,12 @@ model User {
   bio        String
   location   String
   avatarColor String
+  // --- Profile media (Milestone 18 follow-up) ---
+  // Optional uploaded photo + cover banner (Supabase Storage public URLs).
+  // Nullable so the column adds to existing rows without a destructive
+  // migration; a null `image` falls back to the initial-letter avatar.
+  image       String?
+  bannerImage String?
   // --- Auth (Milestone 7) ---
   // email/passwordHash are nullable so this column can be added to existing
   // rows without a destructive migration; the seed backfills them. A user with

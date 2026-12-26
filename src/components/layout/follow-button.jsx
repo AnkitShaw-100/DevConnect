@@ -1,17 +1,43 @@
 "use client";
 
+import { useState, useTransition } from "react";
 import { Check, UserMinus, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useFollow } from "@/components/providers/interactions-provider";
+import { followAction, unfollowAction } from "@/app/actions";
+import { useViewerAuth } from "@/components/providers/interactions-provider";
 
 /**
- * Follow / unfollow toggle. State lives in the shared store, keyed by
- * username, so every button for the same developer (sidebar, Explore,
- * profile) stays in sync. While following, hovering or focusing shows
- * "Unfollow" so the next click's effect is clear.
+ * Follow / unfollow toggle used in the shared app shell (right-sidebar
+ * suggestions) and the demo developer surfaces.
+ *
+ * The shell is shown to signed-in users too (M11 middleware rewrite), so this
+ * is session-aware:
+ *   signed in  -> a real, optimistic follow via the server action.
+ *   logged out -> opens the sign-up prompt (Milestone 18).
+ * While following, hovering/focusing shows "Unfollow" so the next click's
+ * effect is clear.
  */
 export function FollowButton({ username, name }) {
-  const { following, toggle } = useFollow(username);
+  const { authenticated, promptSignup } = useViewerAuth();
+  const [following, setFollowing] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  function handleClick() {
+    if (!authenticated) {
+      // `null` (session not resolved yet) is treated as logged out — the
+      // prompt is the safe default and /api/me resolves on mount.
+      promptSignup("follow developers");
+      return;
+    }
+    const prev = following;
+    const next = !following;
+    setFollowing(next);
+    startTransition(async () => {
+      const res = next ? await followAction(username) : await unfollowAction(username);
+      if (res.ok && res.data) setFollowing(res.data.followingByViewer);
+      else setFollowing(prev);
+    });
+  }
 
   return (
     <Button
@@ -20,7 +46,8 @@ export function FollowButton({ username, name }) {
       className="group/follow rounded-full"
       aria-pressed={following}
       aria-label={following ? `Unfollow ${name}` : `Follow ${name}`}
-      onClick={toggle}
+      disabled={pending}
+      onClick={handleClick}
     >
       {following ? (
         <>

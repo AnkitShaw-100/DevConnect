@@ -4,6 +4,7 @@
 // interact with the public feed (like, reply, share, save, follow, post).
 // Controlled by InteractionsProvider, which is the logged-out demo context.
 import Link from "next/link";
+import { LogIn, UserPlus } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -28,14 +29,16 @@ export function SignupDialog({ open, action, onOpenChange }) {
         <div className="mt-2 flex flex-col gap-2">
           <Link
             href="/register"
-            className={cn(buttonVariants(), "w-full rounded-full font-semibold")}
+            className={cn(buttonVariants({ variant: "brand" }), "w-full gap-1.5 rounded-full font-semibold")}
           >
+            <UserPlus className="size-4" />
             Create account
           </Link>
           <Link
             href="/login"
-            className={cn(buttonVariants({ variant: "outline" }), "w-full rounded-full")}
+            className={cn(buttonVariants({ variant: "outline" }), "w-full gap-1.5 rounded-full")}
           >
+            <LogIn className="size-4" />
             Sign in
           </Link>
         </div>

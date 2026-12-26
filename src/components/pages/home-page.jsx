@@ -1,8 +1,5 @@
-import Link from "next/link";
 import { PostCard } from "@/components/feed/post-card";
 import { Card } from "@/components/ui/card";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { getFeedPosts } from "@/lib/developers";
 
 // Logged-out landing (Milestone 18). No fake signed-in user: a public hero with
@@ -17,20 +14,6 @@ function PublicHero() {
         A live feed from the DevConnect community. Sign up to follow developers, join the
         discussion, and get a feed tuned to you.
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Link
-          href="/register"
-          className={cn(buttonVariants(), "rounded-full px-5 font-semibold")}
-        >
-          Create account
-        </Link>
-        <Link
-          href="/login"
-          className={cn(buttonVariants({ variant: "outline" }), "rounded-full px-5")}
-        >
-          Sign in
-        </Link>
-      </div>
     </Card>
   );
 }

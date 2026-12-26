@@ -24,7 +24,16 @@ export function OwnProfile({ profile, posts }) {
   return (
     <div className="space-y-4">
       <Card className="gap-0 py-0 shadow-xs">
-        <div data-slot="profile-banner" className="aspect-[3/1] max-h-52 w-full bg-muted" aria-hidden="true" />
+        <div
+          data-slot="profile-banner"
+          className="aspect-[3/1] max-h-52 w-full overflow-hidden rounded-t-xl bg-muted"
+          aria-hidden="true"
+        >
+          {profile.bannerImage ? (
+            // eslint-disable-next-line @next/next/no-img-element -- user-uploaded cover of arbitrary size; next/image adds no real benefit here
+            <img src={profile.bannerImage} alt="" className="h-full w-full object-cover" />
+          ) : null}
+        </div>
         <div className="px-4 pb-5 sm:px-6">
           <div className="flex items-start justify-between gap-3">
             <UserAvatar
@@ -103,27 +112,6 @@ export function OwnProfile({ profile, posts }) {
           ) : (
             <p className="text-[15px] text-muted-foreground">
               Choose a few topics and we&apos;ll tailor your feed.
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card className="gap-3 shadow-xs">
-        <CardHeader>
-          <CardTitle className="font-semibold">Skills</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {profile.skills.length ? (
-            <ul className="flex flex-wrap gap-1.5">
-              {profile.skills.map((skill) => (
-                <li key={skill}>
-                  <TechTag>{skill}</TechTag>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-[15px] text-muted-foreground">
-              Add your skills from <span className="font-medium text-foreground">Edit profile</span>.
             </p>
           )}
         </CardContent>

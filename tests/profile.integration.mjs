@@ -83,6 +83,49 @@ test("updateProfile persists editable fields (trimmed) and nothing else", async 
   }
 });
 
+test("updateProfile persists a photo + banner, exposes them, and clears them", async () => {
+  const user = await makeUser("media");
+  try {
+    const image = "https://qgruwgqkbstrkemvgphf.supabase.co/storage/v1/object/public/post-media/a.png";
+    const bannerImage = "https://qgruwgqkbstrkemvgphf.supabase.co/storage/v1/object/public/post-media/b.jpg";
+
+    const saved = await updateProfile(user.id, {
+      name: "Media User",
+      image,
+      bannerImage,
+    });
+    assert.equal(saved.image, image);
+    assert.equal(saved.bannerImage, bannerImage);
+
+    // getOwnProfile surfaces them for the profile page / shell islands.
+    const profile = await getOwnProfile(user.id);
+    assert.equal(profile.image, image);
+    assert.equal(profile.bannerImage, bannerImage);
+
+    // Empty strings clear them back to null.
+    const cleared = await updateProfile(user.id, { name: "Media User", image: "", bannerImage: "" });
+    assert.equal(cleared.image, null);
+    assert.equal(cleared.bannerImage, null);
+  } finally {
+    await prisma.user.delete({ where: { id: user.id } });
+  }
+});
+
+test("updateProfile rejects an unsafe (script-bearing) image URL", async () => {
+  const user = await makeUser("mediabad");
+  try {
+    await assert.rejects(
+      () => updateProfile(user.id, { name: "X", image: "javascript:alert(1)" }),
+      (err) => err?.status === 400 || /invalid input|unsupported/i.test(err?.message ?? "")
+    );
+    // Nothing was written.
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    assert.equal(row.image, null);
+  } finally {
+    await prisma.user.delete({ where: { id: user.id } });
+  }
+});
+
 test("setInterests keeps only real tag slugs, de-duped and in order", async () => {
   const user = await makeUser("interests");
   try {

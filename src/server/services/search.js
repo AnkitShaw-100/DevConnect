@@ -17,6 +17,7 @@ export function serializeDeveloper(user, { followedByViewer = false } = {}) {
     name: user.name,
     role: user.role,
     avatarColor: user.avatarColor,
+    image: user.image ?? null,
     bio: user.bio,
     skills: user.skills,
     followedByViewer,
@@ -52,7 +53,7 @@ export async function search(viewer, query, { limit = 20 } = {}) {
       },
       orderBy: { username: "asc" },
       take,
-      select: { id: true, username: true, name: true, role: true, avatarColor: true, bio: true, skills: true },
+      select: { id: true, username: true, name: true, role: true, avatarColor: true, image: true, bio: true, skills: true },
     }),
   ]);
 

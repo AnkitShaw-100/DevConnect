@@ -28,6 +28,15 @@ const imageUrl = z
   .max(2048)
   .regex(SAFE_IMAGE_URL, "Unsupported image URL.");
 
+// A profile photo / cover banner URL: either empty (clear it) or a safe-scheme
+// URL (uploads return an https Supabase URL). The service maps "" -> null.
+const profileImageUrl = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine((v) => v === "" || SAFE_IMAGE_URL.test(v), "Unsupported image URL.")
+  .default("");
+
 export const createPostSchema = z
   .object({
     content: content(LIMITS.postLength).default(""),
@@ -103,6 +112,8 @@ export const updateProfileSchema = z.object({
     .array(skill)
     .max(LIMITS.maxSkills, `Up to ${LIMITS.maxSkills} skills.`)
     .default([]),
+  image: profileImageUrl,
+  bannerImage: profileImageUrl,
 });
 
 // A Tag slug: lowercase, starts alphanumeric, may hold . + # _ - (so "next.js",

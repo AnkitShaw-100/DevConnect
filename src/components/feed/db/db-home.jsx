@@ -12,6 +12,7 @@ export async function DbHome({ user }) {
     name: user.name,
     role: user.role,
     avatarColor: user.avatarColor,
+    image: user.image ?? null,
   };
   const firstName = user.name.split(" ")[0];
 
