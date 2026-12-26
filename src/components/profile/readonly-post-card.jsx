@@ -2,14 +2,16 @@ import { Heart, MessageCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { TechTag } from "@/components/shared/tech-tag";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { DbPoll } from "@/components/feed/db/db-poll";
+import { cn } from "@/lib/utils";
+import { isVideoUrl } from "@/lib/media";
 import { formatCount, formatDate } from "@/lib/format";
 import { extractHashtags, splitHashtags } from "@/lib/validation";
 
 // A server-rendered, read-only rendering of a real (database) post for the
-// signed-in user's profile (Milestone 8). The interactive feed card runs on
-// the dummy-data interactions provider and a different post shape; wiring the
-// live feed to the database is Milestone 9. Until then this shows the user's
-// real posts without the like/comment controls.
+// signed-in user's profile (Milestone 8). It shows the user's own posts without
+// the like/comment/bookmark controls, but renders the full post body — text,
+// media (Milestone 17) and polls (Milestone 19, interactive via DbPoll).
 export function ReadonlyPostCard({ post }) {
   const inline = new Set(extractHashtags(post.content).map((t) => t.toLowerCase()));
   const extraTags = post.tags.filter((t) => !inline.has(t.toLowerCase()));
@@ -53,6 +55,52 @@ export function ReadonlyPostCard({ post }) {
                   <TechTag>{tag}</TechTag>
                 </li>
               ))}
+            </ul>
+          )}
+
+          {post.poll && <DbPoll poll={post.poll} />}
+
+          {post.images?.length > 0 && (
+            <ul
+              aria-label="Post media"
+              className={cn("mt-3 grid gap-2", post.images.length > 1 && "grid-cols-2")}
+            >
+              {post.images.map((src, index) =>
+                isVideoUrl(src) ? (
+                  <li
+                    key={`${post.id}-media-${index}`}
+                    className="overflow-hidden rounded-2xl border border-border bg-muted"
+                  >
+                    <video
+                      src={src}
+                      controls
+                      preload="metadata"
+                      className={cn(
+                        "w-full object-contain",
+                        post.images.length > 1 ? "aspect-square" : "max-h-96"
+                      )}
+                    />
+                  </li>
+                ) : (
+                  <li
+                    key={`${post.id}-media-${index}`}
+                    className="overflow-hidden rounded-2xl border border-border bg-muted"
+                  >
+                    {/* Remote media (Supabase/Giphy URLs); next/image isn't used so
+                        no per-host config is needed and animated GIFs play. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={src}
+                      alt={`Media shared by ${post.author.name}`}
+                      loading="lazy"
+                      className={cn(
+                        "w-full object-cover",
+                        post.images.length > 1 ? "aspect-square" : "max-h-96"
+                      )}
+                    />
+                  </li>
+                )
+              )}
             </ul>
           )}
 

@@ -74,6 +74,8 @@ export function EditProfileDialog({ profile }) {
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
 
+  const anyUploading = uploading.image || uploading.bannerImage;
+
   const update = (field) => (event) =>
     setValues((current) => ({ ...current, [field]: event.target.value }));
 
@@ -107,6 +109,12 @@ export function EditProfileDialog({ profile }) {
 
   async function onSubmit(event) {
     event.preventDefault();
+    // Don't save mid-upload: values.image/bannerImage would still be empty and
+    // the save would silently clear the photo the user just picked.
+    if (anyUploading) {
+      setFormError("Please wait for the image to finish uploading.");
+      return;
+    }
     setErrors({});
     setFormError("");
     setPending(true);
@@ -288,8 +296,8 @@ export function EditProfileDialog({ profile }) {
           </div>
           <DialogFooter>
             <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving…" : "Save changes"}
+            <Button type="submit" disabled={pending || anyUploading}>
+              {pending ? "Saving…" : anyUploading ? "Uploading…" : "Save changes"}
             </Button>
           </DialogFooter>
         </form>
