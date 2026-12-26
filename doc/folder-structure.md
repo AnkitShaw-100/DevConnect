@@ -680,6 +680,24 @@ Push/PR to `master` (+ manual dispatch) pe 3 parallel jobs:
 
 ---
 
+## 23. 🚀 Deployment & launch (Milestone 16)
+
+Repo ko **Vercel + Supabase** pe deploy-ready banaya. Actual deploy developer ke Vercel account se hota (outward-facing), isliye yahan config + runbook + smoke-test banaye — deploy ke steps `doc/deployment.md` mein.
+
+### Deploy artifacts
+- **`vercel.json`** — framework nextjs; build command `npm run db:generate && npm run build` (Vercel pe Prisma client build se pehle generate ho, kyunki generated client git-ignored hai). Install default (`.npmrc` legacy-peer-deps respect hota).
+- **`scripts/smoke.mjs`** (`npm run smoke -- <url>`) — post-deploy smoke test, pure Node fetch, READ-only (prod pe safe): home + security headers, `/api/health`, `/api/health/db` (DB reachable), `robots.txt`, `sitemap.xml`, `/login`. Koi bhi fail → exit 1. Local prod server (`next start`) pe verify kiya: 6/6 pass (DB probe users=8).
+- **`.env.example`** mein `NEXT_PUBLIC_SITE_URL` add (prod origin: metadataBase / canonical / OG / sitemap).
+- **`doc/deployment.md`** — step-by-step runbook (env vars, manual `db:deploy`, Vercel import + env, `NEXT_PUBLIC_SITE_URL` set + redeploy, smoke, custom domain later).
+
+### Key decisions (user-approved)
+- **I prep, developer deploys** — session se koi outward Vercel action nahi.
+- **Vercel subdomain abhi** — `NEXT_PUBLIC_SITE_URL = https://<app>.vercel.app`; custom domain baad mein ek env change.
+- **Migrations manual** — `npm run db:deploy` deploy se pehle machine/CI se; build command mein migrate nahi (ephemeral build ke andar schema change risky).
+- **Pooler**: dono URLs session pooler **5432** (6543 transaction pooler pg adapter todta). Build ko DB nahi chahiye (static prerender), to env vars runtime + generate ke liye.
+
+---
+
 ## 🎨 Theme colours kahan rehte hain
 
 **Saare rang ek hi jagah hain: `src/app/globals.css`.** Components mein ab `bg-white`, `text-neutral-900`, `bg-blue-50` jaise fixed rang nahi likhe; wo **theme tokens** use karte hain.
