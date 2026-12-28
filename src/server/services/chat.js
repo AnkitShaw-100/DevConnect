@@ -8,6 +8,7 @@
 // re-checks membership server-side; nothing is trusted from the client.
 import { prisma } from "../../lib/db.js";
 import { parse, sendMessageSchema, createConversationSchema } from "../../lib/schemas.js";
+import { searchTerm } from "../../lib/validation.js";
 import { badRequest, notFound } from "../errors.js";
 import { serializeConversation, serializeMessage } from "../serialize.js";
 
@@ -204,13 +205,51 @@ async function findDirectConversation(aId, bId) {
   return match ? match.id : null;
 }
 
+// The fields the people picker needs. Unlike serializeUser this includes the
+// opaque id, which createConversation takes.
+const pickerSelect = {
+  id: true,
+  username: true,
+  name: true,
+  role: true,
+  avatarColor: true,
+  image: true,
+};
+
+// The picker's default list: people the caller follows, by name. Like
+// searchUsers it skips login-less corpus accounts, which could never reply.
+// Followers the caller doesn't follow back are listed separately
+// (listFollowers), so a new account with no follows still sees people it knows.
+export async function listFollowedUsers(user, { limit = 50 } = {}) {
+  const follows = await prisma.follow.findMany({
+    where: { followerId: user.id, following: { passwordHash: { not: null } } },
+    select: { following: { select: pickerSelect } },
+    orderBy: { following: { name: "asc" } },
+    take: Math.min(Math.max(Number(limit) || 50, 1), 100),
+  });
+  return follows.map((f) => f.following);
+}
+
+export async function listFollowers(user, { limit = 50 } = {}) {
+  const follows = await prisma.follow.findMany({
+    where: {
+      followingId: user.id,
+      follower: { passwordHash: { not: null }, followers: { none: { followerId: user.id } } },
+    },
+    select: { follower: { select: pickerSelect } },
+    orderBy: { follower: { name: "asc" } },
+    take: Math.min(Math.max(Number(limit) || 50, 1), 100),
+  });
+  return follows.map((f) => f.follower);
+}
+
 // User picker for starting a conversation: real users matching `query` by
 // username or name, excluding the caller. Login-less corpus users (no password)
 // are excluded so you can only message accounts that can actually read a DM.
 export async function searchUsers(user, query, { limit = 8 } = {}) {
-  const q = (query ?? "").trim();
+  const q = searchTerm(query);
   if (!q) return [];
-  const users = await prisma.user.findMany({
+  return prisma.user.findMany({
     where: {
       id: { not: user.id },
       passwordHash: { not: null },
@@ -219,18 +258,8 @@ export async function searchUsers(user, query, { limit = 8 } = {}) {
         { name: { contains: q, mode: "insensitive" } },
       ],
     },
-    select: { id: true, username: true, name: true, role: true, avatarColor: true, image: true },
+    select: pickerSelect,
     take: Math.min(Math.max(Number(limit) || 8, 1), 20),
     orderBy: { username: "asc" },
   });
-  // Include the opaque id (the picker needs it to start a conversation); the
-  // rest mirrors serializeUser.
-  return users.map((u) => ({
-    id: u.id,
-    username: u.username,
-    name: u.name,
-    role: u.role,
-    avatarColor: u.avatarColor,
-    image: u.image ?? null,
-  }));
 }

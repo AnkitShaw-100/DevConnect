@@ -1,8 +1,9 @@
 "use client";
 
-// Start a new conversation (Milestone 20). Search real users, pick one (a 1:1
-// DM) or several (a group, with an optional title), and create it. The service
-// de-dupes a 1:1 so you never get parallel threads with the same person.
+// Start a new conversation (Milestone 20). Lists the people you follow and those
+// who follow you; the search box finds anyone else. Pick one (a 1:1 DM) or
+// several (a group, with an optional title), and create it. The service de-dupes
+// a 1:1 so you never get parallel threads with the same person.
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Loader2, PenSquare, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,11 +20,45 @@ import {
 import { LIMITS } from "@/lib/validation";
 import { createConversationAction } from "@/app/actions";
 
+function PeopleList({ label, showLabel, people, onPick }) {
+  if (people.length === 0) return null;
+  return (
+    <>
+      {showLabel && (
+        <p className="px-2 pt-1 pb-1 text-xs font-medium text-muted-foreground">{label}</p>
+      )}
+      <ul aria-label={label}>
+        {people.map((u) => (
+          <li key={u.id}>
+            <button
+              type="button"
+              onClick={() => onPick(u)}
+              className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-muted"
+            >
+              <UserAvatar user={u} className="size-9" />
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium text-foreground">{u.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  @{u.username}
+                  {u.role ? ` · ${u.role}` : ""}
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function NewMessageDialog({ onCreated }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
-  const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const [searchedFor, setSearchedFor] = useState(""); // the query `results` belongs to
+  const [contacts, setContacts] = useState(null); // { following, followers }; null = not loaded
+  const [contactsFailed, setContactsFailed] = useState(false);
   const [selected, setSelected] = useState([]); // array of { id, name, username, ... }
   const [title, setTitle] = useState("");
   const [error, setError] = useState("");
@@ -42,6 +77,21 @@ export function NewMessageDialog({ onCreated }) {
       setSelected([]);
       setTitle("");
       setError("");
+    } else {
+      loadContacts();
+    }
+  }
+
+  // Refetched on every open, so a new follow shows up without a page reload.
+  async function loadContacts() {
+    setContactsFailed(false);
+    try {
+      const res = await fetch("/api/users/following", { cache: "no-store" });
+      if (!res.ok) throw new Error("Request failed");
+      const data = await res.json();
+      setContacts({ following: data.users ?? [], followers: data.followers ?? [] });
+    } catch {
+      setContactsFailed(true);
     }
   }
 
@@ -54,28 +104,49 @@ export function NewMessageDialog({ onCreated }) {
       if (!q) {
         if (mine === seq.current) {
           setResults([]);
-          setSearching(false);
+          setSearchedFor("");
         }
         return;
       }
-      setSearching(true);
+      let users = [];
+      let failed = false;
       try {
         const res = await fetch(`/api/users/search?q=${encodeURIComponent(q)}`, {
           cache: "no-store",
         });
-        const data = res.ok ? await res.json() : { users: [] };
-        if (mine === seq.current) setResults(data.users ?? []);
+        if (!res.ok) throw new Error("Request failed");
+        users = (await res.json()).users ?? [];
       } catch {
-        if (mine === seq.current) setResults([]);
-      } finally {
-        if (mine === seq.current) setSearching(false);
+        failed = true; // say so: an error must not read as "nobody by that name"
       }
+      if (mine !== seq.current) return;
+      setResults(users);
+      setSearchFailed(failed);
+      setSearchedFor(q);
     }, q ? 250 : 0);
     return () => clearTimeout(timer);
   }, [query]);
 
   const selectedIds = new Set(selected.map((u) => u.id));
-  const visibleResults = results.filter((u) => !selectedIds.has(u.id));
+  const unselected = (list) => (list ?? []).filter((u) => !selectedIds.has(u.id));
+  const isSearching = query.trim().length > 0;
+  const found = unselected(results);
+  const following = unselected(contacts?.following);
+  const followers = unselected(contacts?.followers);
+  // Results are for an older query until the debounced search comes back.
+  const loadingPeople = isSearching
+    ? searchedFor !== query.trim()
+    : contacts === null && !contactsFailed;
+  const nobody = isSearching ? found.length === 0 : following.length + followers.length === 0;
+  const emptyMessage = isSearching
+    ? searchFailed
+      ? "Search isn't working right now. Try again in a moment."
+      : "No people found."
+    : contactsFailed
+      ? "Couldn't load your people. You can still search."
+      : contacts?.following.length || contacts?.followers.length
+        ? "Everyone here is selected. Search to add someone else."
+        : "People you follow, and people who follow you, show up here. Search for anyone else above.";
 
   function toggle(user) {
     setSelected((current) =>
@@ -168,35 +239,19 @@ export function NewMessageDialog({ onCreated }) {
           </div>
 
           <div className="min-h-24 max-h-60 overflow-y-auto">
-            {searching ? (
+            {loadingPeople ? (
               <div className="flex justify-center py-6">
                 <Loader2 className="size-5 animate-spin text-muted-foreground" />
               </div>
-            ) : query.trim() && visibleResults.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">No people found.</p>
+            ) : nobody ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">{emptyMessage}</p>
+            ) : isSearching ? (
+              <PeopleList label="Search results" people={found} onPick={toggle} />
             ) : (
-              <ul>
-                {visibleResults.map((u) => (
-                  <li key={u.id}>
-                    <button
-                      type="button"
-                      onClick={() => toggle(u)}
-                      className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-muted"
-                    >
-                      <UserAvatar user={u} className="size-9" />
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium text-foreground">
-                          {u.name}
-                        </span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          @{u.username}
-                          {u.role ? ` · ${u.role}` : ""}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <PeopleList label="People you follow" showLabel people={following} onPick={toggle} />
+                <PeopleList label="Follows you" showLabel people={followers} onPick={toggle} />
+              </>
             )}
           </div>
 

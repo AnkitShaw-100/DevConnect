@@ -104,6 +104,15 @@ test("search finds posts by content and tag, and developers by name", async () =
   assert.ok(byDev.developers.some((d) => d.username === followed.username));
 });
 
+test("search accepts @username and #tag as the UI displays them", async () => {
+  const byHandle = await search(viewer, `@${followed.username}`);
+  assert.ok(byHandle.developers.some((d) => d.username === followed.username));
+
+  await posts.createPost(other, { content: "tagged #m11signtag" });
+  assert.ok((await search(viewer, "#m11signtag")).posts.length >= 1);
+  assert.deepEqual(await search(viewer, "@"), { query: "@", posts: [], developers: [] });
+});
+
 test("empty search query returns empty results", async () => {
   const empty = await search(viewer, "   ");
   assert.deepEqual(empty, { query: "", posts: [], developers: [] });

@@ -21,7 +21,7 @@ export function PostCardSkeleton() {
           <Skeleton className="h-5 w-20" />
         </div>
       </div>
-      <div className="mt-4 flex gap-3 border-t border-border px-4 py-3 sm:px-5">
+      <div className="mt-2 flex gap-3 px-4 py-3 sm:px-5">
         <Skeleton className="h-5 w-14" />
         <Skeleton className="h-5 w-14" />
         <Skeleton className="ml-auto h-5 w-16" />

@@ -14,9 +14,9 @@ export function SearchBar({ className }) {
       <Input
         type="search"
         name="q"
-        placeholder="Search developers, posts, technologies"
+        placeholder="Search"
         aria-label="Search DevConnect"
-        className="h-9 rounded-full border-border bg-muted pl-9 shadow-none focus-visible:bg-background dark:bg-muted dark:focus-visible:bg-background"
+        className="h-10 rounded-full border-transparent bg-muted pl-9 shadow-none focus-visible:bg-background dark:bg-muted dark:focus-visible:bg-background"
       />
     </form>
   );

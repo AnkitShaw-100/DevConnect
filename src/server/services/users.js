@@ -106,6 +106,41 @@ export async function getOwnProfile(userId) {
   };
 }
 
+// Any user's profile as other people see it. Public read (viewer may be null);
+// returns null for an unknown username. Selects only public fields: never email,
+// passwordHash or the private interest picks.
+export async function getPublicProfile(viewer, username) {
+  const user = await prisma.user.findUnique({
+    where: { username },
+    select: {
+      id: true,
+      username: true,
+      name: true,
+      role: true,
+      bio: true,
+      location: true,
+      avatarColor: true,
+      image: true,
+      bannerImage: true,
+      joinedAt: true,
+      skills: true,
+      _count: { select: { followers: true, following: true, posts: true } },
+    },
+  });
+  if (!user) return null;
+
+  const { id, _count, ...profile } = user;
+  const isViewer = viewer?.id === id;
+  const follow =
+    viewer && !isViewer
+      ? await prisma.follow.findUnique({
+          where: { followerId_followingId: { followerId: viewer.id, followingId: id } },
+          select: { followerId: true },
+        })
+      : null;
+  return { ...profile, counts: _count, isViewer, followedByViewer: Boolean(follow) };
+}
+
 // Update the editable profile fields of the signed-in user. Input is validated
 // and trimmed by the schema; only these fields can change here.
 export async function updateProfile(userId, input) {

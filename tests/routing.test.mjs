@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { findDeveloperByParam, getAllDevelopers } from "../src/lib/developers.js";
+import { findDeveloperByParam, getAllDevelopers, parseUsernameParam } from "../src/lib/developers.js";
 import { isActivePath, paths } from "../src/lib/paths.js";
 
 const appDir = fileURLToPath(new URL("../src/app/", import.meta.url));
@@ -31,6 +31,9 @@ test("finds known developers from the username param", () => {
 
 test("rejects unknown or malformed username params", () => {
   assert.equal(findDeveloperByParam("nobody"), null);
+  // Well-formed but not a sample developer: the page looks it up in the database.
+  assert.equal(parseUsernameParam("nobody"), "nobody");
+  assert.equal(parseUsernameParam("<script>"), null);
   assert.equal(findDeveloperByParam(""), null);
   assert.equal(findDeveloperByParam("%E0%A4%A"), null); // bad encoding
   assert.equal(findDeveloperByParam("<script>"), null);

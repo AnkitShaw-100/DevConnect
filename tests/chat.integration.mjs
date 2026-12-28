@@ -156,6 +156,40 @@ test("searchUsers finds real users by name/username, excluding the caller", asyn
   assert.ok(hits.every((u) => u.id && u.username)); // picker needs the id
 });
 
+test("searchUsers accepts the @username form, any letter case, and full names", async () => {
+  for (const query of [`@${bob.username}`, ` @${bob.username} `, bob.username.toUpperCase(), `@${bob.username.toUpperCase()}`]) {
+    const hits = await chat.searchUsers(alice, query);
+    assert.deepEqual(hits.map((u) => u.id), [bob.id], `query: "${query}"`);
+  }
+  assert.ok((await chat.searchUsers(alice, bob.name, { limit: 20 })).some((u) => u.id === bob.id));
+  // A lone "@" is an unfinished query, not "everyone".
+  assert.deepEqual(await chat.searchUsers(alice, "@"), []);
+  assert.deepEqual(await chat.searchUsers(alice, "@nobody_has_this_name"), []);
+});
+
+test("listFollowedUsers returns only messageable people the caller follows", async () => {
+  // Followed, but has no password, so can never sign in to read a message.
+  const corpus = await makeUser("corpus");
+  await prisma.user.update({ where: { id: corpus.id }, data: { passwordHash: null } });
+  await prisma.follow.createMany({
+    data: [
+      { followerId: alice.id, followingId: carol.id },
+      { followerId: alice.id, followingId: corpus.id },
+      { followerId: mallory.id, followingId: alice.id }, // a follower, not followed
+    ],
+  });
+
+  const people = await chat.listFollowedUsers(alice);
+  assert.deepEqual(people.map((u) => u.id), [carol.id]);
+  assert.ok(!("passwordHash" in people[0]) && !("email" in people[0]));
+  assert.deepEqual(await chat.listFollowedUsers(bob), []);
+
+  // Followers show up too, unless already in the "following" list.
+  assert.deepEqual((await chat.listFollowers(alice)).map((u) => u.id), [mallory.id]);
+  await prisma.follow.create({ data: { followerId: alice.id, followingId: mallory.id } });
+  assert.deepEqual(await chat.listFollowers(alice), []);
+});
+
 test("deleting a user cascades their memberships and messages", async () => {
   const convo = await chat.createConversation(alice, { memberIds: [bob.id] });
   await chat.sendMessage(bob, convo.id, { content: "bye" });

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MessageCircle } from "lucide-react";
 import { BookmarkButton } from "@/components/feed/bookmark-button";
+import { CommentPrompt } from "@/components/feed/comment-prompt";
 import { CommentSection } from "@/components/feed/comment-section";
 import { LikeButton } from "@/components/feed/like-button";
 import { ShareDialog } from "@/components/feed/share-dialog";
@@ -24,7 +25,7 @@ export function PostActions({ post }) {
 
   return (
     <>
-      <div className="mt-4 flex items-center gap-1 border-t border-border px-2 py-1.5 sm:px-3">
+      <div className="mt-2 flex items-center gap-1 px-2 py-1.5 sm:px-3">
         <LikeButton postId={post.id} initialLikes={post.likes} initialLiked={post.likedByMe} />
         <ActionButton
           icon={MessageCircle}
@@ -44,7 +45,11 @@ export function PostActions({ post }) {
           authorName={post.author.name}
         />
       </div>
-      {open && <CommentSection id={sectionId} comments={comments} onAdd={add} />}
+      {open ? (
+        <CommentSection id={sectionId} comments={comments} onAdd={add} />
+      ) : (
+        <CommentPrompt onOpen={() => setOpen(true)} />
+      )}
     </>
   );
 }

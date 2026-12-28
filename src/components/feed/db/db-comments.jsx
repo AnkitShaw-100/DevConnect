@@ -13,6 +13,7 @@ import { addCommentAction, deleteCommentAction } from "@/app/actions";
 
 export function DbComments({ id, postId, viewerUsername }) {
   const [comments, setComments] = useState(null); // null = loading
+  const [loadFailed, setLoadFailed] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -20,9 +21,9 @@ export function DbComments({ id, postId, viewerUsername }) {
   useEffect(() => {
     let active = true;
     fetch(`/api/posts/${postId}/comments`)
-      .then((r) => (r.ok ? r.json() : []))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Request failed"))))
       .then((data) => active && setComments(Array.isArray(data) ? data : []))
-      .catch(() => active && setComments([]));
+      .catch(() => active && setLoadFailed(true));
     return () => {
       active = false;
     };
@@ -56,14 +57,15 @@ export function DbComments({ id, postId, viewerUsername }) {
       <form onSubmit={add} className="flex items-start gap-2">
         <Textarea
           rows={1}
+          autoFocus // the viewer just asked for this thread
           value={text}
           maxLength={LIMITS.commentLength}
           onChange={(e) => setText(e.target.value)}
           placeholder="Write a comment…"
           aria-label="Write a comment"
-          className="min-h-9 flex-1 resize-none"
+          className="min-h-10 flex-1 resize-none rounded-3xl border-transparent px-4 dark:bg-muted"
         />
-        <Button type="submit" size="sm" className="rounded-full" disabled={pending || !text.trim()}>
+        <Button type="submit" className="h-10 rounded-full px-4" disabled={pending || !text.trim()}>
           Reply
         </Button>
       </form>
@@ -74,7 +76,9 @@ export function DbComments({ id, postId, viewerUsername }) {
       )}
 
       <ul className="mt-3 space-y-3">
-        {comments === null ? (
+        {comments === null && loadFailed ? (
+          <li className="text-sm text-muted-foreground">Couldn&apos;t load the comments. Reopen them to try again.</li>
+        ) : comments === null ? (
           <li className="text-sm text-muted-foreground">Loading comments…</li>
         ) : comments.length === 0 ? (
           <li className="text-sm text-muted-foreground">No comments yet. Start the conversation.</li>

@@ -9,7 +9,9 @@ import { prisma } from "../src/lib/db.js";
 import * as posts from "../src/server/services/posts.js";
 import {
   getOwnProfile,
+  getPublicProfile,
   getShellCounts,
+  listSuggestedDevelopers,
   updateProfile,
   setInterests,
   getInterestSlugs,
@@ -169,6 +171,47 @@ test("listByAuthor returns a developer's own posts, newest-first", async () => {
   for (let i = 1; i < authored.length; i++) {
     assert.ok(authored[i - 1].createdAt >= authored[i].createdAt, "newest-first order");
   }
+});
+
+// Regression: /developers/<username> once knew only the sample developers, so
+// every real account showed "Page not found".
+test("getPublicProfile serves any registered user, with only public fields", async () => {
+  const shown = await makeUser("public");
+  const viewer = await makeUser("publicviewer");
+  try {
+    await prisma.user.update({
+      where: { id: shown.id },
+      data: { email: `${shown.username}@example.test`, passwordHash: "x", interests: tagSlugs.slice(0, 1) },
+    });
+    await prisma.post.create({ data: { content: "hello", authorId: shown.id } });
+    await prisma.follow.create({ data: { followerId: viewer.id, followingId: shown.id } });
+
+    const seen = await getPublicProfile(viewer, shown.username);
+    assert.equal(seen.username, shown.username);
+    assert.deepEqual(seen.counts, { followers: 1, following: 0, posts: 1 });
+    assert.equal(seen.followedByViewer, true);
+    assert.equal(seen.isViewer, false);
+    for (const key of ["id", "email", "passwordHash", "interests", "accountRole"]) {
+      assert.ok(!(key in seen), `${key} must not be exposed`);
+    }
+
+    assert.equal((await getPublicProfile(null, shown.username)).followedByViewer, false);
+    assert.equal((await getPublicProfile(shown, shown.username)).isViewer, true);
+    assert.equal(await getPublicProfile(viewer, "no_such_user_here"), null);
+  } finally {
+    await prisma.user.deleteMany({ where: { id: { in: [shown.id, viewer.id] } } });
+  }
+});
+
+test("listSuggestedDevelopers never suggests the viewer or people they follow", async () => {
+  const me = await prisma.user.findUniqueOrThrow({ where: { username: "jordanlee" } });
+  const followed = await prisma.follow.findMany({
+    where: { followerId: me.id },
+    select: { following: { select: { username: true } } },
+  });
+  const excluded = new Set(["jordanlee", ...followed.map((f) => f.following.username)]);
+  const people = await listSuggestedDevelopers(me, { limit: 50 });
+  assert.deepEqual(people.filter((p) => excluded.has(p.username)), []);
 });
 
 // Milestone: app-shell session wiring. getShellCounts feeds /api/me (sidebar

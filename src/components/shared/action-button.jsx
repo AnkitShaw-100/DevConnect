@@ -20,7 +20,7 @@ export function ActionButton({
     <Button
       variant="ghost"
       size="sm"
-      className={cn("text-muted-foreground", active && activeClassName, className)}
+      className={cn("rounded-full text-muted-foreground [&_svg:not([class*='size-'])]:size-4.5", active && activeClassName, className)}
       {...props}
     >
       <Icon className={cn(active && fillWhenActive && "fill-current")} aria-hidden="true" />

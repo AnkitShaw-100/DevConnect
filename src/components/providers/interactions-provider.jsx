@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from "react";
+import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useReducer, useState } from "react";
+import { usePathname } from "next/navigation";
 import { bookmarkedPostIds } from "@/data/bookmarks";
 import { SignupDialog } from "@/components/feed/signup-dialog";
 import { fetchMe } from "@/lib/me-client";
@@ -14,6 +15,30 @@ import {
 } from "@/lib/interactions";
 
 const InteractionsContext = createContext(null);
+
+// Keeps `authenticated` current: read on mount, on tab focus and on every route
+// change. The provider stays mounted when signing in or out navigates, so a
+// single read at mount would leave it stale. Shares the in-flight /api/me
+// request with the navbar island (see me-client). A child component because
+// usePathname() can suspend while prerendering; suspending the provider itself
+// would take the whole page with it.
+function SessionWatcher({ onChange }) {
+  const pathname = usePathname();
+  useEffect(() => {
+    let active = true;
+    const refresh = () =>
+      fetchMe()
+        .then((data) => active && onChange(Boolean(data?.authenticated)))
+        .catch(() => {});
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [onChange, pathname]);
+  return null;
+}
 
 /**
  * Holds likes, follows, bookmarks, comments and new posts for the whole app.
@@ -57,25 +82,11 @@ export function InteractionsProvider({ children }) {
     document.documentElement.dataset.hydrated = "true";
   }, []);
 
-  // Read the session once (and on tab focus), so shell controls can tell a
-  // signed-in viewer from a logged-out one. Shares the in-flight /api/me
-  // request with the navbar/sidebar islands (see me-client).
-  useEffect(() => {
-    let active = true;
-    const refresh = () =>
-      fetchMe()
-        .then((data) => active && setAuthenticated(Boolean(data?.authenticated)))
-        .catch(() => {});
-    refresh();
-    window.addEventListener("focus", refresh);
-    return () => {
-      active = false;
-      window.removeEventListener("focus", refresh);
-    };
-  }, []);
-
   return (
     <InteractionsContext.Provider value={value}>
+      <Suspense fallback={null}>
+        <SessionWatcher onChange={setAuthenticated} />
+      </Suspense>
       {children}
       {/* The region stays mounted; only its text changes, which screen
           readers announce reliably. */}

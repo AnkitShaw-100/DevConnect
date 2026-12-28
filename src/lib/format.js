@@ -29,3 +29,17 @@ export function formatDate(iso) {
   const date = iso instanceof Date ? iso : new Date(iso);
   return Number.isNaN(date.getTime()) ? "" : dateFmt.format(date);
 }
+
+// Short relative time, e.g. "5m", "3h", "2d"; older than a week falls back to
+// the date. Depends on the clock, so use it only for content fetched in the
+// browser, never in server-rendered markup (it would mismatch on hydration).
+export function formatTimeAgo(iso, now = Date.now()) {
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return "";
+  const minutes = Math.floor((now - time) / 60_000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)}h`;
+  if (minutes < 60 * 24 * 7) return `${Math.floor(minutes / (60 * 24))}d`;
+  return formatDate(iso);
+}

@@ -5,34 +5,20 @@
 // conversation count after mount, on focus, on route change, and every 20s
 // (chat is time-sensitive), then shows a badge linking to the messages page.
 import { Suspense, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Mail } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { MessageCircleMore } from "lucide-react";
+import { CountBadge } from "@/components/layout/count-badge";
+import { NavLabel, NavLink } from "@/components/layout/nav-link";
 import { paths } from "@/lib/paths";
 
 function MailLink({ count }) {
   const label = count > 0 ? `Messages, ${count} unread` : "Messages";
   return (
-    <Link
-      href={paths.messages}
-      aria-label={label}
-      className={cn(
-        buttonVariants({ variant: "ghost", size: "icon-lg" }),
-        "relative rounded-full text-muted-foreground"
-      )}
-    >
-      <Mail className="size-5" />
-      {count > 0 && (
-        <span
-          className="absolute -top-0.5 -right-0.5 flex min-w-4.5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold text-brand-foreground ring-2 ring-background"
-          aria-hidden="true"
-        >
-          {count > 9 ? "9+" : count}
-        </span>
-      )}
-    </Link>
+    <NavLink href={paths.messages} variant="navbar" aria-label={label} title="Messages">
+      <MessageCircleMore className="size-5" aria-hidden="true" />
+      <NavLabel>Messages</NavLabel>
+      <CountBadge count={count} />
+    </NavLink>
   );
 }
 

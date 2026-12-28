@@ -18,9 +18,9 @@ export function getDeveloper(username) {
 // GitHub-style usernames: letters, digits, dot, underscore, hyphen.
 const USERNAME_PATTERN = /^[a-z0-9._-]{1,39}$/i;
 
-// Looks up the developer for a [username] route param. The param comes from
-// the URL, so it is treated as untrusted: anything malformed returns null.
-export function findDeveloperByParam(param) {
+// The username in a [username] route param. The param comes from the URL, so it
+// is treated as untrusted: anything malformed returns null.
+export function parseUsernameParam(param) {
   if (typeof param !== "string") return null;
 
   let username;
@@ -30,8 +30,13 @@ export function findDeveloperByParam(param) {
     return null;
   }
 
-  if (!USERNAME_PATTERN.test(username)) return null;
-  return getDeveloper(username);
+  return USERNAME_PATTERN.test(username) ? username : null;
+}
+
+// Looks up the sample developer for a [username] route param.
+export function findDeveloperByParam(param) {
+  const username = parseUsernameParam(param);
+  return username ? getDeveloper(username) : null;
 }
 
 export function getAllDevelopers() {

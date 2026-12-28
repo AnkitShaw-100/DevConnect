@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Bell } from "lucide-react";
@@ -5,6 +6,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { NotificationList } from "@/components/notifications/notification-list";
 import { MarkAllReadButton } from "@/components/notifications/mark-all-read-button";
+import { PageSkeleton } from "@/components/shared/page-skeleton";
 import { getOptionalUser } from "@/server/current-user";
 import { listNotifications } from "@/server/services/notifications";
 
@@ -13,7 +15,7 @@ export const metadata = { title: "Notifications" };
 // Signed-in notifications page (Milestone 12). Dynamic — reads the session and
 // the database. Visiting it does NOT mark anything read (that's an explicit
 // button), so the page is a pure read.
-export default async function Page() {
+async function NotificationsContent() {
   await connection();
   const user = await getOptionalUser();
   if (!user) redirect("/login");
@@ -38,5 +40,15 @@ export default async function Page() {
         <NotificationList items={notifications} />
       )}
     </div>
+  );
+}
+
+// The boundary lets Next.js show the skeleton at once while the content above
+// waits for the session and the database.
+export default function Page() {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <NotificationsContent />
+    </Suspense>
   );
 }

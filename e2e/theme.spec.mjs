@@ -155,9 +155,19 @@ test("profile avatar is large and overlaps the banner's bottom edge", async ({ p
   expect(a.y + a.height).toBeGreaterThan(bannerBottom);
 });
 
-test("navbar search bar is centred", async ({ page }) => {
+test("navbar runs logo, search, navigation, account from left to right", async ({ page }) => {
   await page.goto("/");
-  const search = await page.getByRole("searchbox", { name: "Search DevConnect" }).boundingBox();
-  const width = page.viewportSize().width;
-  expect(Math.abs(search.x + search.width / 2 - width / 2)).toBeLessThanOrEqual(2);
+  const bar = page.getByRole("banner");
+  const boxes = await Promise.all(
+    [
+      bar.getByRole("link", { name: "DevConnect home" }),
+      bar.getByRole("searchbox", { name: "Search DevConnect" }),
+      bar.getByRole("navigation", { name: "Primary" }),
+      bar.getByRole("link", { name: "Notifications" }),
+      bar.getByRole("link", { name: "Sign in" }),
+    ].map((item) => item.boundingBox())
+  );
+  for (let i = 1; i < boxes.length; i++) {
+    expect(boxes[i].x).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].width);
+  }
 });

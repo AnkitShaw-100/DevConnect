@@ -1,24 +1,46 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { DeveloperProfilePage } from "@/components/pages/developer-profile-page";
+import { PublicProfile } from "@/components/profile/public-profile";
 import { JsonLd } from "@/components/shared/json-ld";
-import { findDeveloperByParam, getAllDevelopers } from "@/lib/developers";
+import { getAllDevelopers, getDeveloper, parseUsernameParam } from "@/lib/developers";
 import { absoluteUrl, siteName } from "@/lib/site";
 import { paths } from "@/lib/paths";
+import { getOptionalUser } from "@/server/current-user";
+import { listByAuthor } from "@/server/services/posts";
+import { getPublicProfile } from "@/server/services/users";
 
-// Every known developer is prerendered at build time. Any other username is
-// rendered on its first request, where it hits notFound() below.
 export function generateStaticParams() {
   return getAllDevelopers().map(({ username }) => ({ username }));
 }
+
+// Whose profile to show. Logged-out visitors get the sample profile for the
+// sample developers, like the rest of the logged-out site; everyone else comes
+// from the database. Cached per request: the metadata and the page both ask.
+const loadProfile = cache(async (param) => {
+  await connection();
+  const username = parseUsernameParam(param); // from the URL: validate before use
+  if (!username) return null;
+
+  const viewer = await getOptionalUser();
+  const sample = getDeveloper(username);
+  if (!viewer && sample) return { sample };
+
+  const profile = await getPublicProfile(viewer, username);
+  if (profile) return { profile, viewer };
+  return sample ? { sample } : null;
+});
 
 // Per-profile SEO (Milestone 13): a real title, blurb and canonical for each
 // developer, so a shared profile link unfurls with that person's details. The
 // OG image stays the branded site default.
 export async function generateMetadata({ params }) {
   const { username } = await params;
-  const developer = findDeveloperByParam(username);
-  if (!developer) return { title: "Developer not found" };
+  const loaded = await loadProfile(username);
+  if (!loaded) return { title: "Developer not found" };
 
+  const developer = loaded.profile ?? loaded.sample;
   const title = `${developer.name} (@${developer.username})`;
   const description = developer.bio || `${developer.name} — ${developer.role} on ${siteName}.`;
   const url = paths.developer(developer.username);
@@ -38,12 +60,16 @@ export async function generateMetadata({ params }) {
   };
 }
 
+// No <Suspense> here: this segment's loading.js is the boundary. An extra one
+// inside the page would sit below not-found.js, and notFound() would escape it
+// (React error #419, see not-found.js).
 export default async function Page({ params }) {
   const { username } = await params;
+  const loaded = await loadProfile(username);
+  if (!loaded) notFound();
 
-  // The param comes from the URL: validate it before using it.
-  const developer = findDeveloperByParam(username);
-  if (!developer) notFound();
+  const { profile, viewer, sample } = loaded;
+  const developer = profile ?? sample;
 
   // Person structured data so search engines understand whose profile this is.
   const personLd = {
@@ -61,7 +87,15 @@ export default async function Page({ params }) {
   return (
     <>
       <JsonLd data={personLd} />
-      <DeveloperProfilePage username={developer.username} />
+      {profile ? (
+        <PublicProfile
+          profile={profile}
+          posts={await listByAuthor(viewer, profile.username)}
+          viewer={viewer}
+        />
+      ) : (
+        <DeveloperProfilePage username={sample.username} />
+      )}
     </>
   );
 }

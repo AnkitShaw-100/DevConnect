@@ -57,7 +57,7 @@ export function ChatApp({ initialConversations }) {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-7rem)] overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+    <div className="flex h-[calc(100dvh-7.5rem)] overflow-hidden rounded-2xl border border-border bg-card">
       {/* Left: conversation list. Hidden on mobile when a thread is open. */}
       <div
         className={`${selected ? "hidden md:flex" : "flex"} w-full flex-col md:w-80 md:shrink-0 md:border-r md:border-border`}

@@ -195,3 +195,9 @@ export function validateReport({ reason, details } = {}) {
 
   return { values, errors, valid: isEmpty(errors) };
 }
+
+// What to look up for a typed search. The UI shows @usernames and #tags, so
+// people type them that way, but neither sign is part of the stored value.
+export function searchTerm(query) {
+  return String(query ?? "").trim().replace(/^[@#]+\s*/, "");
+}

@@ -4,13 +4,7 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/format";
 import { paths } from "@/lib/paths";
-
-// What each notification type says. The actor's name is prepended as a link.
-const MESSAGE = {
-  FOLLOW: "started following you",
-  LIKE: "liked your post",
-  COMMENT: "commented on your post",
-};
+import { notificationMessage } from "@/data/notifications";
 
 export function NotificationList({ items }) {
   return (
@@ -32,7 +26,7 @@ export function NotificationList({ items }) {
                 >
                   {n.actor.name}
                 </Link>{" "}
-                <span className="text-muted-foreground">{MESSAGE[n.type] ?? "sent you a notification"}</span>
+                <span className="text-muted-foreground">{notificationMessage(n.type)}</span>
               </p>
               {n.post && (
                 <p className="mt-0.5 truncate text-sm text-muted-foreground">“{n.post.excerpt}”</p>

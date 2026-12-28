@@ -6,7 +6,7 @@
 // and emoji (full emoji-mart set). Hashtags in the text become the post's tags. Every
 // post is stored as Post.type = "TEXT" (the explicit type picker was removed).
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { ImagePlus, ListChecks, Loader2, Plus, Video, X } from "lucide-react";
+import { ImagePlus, ListChecks, Loader2, Plus, SendHorizontal, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,8 +19,7 @@ import { LIMITS } from "@/lib/validation";
 import { checkUploadFile, mediaKind } from "@/lib/media";
 import { createPostAction } from "@/app/actions";
 
-const toolbarButton =
-  "rounded-full text-brand-soft-foreground hover:bg-brand-soft hover:text-brand-soft-foreground";
+const toolbarButton = "rounded-full text-foreground max-sm:px-2 [&_svg]:text-brand-soft-foreground";
 
 let mediaSeq = 0;
 const nextMediaId = () => `m${++mediaSeq}-${Date.now()}`;
@@ -221,7 +220,7 @@ export function DbCreatePost({ user, onCreated }) {
   }
 
   return (
-    <Card className="gap-0 px-4 py-3 shadow-xs focus-within:ring-ring sm:px-5">
+    <Card className="gap-0 p-4">
       <form onSubmit={submit} noValidate aria-label="Create a post">
         <div className="flex items-start gap-3">
           <UserAvatar user={user} className="size-10" />
@@ -229,6 +228,7 @@ export function DbCreatePost({ user, onCreated }) {
             <label htmlFor={`${id}-content`} className="sr-only">
               Write a post
             </label>
+            <div className="flex items-end gap-1 rounded-3xl bg-muted py-1 pr-2 pl-4 focus-within:ring-2 focus-within:ring-ring">
             <Textarea
               ref={textareaRef}
               id={`${id}-content`}
@@ -240,8 +240,12 @@ export function DbCreatePost({ user, onCreated }) {
               }}
               placeholder="What are you building?"
               aria-invalid={tooLong || undefined}
-              className="min-h-10 resize-none rounded-none border-0 bg-transparent px-0 py-2 text-lg shadow-none focus-visible:ring-0 dark:bg-transparent"
+              className="min-h-9 min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-2 text-base shadow-none focus-visible:ring-0 dark:bg-transparent"
             />
+            <span className="flex h-9 items-center">
+              <EmojiPicker onPick={insertEmoji} />
+            </span>
+            </div>
 
             {media.length > 0 && (
               <ul
@@ -359,7 +363,7 @@ export function DbCreatePost({ user, onCreated }) {
               </p>
             )}
 
-            <div className="mt-2 flex items-center gap-1 border-t border-border pt-2">
+            <div className="mt-3 flex items-center gap-1">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -382,31 +386,32 @@ export function DbCreatePost({ user, onCreated }) {
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="sm"
                 className={toolbarButton}
                 aria-label="Add images"
                 disabled={!canAddImage}
                 onClick={() => fileInputRef.current?.click()}
               >
                 <ImagePlus />
+                <span className="hidden sm:inline">Image</span>
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="sm"
                 className={toolbarButton}
                 aria-label="Add a video"
                 disabled={!canAddVideo}
                 onClick={() => videoInputRef.current?.click()}
               >
                 <Video />
+                <span className="hidden sm:inline">Video</span>
               </Button>
               <GifPicker onPick={addGif} disabled={!canAddImage} />
-              <EmojiPicker onPick={insertEmoji} />
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="sm"
                 className={toolbarButton}
                 aria-label={pollActive ? "Remove poll" : "Add a poll"}
                 aria-pressed={pollActive}
@@ -414,6 +419,7 @@ export function DbCreatePost({ user, onCreated }) {
                 onClick={togglePoll}
               >
                 <ListChecks />
+                <span className="hidden sm:inline">Poll</span>
               </Button>
 
               <div className="ml-auto flex items-center gap-3">
@@ -426,7 +432,8 @@ export function DbCreatePost({ user, onCreated }) {
                 >
                   {length}/{LIMITS.postLength}
                 </p>
-                <Button type="submit" className="h-9 rounded-full px-5 font-bold" disabled={!canPost}>
+                <Button type="submit" className="h-9 rounded-full px-5 font-semibold" disabled={!canPost}>
+                  <SendHorizontal />
                   {pending ? "Posting…" : "Post"}
                 </Button>
               </div>

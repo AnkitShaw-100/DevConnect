@@ -11,12 +11,17 @@
 import { PrismaClient } from "../generated/prisma/client.ts";
 import { PrismaPg } from "@prisma/adapter-pg";
 
+// Connections per process. The Supabase session pooler allows 15 in total, and
+// pg's default of 10 lets two processes (dev server + tests, or two serverless
+// instances) exhaust it: "EMAXCONNSESSION max clients reached".
+const POOL_MAX = 5;
+
 function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error("DATABASE_URL is not set. Copy .env.example to .env and fill it in.");
   }
-  const adapter = new PrismaPg({ connectionString });
+  const adapter = new PrismaPg({ connectionString, max: POOL_MAX });
   return new PrismaClient({ adapter });
 }
 

@@ -24,7 +24,7 @@ export function DbFollowButton({ username, name, initialFollowing = false }) {
 
   return (
     <Button
-      variant={following ? "secondary" : "outline"}
+      variant={following ? "secondary" : "brand"}
       size="sm"
       className="group/follow rounded-full"
       aria-pressed={following}

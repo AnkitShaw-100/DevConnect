@@ -26,9 +26,12 @@ export function UserMenu({ user, authenticated = false }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Account menu"
-        className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring"
+        className="flex items-center gap-2.5 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring"
       >
         <UserAvatar user={user} className="size-9" />
+        <span className="hidden max-w-36 truncate pr-2 text-sm font-medium text-muted-foreground xl:block">
+          {user.name}
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>

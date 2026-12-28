@@ -1,6 +1,8 @@
 import "dotenv/config";
 import { chromium } from "@playwright/test";
 import pg from "pg";
+import { rmSync } from "node:fs";
+import { DEMO_SESSION } from "./session.mjs";
 
 // Runs once after the web server starts and before any test. Loading each
 // route once warms the server and the disk cache, so the first tests aren't
@@ -34,6 +36,9 @@ async function warmSignedIn(browser, baseURL) {
     await page
       .getByRole("heading", { name: /Welcome back, Jordan/ })
       .waitFor({ timeout: 120_000 });
+    // Reused by authenticated.spec: sign-ins are rate limited per IP (10 per 15
+    // minutes), so the specs can't each go through the login form.
+    await page.context().storageState({ path: DEMO_SESSION });
     for (const route of ["/explore", "/bookmarks", "/search?q=Priya"]) {
       await page.goto(`${baseURL}${route}`, { timeout: 120_000 });
       await page.waitForSelector("html[data-hydrated]", { state: "attached", timeout: 120_000 });
@@ -70,13 +75,16 @@ async function resetRateLimits() {
 export default async function globalSetup(config) {
   const baseURL = config.projects[0].use.baseURL;
   await resetRateLimits();
+  rmSync(DEMO_SESSION, { force: true }); // never reuse a previous run's session
   const browser = await chromium.launch();
-  const page = await browser.newPage();
   for (const route of routes) {
+    // A tab each: the personal routes redirect to /login in the browser, which
+    // could otherwise land mid-way through opening the next route.
+    const page = await browser.newPage();
     await page.goto(`${baseURL}${route}`, { timeout: 120_000 });
     await page.waitForSelector("html[data-hydrated]", { state: "attached", timeout: 120_000 });
+    await page.close();
   }
-  await page.close();
   await warmSignedIn(browser, baseURL);
   await browser.close();
 }

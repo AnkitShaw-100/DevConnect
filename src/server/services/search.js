@@ -6,6 +6,7 @@
 // false for them). Results are serialized to the same shapes the feed/profile
 // use.
 import { prisma } from "../../lib/db.js";
+import { searchTerm } from "../../lib/validation.js";
 import { postInclude } from "./posts.js";
 import { serializePost } from "../serialize.js";
 
@@ -28,14 +29,16 @@ export async function search(viewer, query, { limit = 20 } = {}) {
   const q = String(query ?? "").trim();
   if (!q) return { query: "", posts: [], developers: [] };
   const take = clamp(limit, 1, 50);
-  const lower = q.toLowerCase();
+  const term = searchTerm(q); // without a leading @ or #
+  if (!term) return { query: q, posts: [], developers: [] };
+  const lower = term.toLowerCase();
 
   const [posts, developers] = await Promise.all([
     prisma.post.findMany({
       where: {
         OR: [
           { content: { contains: q, mode: "insensitive" } },
-          { tags: { some: { label: { contains: q, mode: "insensitive" } } } },
+          { tags: { some: { label: { contains: term, mode: "insensitive" } } } },
           { tags: { some: { slug: { contains: lower } } } },
         ],
       },
@@ -46,9 +49,9 @@ export async function search(viewer, query, { limit = 20 } = {}) {
     prisma.user.findMany({
       where: {
         OR: [
-          { name: { contains: q, mode: "insensitive" } },
+          { name: { contains: term, mode: "insensitive" } },
           { username: { contains: lower } },
-          { skills: { has: q } },
+          { skills: { has: term } },
         ],
       },
       orderBy: { username: "asc" },

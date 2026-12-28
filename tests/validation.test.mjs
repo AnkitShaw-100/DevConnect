@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { searchTerm } from "../src/lib/validation.js";
 import {
   LIMITS,
   REPORT_REASONS,
@@ -98,4 +99,14 @@ test("reports need a known reason; 'other' needs details", () => {
     validateReport({ reason: "spam", details: "d".repeat(LIMITS.reportDetailsLength + 1) }).valid,
     false
   );
+});
+
+test("searchTerm accepts @usernames and #tags the way the UI shows them", () => {
+  assert.equal(searchTerm("@ankitshaw751"), "ankitshaw751");
+  assert.equal(searchTerm("  @ priya "), "priya");
+  assert.equal(searchTerm("#Next.js"), "Next.js");
+  assert.equal(searchTerm("C#"), "C#"); // only a leading sign is a prefix
+  assert.equal(searchTerm("Ankit Shaw"), "Ankit Shaw");
+  assert.equal(searchTerm("@"), ""); // must not turn into "match everyone"
+  assert.equal(searchTerm(undefined), "");
 });

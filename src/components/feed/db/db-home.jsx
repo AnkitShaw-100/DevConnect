@@ -1,7 +1,6 @@
 // The signed-in home feed page content (Milestone 11). Server component: loads
 // the first personalized page, then hands off to the client feed for composing,
 // interactions and pagination.
-import { PageHeader } from "@/components/shared/page-header";
 import { DbFeedClient } from "./db-feed-client";
 import { listPersonalizedFeed } from "@/server/services/feed";
 
@@ -18,10 +17,8 @@ export async function DbHome({ user }) {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title={`Welcome back, ${firstName}`}
-        description="A feed tuned to the people you follow and the topics you picked."
-      />
+      {/* The page opens on the composer; the heading is for screen readers. */}
+      <h1 className="sr-only">Welcome back, {firstName}</h1>
       <DbFeedClient viewer={viewer} initialPosts={posts} initialNextOffset={nextOffset} />
     </div>
   );

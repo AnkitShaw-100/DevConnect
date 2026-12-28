@@ -1,12 +1,13 @@
-import { Geist, Geist_Mono, Noto_Color_Emoji } from "next/font/google";
+import { Poppins, Geist_Mono, Noto_Color_Emoji } from "next/font/google";
 import { AppShell } from "@/components/layout/app-shell";
 import { InteractionsProvider } from "@/components/providers/interactions-provider";
 import { siteUrl, siteName, siteDescription } from "@/lib/site";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const geistMono = Geist_Mono({
@@ -59,7 +60,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`dark scheme-dark ${geistSans.variable} ${geistMono.variable} ${notoEmoji.variable} h-full antialiased`}
+      className={`dark scheme-dark ${poppins.variable} ${geistMono.variable} ${notoEmoji.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background">
         {/* The shell stays mounted across navigations; only `children` changes.
