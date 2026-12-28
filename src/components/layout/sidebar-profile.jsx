@@ -7,11 +7,8 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogIn, UserPlus } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { buttonVariants } from "@/components/ui/button";
 import { UserAvatar } from "@/components/shared/user-avatar";
-import { cn } from "@/lib/utils";
 import { fetchMe } from "@/lib/me-client";
 import { paths } from "@/lib/paths";
 
@@ -55,38 +52,6 @@ function ProfileCard({ user, followers, posts }) {
   );
 }
 
-// Logged-out: invite the visitor to join instead of showing a fake profile.
-function SignUpCard() {
-  return (
-    <Card className="gap-0 p-4 shadow-xs">
-      <h2 className="text-base font-bold text-foreground">New to DevConnect?</h2>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Sign up to follow developers, join the conversation, and get a feed tuned to you.
-      </p>
-      <Link
-        href="/register"
-        className={cn(
-          buttonVariants({ variant: "brand", size: "sm" }),
-          "mt-3 w-full gap-1.5 rounded-full font-semibold"
-        )}
-      >
-        <UserPlus className="size-4" />
-        Create account
-      </Link>
-      <Link
-        href="/login"
-        className={cn(
-          buttonVariants({ variant: "outline", size: "sm" }),
-          "mt-2 w-full gap-1.5 rounded-full"
-        )}
-      >
-        <LogIn className="size-4" />
-        Sign in
-      </Link>
-    </Card>
-  );
-}
-
 function LiveProfile() {
   const [me, setMe] = useState(null);
   const pathname = usePathname();
@@ -112,12 +77,13 @@ function LiveProfile() {
       />
     );
   }
-  return <SignUpCard />;
+  // Logged out (or before /api/me resolves): render nothing — no sign-up card.
+  return null;
 }
 
 export function SidebarProfile() {
   return (
-    <Suspense fallback={<SignUpCard />}>
+    <Suspense fallback={null}>
       <LiveProfile />
     </Suspense>
   );
