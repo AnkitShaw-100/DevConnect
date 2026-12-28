@@ -28,6 +28,11 @@ export const LIMITS = {
   minPollOptions: 2,
   maxPollOptions: 4,
   pollOptionLength: 80,
+  // Chat (Milestone 20): message body, group title, and group size (a group is
+  // 3+ members; a 1:1 DM is exactly 2). maxConversationMembers caps a group.
+  messageLength: 2000,
+  groupTitleLength: 80,
+  maxConversationMembers: 20,
 };
 
 const isEmpty = (errors) => Object.keys(errors).length === 0;

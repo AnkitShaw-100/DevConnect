@@ -17,6 +17,7 @@ import * as follows from "@/server/services/follows";
 import * as bookmarks from "@/server/services/bookmarks";
 import { listPersonalizedFeed } from "@/server/services/feed";
 import { votePoll } from "@/server/services/polls";
+import { sendMessage, markRead, createConversation } from "@/server/services/chat";
 import { markAllRead } from "@/server/services/notifications";
 import { registerUser, updateProfile, setInterests } from "@/server/services/users";
 
@@ -117,6 +118,21 @@ export async function unfollowAction(username) {
 // option belongs to the poll and that a user votes at most once.
 export async function votePollAction(pollId, optionId) {
   return run((user) => votePoll(user, pollId, optionId), [paths.home, paths.profile]);
+}
+
+// Chat / messaging (Milestone 20). Mutations re-resolve the user, re-validate,
+// and enforce membership in the service. Reads (inbox/thread polling) are GET
+// route handlers, not actions.
+export async function sendMessageAction(conversationId, input) {
+  return run((user) => sendMessage(user, conversationId, input), [paths.messages], RL.message);
+}
+
+export async function markConversationReadAction(conversationId) {
+  return run((user) => markRead(user, conversationId), [paths.messages]);
+}
+
+export async function createConversationAction(input) {
+  return run((user) => createConversation(user, input), [paths.messages]);
 }
 
 // Notifications (Milestone 12): mark every unread notification as read.

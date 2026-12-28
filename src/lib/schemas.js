@@ -78,6 +78,34 @@ export const createCommentSchema = z.object({
   content: content(LIMITS.commentLength).min(1, "Required."),
 });
 
+// --- Chat / messaging (Milestone 20) ----------------------------------------
+// A short opaque id (cuid). Just a shape guard; the service verifies each id
+// names a real user and that the caller is allowed to use it.
+const id = z.string().trim().min(1, "Required.").max(50, "Invalid id.");
+
+export const sendMessageSchema = z.object({
+  content: content(LIMITS.messageLength).min(1, "Required."),
+});
+
+// Start a conversation with one or more other users. One recipient → a 1:1 DM;
+// two or more → a group (optionally titled). The current user is always added
+// by the service, never trusted from the client, and must not be in memberIds.
+export const createConversationSchema = z.object({
+  memberIds: z
+    .array(id)
+    .min(1, "Pick at least one person.")
+    // Total group size includes the creator, so recipients cap one below the max.
+    .max(
+      LIMITS.maxConversationMembers - 1,
+      `A group can have up to ${LIMITS.maxConversationMembers} people.`
+    ),
+  title: z
+    .string()
+    .trim()
+    .max(LIMITS.groupTitleLength, `Must be at most ${LIMITS.groupTitleLength} characters.`)
+    .default(""),
+});
+
 // --- Auth (Milestone 7) -----------------------------------------------------
 const email = z
   .string({ error: "Required." })

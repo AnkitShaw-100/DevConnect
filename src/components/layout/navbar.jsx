@@ -3,6 +3,7 @@ import { MobileNav } from "@/components/layout/mobile-nav";
 import { SearchBar } from "@/components/layout/search-bar";
 import { NavbarAuth } from "@/components/layout/navbar-auth";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { MessagesIndicator } from "@/components/chat/messages-indicator";
 
 export function Navbar() {
   return (
@@ -17,6 +18,11 @@ export function Navbar() {
         <SearchBar className="hidden w-full md:block" />
 
         <div className="ml-auto flex items-center justify-end gap-1 sm:gap-2">
+          {/* Hidden on phones to keep the header from overflowing — Messages is
+              in the bottom tab bar there; shown from sm up (tablet/desktop). */}
+          <span className="hidden sm:inline-flex">
+            <MessagesIndicator />
+          </span>
           <NotificationBell />
           {/* Session-aware auth area (client island): "Sign in" when logged out,
               the real account menu + Sign out when signed in. Kept an island so

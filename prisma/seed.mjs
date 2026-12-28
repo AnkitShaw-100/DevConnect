@@ -228,6 +228,68 @@ async function seedNotifications() {
   }
 }
 
+// Chat (Milestone 20): a demo 1:1 DM and a small group for the signed-in user,
+// so the messages page isn't empty. Deterministic ids keep it idempotent;
+// messages are re-created cleanly each run so the preview/order stay stable.
+async function seedConversations() {
+  const id = async (username) =>
+    (await prisma.user.findUniqueOrThrow({ where: { username } })).id;
+  const me = await id(currentUsername);
+
+  // [conversationId, isGroup, title, memberUsernames, messages[{from, content}]]
+  const convos = [
+    [
+      "seed-convo-dm-priya",
+      false,
+      null,
+      ["priyacodes"],
+      [
+        ["priyacodes", "Hey! Loved your post on the new feed ranking."],
+        [currentUsername, "Thanks Priya! Still tuning the recency weight."],
+        ["priyacodes", "Want to pair on it this week?"],
+      ],
+    ],
+    [
+      "seed-convo-group-launch",
+      true,
+      "Launch planning",
+      ["priyacodes", "arjunml"],
+      [
+        [currentUsername, "Kicking off a thread for the launch 🚀"],
+        ["arjunml", "I'll own the recommender benchmarks."],
+        ["priyacodes", "I'll draft the announcement post."],
+      ],
+    ],
+  ];
+
+  for (const [convoId, isGroup, title, members, messages] of convos) {
+    const memberIds = [me, ...(await Promise.all(members.map(id)))];
+    await prisma.conversation.upsert({
+      where: { id: convoId },
+      update: { isGroup, title },
+      create: { id: convoId, isGroup, title },
+    });
+    for (const userId of memberIds) {
+      await prisma.conversationMember.upsert({
+        where: { conversationId_userId: { conversationId: convoId, userId } },
+        update: {},
+        create: { conversationId: convoId, userId },
+      });
+    }
+    // Rebuild messages deterministically (clear then insert in order).
+    await prisma.message.deleteMany({ where: { conversationId: convoId } });
+    let last = new Date(Date.now() - messages.length * 60000);
+    for (const [from, content] of messages) {
+      const senderId = from === currentUsername ? me : await id(from);
+      last = new Date(last.getTime() + 60000);
+      await prisma.message.create({
+        data: { conversationId: convoId, senderId, content, createdAt: last },
+      });
+    }
+    await prisma.conversation.update({ where: { id: convoId }, data: { updatedAt: last } });
+  }
+}
+
 async function main() {
   const tagCount = await seedTags();
   await seedUsers();
@@ -237,19 +299,24 @@ async function main() {
   await seedBookmarks();
   await seedFollows();
   await seedNotifications();
+  await seedConversations();
 
-  const [users, postCount, comments, likes, bookmarks, follows, notifications] = await Promise.all([
-    prisma.user.count(),
-    prisma.post.count(),
-    prisma.comment.count(),
-    prisma.like.count(),
-    prisma.bookmark.count(),
-    prisma.follow.count(),
-    prisma.notification.count(),
-  ]);
+  const [users, postCount, comments, likes, bookmarks, follows, notifications, conversations, messages] =
+    await Promise.all([
+      prisma.user.count(),
+      prisma.post.count(),
+      prisma.comment.count(),
+      prisma.like.count(),
+      prisma.bookmark.count(),
+      prisma.follow.count(),
+      prisma.notification.count(),
+      prisma.conversation.count(),
+      prisma.message.count(),
+    ]);
   console.log(
     `Seeded: ${users} users, ${postCount} posts, ${tagCount} tags, ${comments} comments, ` +
-      `${likes} likes, ${bookmarks} bookmarks, ${follows} follows, ${notifications} notifications.`
+      `${likes} likes, ${bookmarks} bookmarks, ${follows} follows, ${notifications} notifications, ` +
+      `${conversations} conversations, ${messages} messages.`
   );
 }
 

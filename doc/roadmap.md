@@ -149,7 +149,9 @@ topic affinities); active user → collaborative takes the lead.
 - **M17** — Rich media & emoji in posts: image + video upload to Supabase Storage (server-side, auth-gated), Giphy GIF search, native emoji picker. Standard limits — 4 images or 1 video (≤50 MB) per post. ✅
 - **M18** — Logged-out visitor mode: no fake "signed-in" demo user; public feed stays viewable but every interaction (like/comment/share/follow/post) prompts sign-up; X-style Sign in / Sign up. ✅
 - **M19** — Polls: create a poll on a post (2–4 options, mutually exclusive with media), vote once, see live results. ✅
-- **M20** — Direct messaging / chat between developers.
+- **M20** — Direct messaging / chat between developers: 1:1 DMs **and** group chats; polling transport (same pattern as notifications); inbox, thread, unread badge. ✅
+- **M21** — Post detail page: clicking a post opens it on its own page (LinkedIn-style permalink view) with the full thread.
+- **M22** — Enhanced reactions & threaded comments: multiple reaction types on posts (Facebook/LinkedIn-style — like, celebrate, support, …) instead of a single like; emoji reactions on individual comments; replies to any comment (threaded).
 
 ### Phase 5 — AI & Recommendations
 

@@ -67,6 +67,12 @@ model User {
 
   // --- Polls (Milestone 19) ---
   pollVotes PollVote[]
+
+  // --- Chat / messaging (Milestone 20) ---
+  // Conversations this user belongs to (via the membership join) and the
+  // messages they've sent. Both cascade when the user is deleted.
+  conversationMemberships ConversationMember[]
+  messagesSent            Message[]
 }
 
 /// A post in the feed.
@@ -286,4 +292,56 @@ model PollVote {
   @@unique([pollId, userId])
   @@index([pollId])
   @@index([optionId])
+}
+
+// --- Chat / messaging (Milestone 20) ---
+// A conversation is a thread between 2+ members (1:1 DM or group). Membership
+// is an explicit join (ConversationMember) that carries each member's
+// lastReadAt for unread tracking. `updatedAt` is bumped on every new message so
+// the inbox can order by most-recent activity.
+model Conversation {
+  id        String   @id @default(cuid())
+  // A group chat has isGroup=true and an optional title; a 1:1 DM has neither.
+  isGroup   Boolean  @default(false)
+  title     String?
+  createdAt DateTime @default(now())
+  // Set explicitly on each new message (not @updatedAt) so only real activity
+  // moves a conversation up the inbox.
+  updatedAt DateTime @default(now())
+
+  members  ConversationMember[]
+  messages Message[]
+
+  // Inbox ordering: a user's conversations by most-recent activity.
+  @@index([updatedAt])
+}
+
+// One row per (conversation, user). The unique prevents duplicate membership.
+model ConversationMember {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt       DateTime     @default(now())
+  // How far this member has read. Messages from others after this are unread;
+  // null = they've read nothing yet.
+  lastReadAt     DateTime?
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  content        String
+  createdAt      DateTime     @default(now())
+
+  // A conversation's messages in time order, and the polling
+  // "messages after this cursor" query.
+  @@index([conversationId, createdAt])
 }

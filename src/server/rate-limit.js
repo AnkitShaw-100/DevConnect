@@ -21,6 +21,7 @@ export const RL = {
   comment: { bucket: "comment", limit: 30, windowMs: 60 * 1000 }, // create comment per user
   upload: { bucket: "upload", limit: 30, windowMs: 60 * 1000 }, // media upload per user (M17)
   gif: { bucket: "gif", limit: 60, windowMs: 60 * 1000 }, // GIF search per user (M17)
+  message: { bucket: "message", limit: 60, windowMs: 60 * 1000 }, // send chat message per user (M20)
 };
 
 // The caller's IP, from the proxy headers Vercel/Node set. `headers` is a

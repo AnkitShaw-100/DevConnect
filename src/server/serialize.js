@@ -67,6 +67,43 @@ export function serializeComment(comment) {
   };
 }
 
+// --- Chat / messaging (Milestone 20) ----------------------------------------
+// A single message. `mine` lets the UI align/own a message without leaking ids;
+// pass the viewer's id. Fetch with `include: { sender: true }`.
+export function serializeMessage(message, viewerId) {
+  return {
+    id: message.id,
+    content: message.content,
+    createdAt: message.createdAt.toISOString(),
+    author: serializeUser(message.sender),
+    mine: message.senderId === viewerId,
+  };
+}
+
+// A conversation for the inbox and thread header. The service computes
+// `unreadCount` (messages from others after the viewer's lastReadAt). Fetch
+// with members (+ user) and the most recent message (+ sender). `title` is the
+// group's title (or its members' names), or the other person's name for a DM.
+export function serializeConversation(conversation, viewerId, { unreadCount = 0 } = {}) {
+  const members = conversation.members.map((m) => serializeUser(m.user));
+  const others = conversation.members
+    .filter((m) => m.userId !== viewerId)
+    .map((m) => serializeUser(m.user));
+  const last = conversation.messages?.[0];
+  return {
+    id: conversation.id,
+    isGroup: conversation.isGroup,
+    title: conversation.isGroup
+      ? conversation.title || others.map((u) => u.name).join(", ") || "Group"
+      : (others[0]?.name ?? "Conversation"),
+    updatedAt: conversation.updatedAt.toISOString(),
+    members,
+    others,
+    lastMessage: last ? serializeMessage(last, viewerId) : null,
+    unreadCount,
+  };
+}
+
 // A notification for the list UI. `actor` is who triggered it; `post` (a short
 // excerpt) is present for LIKE/COMMENT, null for FOLLOW. Fetch with
 // `include: { actor: true, post: { select: { id: true, content: true } } }`.

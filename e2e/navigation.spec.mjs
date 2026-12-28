@@ -3,7 +3,7 @@ import { test, expect, markDocument, expectSameDocument } from "./fixtures.mjs";
 // Milestone 18: logged out. Home and Explore are public; the personal routes
 // (Bookmarks, My Profile) redirect to the sign-in page.
 const publicPages = [
-  { path: "/", link: "Home", heading: "See what developers are building" },
+  { path: "/", link: "Home", heading: "Home feed" },
   { path: "/explore", link: "Explore", heading: "Explore" },
 ];
 
@@ -46,7 +46,7 @@ test("sidebar links navigate client-side without a page reload", async ({ page }
 
   await primaryNav(page).getByRole("link", { name: "Home" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what developers are building");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home feed");
 
   await expectSameDocument(page);
 });
@@ -58,7 +58,7 @@ test("browser back and forward buttons move between routes", async ({ page }) =>
 
   await page.goBack();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what developers are building");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home feed");
 
   await page.goForward();
   await expect(page).toHaveURL("/explore");
@@ -83,13 +83,13 @@ test("the logo links home and the navbar offers sign in / sign up", async ({ pag
   await page.goto("/explore");
   await page.getByRole("link", { name: "DevConnect home" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what developers are building");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home feed");
 });
 
 test("the home feed shows the public hero and three posts", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("textbox", { name: "Write a post" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what developers are building");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home feed");
   await expect(page.getByRole("region", { name: "Feed" }).getByRole("article")).toHaveCount(3);
 });
 

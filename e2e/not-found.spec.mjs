@@ -35,7 +35,7 @@ test("the 404 page links back into the app", async ({ page }) => {
 
   await page.getByRole("link", { name: "Back to home" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what developers are building");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home feed");
 
   await page.goto("/settings");
   await page.getByRole("link", { name: "Explore developers" }).click();

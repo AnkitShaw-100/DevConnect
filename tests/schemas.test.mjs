@@ -8,6 +8,8 @@ import {
   createCommentSchema,
   updateProfileSchema,
   interestsSchema,
+  sendMessageSchema,
+  createConversationSchema,
   parse,
 } from "../src/lib/schemas.js";
 import { LIMITS } from "../src/lib/validation.js";
@@ -161,6 +163,42 @@ test("updateProfileSchema: name is required and fields are length-limited", () =
   assert.throws(
     () => parse(updateProfileSchema, { name: "ok", skills }),
     (e) => Boolean(e.details.skills)
+  );
+});
+
+test("sendMessageSchema: content is required, trimmed and length-limited", () => {
+  assert.equal(parse(sendMessageSchema, { content: "  hi  " }).content, "hi");
+  assert.throws(() => parse(sendMessageSchema, { content: "   " }));
+  assert.throws(() => parse(sendMessageSchema, {}));
+  assert.throws(
+    () => parse(sendMessageSchema, { content: "x".repeat(LIMITS.messageLength + 1) })
+  );
+});
+
+test("createConversationSchema: needs 1+ members, caps group size, title optional", () => {
+  const dm = parse(createConversationSchema, { memberIds: ["u1"] });
+  assert.deepEqual(dm.memberIds, ["u1"]);
+  assert.equal(dm.title, ""); // defaulted
+
+  const group = parse(createConversationSchema, { memberIds: ["u1", "u2"], title: "  Squad " });
+  assert.equal(group.title, "Squad");
+
+  assert.throws(
+    () => parse(createConversationSchema, { memberIds: [] }),
+    (e) => Boolean(e.details.memberIds)
+  );
+  const tooMany = Array.from({ length: LIMITS.maxConversationMembers }, (_, i) => `u${i}`);
+  assert.throws(
+    () => parse(createConversationSchema, { memberIds: tooMany }),
+    (e) => Boolean(e.details.memberIds)
+  );
+  assert.throws(
+    () =>
+      parse(createConversationSchema, {
+        memberIds: ["u1"],
+        title: "x".repeat(LIMITS.groupTitleLength + 1),
+      }),
+    (e) => Boolean(e.details.title)
   );
 });
 

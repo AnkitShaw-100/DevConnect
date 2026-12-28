@@ -8,6 +8,8 @@ export const paths = {
   onboarding: "/onboarding",
   search: "/search",
   notifications: "/notifications",
+  messages: "/messages",
+  conversation: (id) => `/messages/${encodeURIComponent(id)}`,
   developer: (username) => `/developers/${encodeURIComponent(username)}`,
 };
 
