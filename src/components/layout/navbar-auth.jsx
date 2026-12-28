@@ -1,6 +1,6 @@
 "use client";
 
-// Navbar auth area as a CLIENT island, so the root layout stays static (reading
+// Account area (phone top bar, and the left panel's foot: variant "panel") as a CLIENT island, so the root layout stays static (reading
 // the session in the layout would make every page dynamic and undo the M11
 // cutover) — same approach as the notification bell. It reads /api/me after
 // mount, on focus, and on each route change:
@@ -17,11 +17,29 @@ import { cn } from "@/lib/utils";
 import { fetchMe } from "@/lib/me-client";
 import { UserMenu } from "@/components/layout/user-menu";
 
-function AuthArea({ me }) {
+function PanelSignIn() {
+  // Icons only until xl, like the rest of the panel.
+  const style = "size-11 gap-2 rounded-full text-[15px] font-bold xl:w-full";
+  return (
+    <div className="flex flex-col gap-3">
+      <Link href="/register" title="Sign up" className={cn(buttonVariants({ variant: "brand" }), style)}>
+        <UserPlus className="size-5" />
+        <span className="sr-only xl:not-sr-only">Sign up</span>
+      </Link>
+      <Link href="/login" title="Sign in" className={cn(buttonVariants({ variant: "outline" }), style)}>
+        <LogIn className="size-5" />
+        <span className="sr-only xl:not-sr-only">Sign in</span>
+      </Link>
+    </div>
+  );
+}
+
+function AuthArea({ me, variant }) {
   const authed = Boolean(me?.authenticated && me.user);
   if (authed) {
-    return <UserMenu user={me.user} authenticated />;
+    return <UserMenu user={me.user} authenticated variant={variant} />;
   }
+  if (variant === "panel") return <PanelSignIn />;
   return (
     <div className="flex items-center gap-1.5 sm:gap-2">
       {/* Icon-only on phones to keep the header narrow (the label is restored
@@ -51,7 +69,7 @@ function AuthArea({ me }) {
   );
 }
 
-function LiveAuth() {
+function LiveAuth({ variant }) {
   // null until the first fetch resolves -> render the logged-out demo (matches
   // the static SSR output, so public pages don't flicker or break e2e).
   const [me, setMe] = useState(null);
@@ -69,15 +87,15 @@ function LiveAuth() {
     return () => window.removeEventListener("focus", refresh);
   }, [refresh, pathname]);
 
-  return <AuthArea me={me} />;
+  return <AuthArea me={me} variant={variant} />;
 }
 
-export function NavbarAuth() {
+export function NavbarAuth({ variant = "bar" }) {
   // usePathname() can suspend during prerender (same reason the bell/NavLink
   // wrap it); the fallback is the logged-out view.
   return (
-    <Suspense fallback={<AuthArea me={null} />}>
-      <LiveAuth />
+    <Suspense fallback={<AuthArea me={null} variant={variant} />}>
+      <LiveAuth variant={variant} />
     </Suspense>
   );
 }

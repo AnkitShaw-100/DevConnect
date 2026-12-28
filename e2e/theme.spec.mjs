@@ -56,11 +56,19 @@ test("surfaces use the theme tokens", async ({ page }) => {
   const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bodyBg).toBe(background);
 
-  const postCardBg = await page
-    .locator('[data-slot="card"]', { has: page.getByRole("article") })
-    .first()
-    .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(postCardBg).toBe(card);
+  // Right-rail boxes are cards; the feed is flat rows on the page itself.
+  const cardStyle = (locator) =>
+    locator.first().evaluate((el) => {
+      const { backgroundColor, borderTopLeftRadius, borderBottomWidth } = getComputedStyle(el);
+      return [backgroundColor, borderTopLeftRadius === "0px", borderBottomWidth];
+    });
+  const rail = page.getByRole("complementary", { name: "Community highlights" });
+  expect(await cardStyle(rail.locator('[data-slot="card"]'))).toEqual([card, false, "0px"]);
+  expect(await cardStyle(page.getByRole("main").locator('[data-slot="card"]'))).toEqual([
+    "rgba(0, 0, 0, 0)",
+    true,
+    "1px",
+  ]);
 });
 
 test("avatars show only the first letter of the first name", async ({ page }) => {
@@ -115,7 +123,7 @@ function classBackground(page, className) {
 
 test("inputs use their intended backgrounds, not the default input tint", async ({ page }) => {
   await page.goto("/");
-  const search = page.getByRole("searchbox", { name: "Search DevConnect" });
+  const search = page.getByRole("searchbox", { name: "Search people" });
 
   await expect(search).toHaveCSS("background-color", await classBackground(page, "bg-muted"));
 
@@ -155,19 +163,29 @@ test("profile avatar is large and overlaps the banner's bottom edge", async ({ p
   expect(a.y + a.height).toBeGreaterThan(bannerBottom);
 });
 
-test("navbar runs logo, search, navigation, account from left to right", async ({ page }) => {
+test("the page is three columns with no top bar", async ({ page }) => {
   await page.goto("/");
-  const bar = page.getByRole("banner");
-  const boxes = await Promise.all(
-    [
-      bar.getByRole("link", { name: "DevConnect home" }),
-      bar.getByRole("searchbox", { name: "Search DevConnect" }),
-      bar.getByRole("navigation", { name: "Primary" }),
-      bar.getByRole("link", { name: "Notifications" }),
-      bar.getByRole("link", { name: "Sign in" }),
-    ].map((item) => item.boundingBox())
-  );
-  for (let i = 1; i < boxes.length; i++) {
-    expect(boxes[i].x).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].width);
+  const side = page.getByRole("banner");
+  const rail = page.getByRole("complementary", { name: "Community highlights" });
+  const main = page.getByRole("main");
+  for (const item of [
+    side.getByRole("link", { name: "DevConnect home" }),
+    side.getByRole("navigation", { name: "Primary" }),
+    side.getByRole("button", { name: "New post" }),
+    side.getByRole("link", { name: "Sign up" }),
+    rail.getByRole("searchbox", { name: "Search people" }),
+  ]) {
+    await expect(item).toBeInViewport({ ratio: 1 });
   }
+  const [left, middle, right] = await Promise.all([side, main, rail].map((el) => el.boundingBox()));
+  expect(middle.y).toBe(0); // the feed starts at the very top
+  expect(left.x + left.width).toBeLessThanOrEqual(middle.x + 1);
+  expect(middle.x + middle.width).toBeLessThanOrEqual(right.x + 1);
+
+  // The panel stays put while the feed scrolls, and is icons only when narrower.
+  await page.setViewportSize({ width: 1100, height: 500 });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const home = side.getByRole("link", { name: "Home", exact: true });
+  await expect(home).toBeInViewport({ ratio: 1 });
+  expect((await home.boundingBox()).width).toBeLessThan(60);
 });

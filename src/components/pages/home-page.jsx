@@ -10,7 +10,7 @@ export function HomePage() {
   const posts = getFeedPosts();
 
   return (
-    <section aria-label="Feed" className="space-y-4">
+    <section aria-label="Feed">
       <h1 className="sr-only">Home feed</h1>
       {posts.map((post) => (
         <PostCard key={post.id} post={post} />

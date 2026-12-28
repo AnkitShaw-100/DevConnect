@@ -17,7 +17,7 @@ export default function Error({ error, retry }) {
   }, [error]);
 
   return (
-    <div className="space-y-4">
+    <div>
       <PageHeader title="Something went wrong" />
       <EmptyState
         icon={CircleExclamationPoint}

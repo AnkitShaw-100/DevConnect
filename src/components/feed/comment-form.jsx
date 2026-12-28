@@ -48,7 +48,7 @@ export function CommentForm({ onSubmit }) {
         <Textarea
           id={fieldId}
           name="comment"
-          rows={2}
+          rows={1}
           autoFocus
           value={content}
           onChange={(event) => {
@@ -59,7 +59,7 @@ export function CommentForm({ onSubmit }) {
           placeholder="Add a comment…"
           aria-invalid={Boolean(error) || tooLong}
           aria-describedby={idList(counterId, error && errorId)}
-          className="min-h-10 resize-none bg-muted/50 dark:bg-muted/50"
+          className="min-h-10 resize-none rounded-none border-0 bg-transparent px-0 text-base shadow-none focus-visible:ring-0 aria-invalid:ring-0 md:text-base dark:bg-transparent py-2"
         />
         <div className="flex items-center gap-3">
           <p
@@ -73,7 +73,7 @@ export function CommentForm({ onSubmit }) {
               {error}
             </p>
           )}
-          <Button type="submit" size="sm" className="ml-auto rounded-full px-3" disabled={!length}>
+          <Button type="submit" size="sm" className="ml-auto rounded-full px-4 font-bold disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" disabled={!length}>
             Comment
           </Button>
         </div>

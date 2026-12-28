@@ -28,6 +28,12 @@ async function makeUser(suffix) {
   });
 }
 
+// `follower` follows each of `people`; a follow either way lets both start chats.
+const follow = (follower, ...people) =>
+  prisma.follow.createMany({
+    data: people.map((p) => ({ followerId: follower.id, followingId: p.id })),
+  });
+
 async function cleanup() {
   // Deleting the users cascades their ConversationMember + Message rows. That
   // can leave a conversation with no members behind (harmless — it never shows
@@ -49,6 +55,7 @@ before(async () => {
     makeUser("carol"),
     makeUser("mallory"),
   ]);
+  await follow(alice, bob, carol);
 });
 
 after(async () => {
@@ -137,6 +144,23 @@ test("createConversation makes a group for 2+ recipients and counts unread total
   assert.equal(aliceGroup.unreadCount, 0);
 });
 
+test("the Messages badge counts unopened chats, and opening one leaves the others unread", async () => {
+  const reader = await makeUser("reader");
+  await follow(reader, bob, carol);
+  const fromBob = await chat.createConversation(bob, { memberIds: [reader.id] });
+  const fromCarol = await chat.createConversation(carol, { memberIds: [reader.id] });
+  await chat.sendMessage(bob, fromBob.id, { content: "one" });
+  await chat.sendMessage(bob, fromBob.id, { content: "two" });
+  await chat.sendMessage(carol, fromCarol.id, { content: "three" });
+  assert.equal(await chat.unreadConversationCount(reader), 2); // two chats, three messages
+
+  await chat.markRead(reader, fromBob.id);
+  assert.equal(await chat.unreadConversationCount(reader), 1);
+  const inbox = await chat.listConversations(reader);
+  assert.equal(inbox.find((c) => c.id === fromBob.id).unreadCount, 0);
+  assert.equal(inbox.find((c) => c.id === fromCarol.id).unreadCount, 1);
+});
+
 test("createConversation rejects an unknown recipient and self-only", async () => {
   await assert.rejects(
     () => chat.createConversation(alice, { memberIds: ["does-not-exist"] }),
@@ -147,6 +171,47 @@ test("createConversation rejects an unknown recipient and self-only", async () =
     () => chat.createConversation(alice, { memberIds: [alice.id] }),
     /at least one/i
   );
+});
+
+test("new chats are only with people you follow or who follow you", async () => {
+  const notConnected = /only message people you follow or who follow you/i;
+  await assert.rejects(() => chat.createConversation(mallory, { memberIds: [bob.id] }), notConnected);
+  // One unconnected person is enough to refuse a group.
+  await assert.rejects(
+    () => chat.createConversation(alice, { memberIds: [bob.id, mallory.id] }),
+    notConnected
+  );
+  assert.equal(await prisma.conversationMember.count({ where: { userId: mallory.id } }), 0);
+
+  // Being followed is enough to start one.
+  const [fan, star] = await Promise.all([makeUser("fan"), makeUser("star")]);
+  await follow(fan, star);
+  const convo = await chat.createConversation(star, { memberIds: [fan.id] });
+
+  // After an unfollow the existing chat still opens and still works.
+  await prisma.follow.deleteMany({ where: { followerId: fan.id } });
+  assert.equal((await chat.createConversation(fan, { memberIds: [star.id] })).id, convo.id);
+  await chat.sendMessage(fan, convo.id, { content: "still here" });
+});
+
+test("a 1:1 chat joins the inboxes with its first message, not when it is opened", async () => {
+  const [ida, jon] = await Promise.all([makeUser("ida"), makeUser("jon")]);
+  await follow(ida, jon);
+  const convo = await chat.createConversation(ida, { memberIds: [jon.id] });
+  assert.deepEqual(await chat.listConversations(ida), []);
+  assert.deepEqual(await chat.listConversations(jon), []);
+
+  await chat.sendMessage(ida, convo.id, { content: "hi" });
+  assert.deepEqual((await chat.listConversations(ida)).map((c) => c.id), [convo.id]);
+  assert.deepEqual((await chat.listConversations(jon)).map((c) => c.id), [convo.id]);
+});
+
+test("searchUsers says who can be messaged", async () => {
+  const canMessage = async (viewer, target) =>
+    (await chat.searchUsers(viewer, target.username)).find((u) => u.id === target.id).canMessage;
+  assert.equal(await canMessage(alice, bob), true); // followed
+  assert.equal(await canMessage(bob, alice), true); // a follower
+  assert.equal(await canMessage(mallory, bob), false);
 });
 
 test("searchUsers finds real users by name/username, excluding the caller", async () => {
@@ -168,26 +233,27 @@ test("searchUsers accepts the @username form, any letter case, and full names", 
 });
 
 test("listFollowedUsers returns only messageable people the caller follows", async () => {
+  const viewer = await makeUser("viewer");
   // Followed, but has no password, so can never sign in to read a message.
   const corpus = await makeUser("corpus");
   await prisma.user.update({ where: { id: corpus.id }, data: { passwordHash: null } });
   await prisma.follow.createMany({
     data: [
-      { followerId: alice.id, followingId: carol.id },
-      { followerId: alice.id, followingId: corpus.id },
-      { followerId: mallory.id, followingId: alice.id }, // a follower, not followed
+      { followerId: viewer.id, followingId: carol.id },
+      { followerId: viewer.id, followingId: corpus.id },
+      { followerId: mallory.id, followingId: viewer.id }, // a follower, not followed
     ],
   });
 
-  const people = await chat.listFollowedUsers(alice);
+  const people = await chat.listFollowedUsers(viewer);
   assert.deepEqual(people.map((u) => u.id), [carol.id]);
   assert.ok(!("passwordHash" in people[0]) && !("email" in people[0]));
   assert.deepEqual(await chat.listFollowedUsers(bob), []);
 
   // Followers show up too, unless already in the "following" list.
-  assert.deepEqual((await chat.listFollowers(alice)).map((u) => u.id), [mallory.id]);
-  await prisma.follow.create({ data: { followerId: alice.id, followingId: mallory.id } });
-  assert.deepEqual(await chat.listFollowers(alice), []);
+  assert.deepEqual((await chat.listFollowers(viewer)).map((u) => u.id), [mallory.id]);
+  await prisma.follow.create({ data: { followerId: viewer.id, followingId: mallory.id } });
+  assert.deepEqual(await chat.listFollowers(viewer), []);
 });
 
 test("deleting a user cascades their memberships and messages", async () => {

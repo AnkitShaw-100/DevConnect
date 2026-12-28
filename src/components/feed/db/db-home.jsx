@@ -16,7 +16,7 @@ export async function DbHome({ user }) {
   const firstName = user.name.split(" ")[0];
 
   return (
-    <div className="space-y-4">
+    <div>
       {/* The page opens on the composer; the heading is for screen readers. */}
       <h1 className="sr-only">Welcome back, {firstName}</h1>
       <DbFeedClient viewer={viewer} initialPosts={posts} initialNextOffset={nextOffset} />

@@ -19,7 +19,7 @@ export function BookmarkedPosts({ serverPosts, emptyState }) {
   if (ownPosts.length + shared.length === 0) return emptyState;
 
   return (
-    <section aria-label="Bookmarked posts" className="space-y-4">
+    <section aria-label="Bookmarked posts">
       {ownPosts.map((post) => (
         <PostCard key={post.id} post={post} />
       ))}

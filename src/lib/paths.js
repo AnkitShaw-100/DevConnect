@@ -7,6 +7,7 @@ export const paths = {
   profile: "/profile",
   onboarding: "/onboarding",
   search: "/search",
+  topic: (name) => `/topic?name=${encodeURIComponent(name)}`,
   notifications: "/notifications",
   messages: "/messages",
   conversation: (id) => `/messages/${encodeURIComponent(id)}`,
@@ -29,6 +30,8 @@ export const sessionRewritePaths = {
 // Home ("/") only matches exactly, or it would match every page.
 export function isActivePath(pathname, href) {
   if (!pathname) return false;
+  // Signed in, the rewritten route's own path can be reported instead ("/home").
+  if (pathname === sessionRewritePaths[href]) return true;
   if (href === paths.home) return pathname === paths.home;
   return pathname === href || pathname.startsWith(`${href}/`);
 }

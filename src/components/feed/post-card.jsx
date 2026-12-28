@@ -20,26 +20,20 @@ function PostHeader({ post, canDelete }) {
   const profile = paths.developer(author.username);
 
   return (
-    <header className="flex items-start gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
-      {/* Decorative duplicate of the name link: hidden from keyboard and screen readers. */}
-      <Link href={profile} tabIndex={-1} aria-hidden="true" className="rounded-full">
-        <UserAvatar user={author} size="lg" />
+    <header className="flex items-center gap-1 text-sm">
+      <Link
+        href={profile}
+        className="truncate font-bold text-foreground hover:underline focus-visible:underline focus-visible:outline-none"
+      >
+        {author.name}
       </Link>
-      <div className="min-w-0 flex-1">
-        <Link
-          href={profile}
-          className="block truncate font-semibold text-foreground hover:underline focus-visible:underline focus-visible:outline-none"
-        >
-          {author.name}
-        </Link>
-        <p className="truncate text-xs text-muted-foreground">
-          @{author.username} · {author.role}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          <time>{post.timestamp}</time>
-        </p>
-      </div>
-      <PostMenu post={post} canDelete={canDelete} />
+      <span className="min-w-0 truncate text-muted-foreground">@{author.username}</span>
+      <span className="shrink-0 text-muted-foreground">
+        · <time>{post.timestamp}</time>
+      </span>
+      <span className="ml-auto">
+        <PostMenu post={post} canDelete={canDelete} />
+      </span>
     </header>
   );
 }
@@ -64,10 +58,10 @@ function PostTags({ tags, content }) {
 function PostText({ content }) {
   if (!content) return null;
   return (
-    <p className="text-[15px] leading-relaxed break-words whitespace-pre-line text-foreground">
+    <p className="mt-0.5 text-sm leading-relaxed break-words whitespace-pre-line text-foreground">
       {splitHashtags(content).map((part, index) =>
         part.tag ? (
-          <span key={index} className="text-brand-soft-foreground">
+          <span key={index} className="text-muted-foreground">
             {part.text}
           </span>
         ) : (
@@ -102,7 +96,7 @@ function PostImages({ images }) {
 
 function PostBody({ post }) {
   return (
-    <div className="px-4 pt-3 sm:px-5">
+    <div>
       <PostText content={post.content} />
       <PostImages images={post.images} />
       <PostTags tags={post.tags} content={post.content} />
@@ -115,11 +109,22 @@ export function PostCard({ post }) {
   const canDelete = Boolean(post.createdLocally);
 
   return (
-    <Card className="scroll-mt-20 gap-0 py-0 shadow-xs" id={post.id}>
-      <article aria-label={`Post by ${post.author.name}`}>
-        <PostHeader post={post} canDelete={canDelete} />
-        <PostBody post={post} />
-        <PostActions post={post} />
+    <Card className="scroll-mt-16 gap-0 py-0" id={post.id}>
+      <article className="flex gap-3 px-4 pt-3 pb-1 transition-colors hover:bg-foreground/3" aria-label={`Post by ${post.author.name}`}>
+        {/* Decorative duplicate of the name link: hidden from keyboard and screen readers. */}
+        <Link
+          href={paths.developer(post.author.username)}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="h-fit shrink-0 rounded-full"
+        >
+          <UserAvatar user={post.author} size="lg" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <PostHeader post={post} canDelete={canDelete} />
+          <PostBody post={post} />
+          <PostActions post={post} />
+        </div>
       </article>
     </Card>
   );

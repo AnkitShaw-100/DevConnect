@@ -39,11 +39,31 @@ test("signed-in home renders the personalized DB feed with a composer", async ({
   await expect(page.getByPlaceholder("What are you building?")).toBeVisible();
 });
 
-test("search finds a seeded developer by name", async ({ page }) => {
+test("the search box finds people", async ({ page }) => {
   await login(page);
-  await page.goto("/search?q=Priya");
+  const box = page.getByRole("complementary").getByRole("searchbox", { name: "Search people" });
+  await box.fill("Priya");
+  await box.press("Enter");
   await expect(page.getByRole("heading", { name: /Results for/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Priya Raman" }).first()).toBeVisible();
+});
+
+test("topics open from Explore and Trending, not from search", async ({ page }) => {
+  await login(page);
+  await page.goto("/explore");
+  await page.getByRole("main").getByRole("link", { name: /#React ·/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "#React" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("article").first()).toContainText("#React");
+
+  const rail = page.getByRole("complementary", { name: "Community highlights" });
+  await rail.getByRole("link", { name: /Next\.js/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "#Next.js" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("article").first()).toContainText("#Next.js");
+
+  await page.goto("/topic?name=nobody-posts-this");
+  await expect(page.getByText("No posts yet")).toBeVisible();
+  await page.goto("/search?q=Kubernetes");
+  await expect(page.getByText("No people found")).toBeVisible();
 });
 
 test("signed-in explore lists developers to follow", async ({ page }) => {
@@ -67,24 +87,19 @@ test("the app shell reflects the signed-in user (navbar island)", async ({ page 
   );
   await page.keyboard.press("Escape");
 
-  // Right-rail Activity island: the viewer's real notifications.
+  // Notifications live on their own page only, not repeated in the right rail.
   const rail = page.getByRole("complementary", { name: "Community highlights" });
-  await expect(rail.getByText("Activity", { exact: true })).toBeVisible();
-  await expect(
-    rail.getByText(/started following you|liked your post|commented on your post/).first()
-  ).toBeVisible();
+  await expect(rail.getByText("Suggested for you")).toBeVisible();
+  await expect(rail.getByText("Activity", { exact: true })).toHaveCount(0);
+  await expect(rail.getByRole("button", { name: /^Follow / })).toHaveCount(5);
 });
 
-test("the notifications page lists seeded activity and the bell shows a count", async ({ page }) => {
+test("the left panel shows the unread notification count", async ({ page }) => {
   await login(page);
-  // The navbar bell island fetches the real unread count (jordanlee has seeded
-  // notifications) and shows it in its label. Read-only: we never mark them read.
-  await expect(page.getByRole("link", { name: /Notifications, \d+ unread/ })).toBeVisible();
-
-  await page.goto("/notifications");
-  await expect(page.getByRole("heading", { name: "Notifications", exact: true })).toBeVisible();
+  // Never open /notifications as the demo user: that marks its seeded
+  // notifications as seen for good. journeys.spec covers the page itself.
   await expect(
-    page.getByText(/started following you|liked your post|commented on your post/).first()
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: /Notifications, \d+ unread/ })
   ).toBeVisible();
 });
 
@@ -114,11 +129,12 @@ test("the new-message picker lists followed people and still searches everyone",
 test("every person and section linked from the signed-in pages opens", async ({ page }) => {
   await login(page);
   const links = new Set();
-  for (const url of ["/explore", "/notifications"]) {
-    await page.goto(url);
+  for (const url of ["/", "/explore"]) {
     // The rail's real people replace the samples once loaded.
+    const suggested = page.waitForResponse((res) => res.url().endsWith("/api/users/suggested"));
+    await page.goto(url);
+    await suggested;
     const rail = page.getByRole("complementary", { name: "Community highlights" });
-    await expect(rail.getByText("Activity", { exact: true })).toBeVisible();
     await expect(rail.getByRole("status")).toHaveCount(0);
     await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeAttached();
     for (const href of await page.locator('a[href^="/"]').evaluateAll((all) => all.map((a) => a.getAttribute("href")))) {

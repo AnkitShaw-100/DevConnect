@@ -60,10 +60,8 @@ export function ShareDialog({ path, authorName }) {
   return (
     <Dialog>
       <DialogTrigger
-        render={<ActionButton icon={Share2} className="ml-auto" fillWhenActive={false} />}
-      >
-        Share
-      </DialogTrigger>
+        render={<ActionButton icon={Share2} fillWhenActive={false} aria-label="Share post" />}
+      />
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Share post</DialogTitle>

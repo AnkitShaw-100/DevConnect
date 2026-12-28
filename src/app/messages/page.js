@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ChatApp } from "@/components/chat/chat-app";
 import { PageSkeleton } from "@/components/shared/page-skeleton";
 import { getOptionalUser } from "@/server/current-user";
-import { listConversations } from "@/server/services/chat";
+import { listConversations, listFollowedUsers, listFollowers } from "@/server/services/chat";
 
 export const metadata = { title: "Messages" };
 
@@ -16,8 +16,14 @@ async function MessagesContent() {
   const user = await getOptionalUser();
   if (!user) redirect("/login");
 
-  const conversations = await listConversations(user);
-  return <ChatApp initialConversations={conversations} />;
+  const [conversations, following, followers] = await Promise.all([
+    listConversations(user),
+    listFollowedUsers(user),
+    listFollowers(user),
+  ]);
+  return (
+    <ChatApp initialConversations={conversations} initialContacts={{ following, followers }} />
+  );
 }
 
 // The boundary lets Next.js show the skeleton at once while the content above

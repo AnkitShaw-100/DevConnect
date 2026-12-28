@@ -11,9 +11,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { NavLink } from "@/components/layout/nav-link";
+import { NavItems } from "@/components/layout/nav-items";
 import { SearchBar } from "@/components/layout/search-bar";
-import { primaryNav } from "@/data/navigation";
 
 // Slide-out navigation for screens below the md breakpoint.
 export function MobileNav() {
@@ -42,16 +41,7 @@ export function MobileNav() {
           <SearchBar />
         </div>
         <nav aria-label="Mobile" className="px-3">
-          <ul className="space-y-1">
-            {primaryNav.map(({ label, href, icon: Icon }) => (
-              <li key={href}>
-                <NavLink href={href} onClick={() => setOpen(false)}>
-                  <Icon className="size-[18px]" aria-hidden="true" />
-                  {label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+          <NavItems className="space-y-1" onNavigate={() => setOpen(false)} />
         </nav>
       </SheetContent>
     </Sheet>

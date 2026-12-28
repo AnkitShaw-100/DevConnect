@@ -35,13 +35,14 @@ export function EmojiPicker({ onPick }) {
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="icon-lg"
             className="rounded-full text-brand-soft-foreground hover:bg-brand-soft hover:text-brand-soft-foreground"
             aria-label="Add emoji"
+            title="Add emoji"
           />
         }
       >
-        <Smile />
+        <Smile className="size-5" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="start" sideOffset={6} className="z-50">

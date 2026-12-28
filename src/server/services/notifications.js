@@ -4,6 +4,7 @@
 // that triggered them (see likes.js / follows.js / comments.js). Reads
 // (list/count/mark) use the shared prisma client directly.
 import { prisma } from "../../lib/db.js";
+import { badRequest } from "../errors.js";
 import { serializeNotification } from "../serialize.js";
 
 // Create a notification — unless the actor IS the recipient, because you are
@@ -50,10 +51,13 @@ export function countUnread(user) {
   });
 }
 
-// Mark every unread notification for this user as read. Returns how many changed.
-export async function markAllRead(user) {
+// Mark this user's unread notifications as read; with `upTo` (an ISO time), only
+// those created by then. Returns how many changed.
+export async function markAllRead(user, { upTo } = {}) {
+  const until = upTo === undefined ? null : new Date(String(upTo));
+  if (until && Number.isNaN(until.getTime())) throw badRequest("Invalid time.");
   const { count } = await prisma.notification.updateMany({
-    where: { recipientId: user.id, read: false },
+    where: { recipientId: user.id, read: false, ...(until ? { createdAt: { lte: until } } : {}) },
     data: { read: true },
   });
   return { updated: count };

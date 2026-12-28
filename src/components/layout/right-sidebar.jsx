@@ -1,6 +1,7 @@
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ActivityCard } from "@/components/notifications/activity-card";
+import { SearchBar } from "@/components/layout/search-bar";
 import { SuggestedDevelopers } from "@/components/layout/suggested-developers";
+import { TrendingTopics } from "@/components/layout/trending-topics";
 import { AppLink } from "@/components/shared/app-link";
 import { getSuggestedDevelopers } from "@/lib/developers";
 import { paths } from "@/lib/paths";
@@ -17,7 +18,7 @@ function SuggestedDevelopersCard() {
   return (
     <Card className="gap-3">
       <CardHeader>
-        <CardTitle className="text-sm font-semibold">Suggested for you</CardTitle>
+        <CardTitle className="text-base font-bold">Suggested for you</CardTitle>
         <CardAction>
           <AppLink
             href={paths.explore}
@@ -37,8 +38,11 @@ function SuggestedDevelopersCard() {
 
 export function RightSidebar() {
   return (
-    <div className="space-y-6">
-      <ActivityCard />
+    <div className="space-y-4">
+      <div className="sticky top-0 z-10 bg-background py-2">
+        <SearchBar />
+      </div>
+      <TrendingTopics />
       <SuggestedDevelopersCard />
     </div>
   );

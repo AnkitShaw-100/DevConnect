@@ -65,6 +65,7 @@ async function open(page, url) {
   await page.waitForSelector("html[data-hydrated]", { state: "attached" });
 }
 
+const panel = (page) => page.getByRole("navigation", { name: "Primary" });
 const rail = (page) => page.getByRole("complementary", { name: "Community highlights" });
 
 test.beforeAll(async ({ browser }) => {
@@ -94,6 +95,27 @@ test.afterAll(async () => {
   await removeAccounts([ann.id, ben.id]);
 });
 
+test("Messages: a new user is told to follow someone, and the side cards are out of the way", async () => {
+  await open(annPage, "/");
+  await expect(rail(annPage)).toBeVisible();
+
+  await panel(annPage).getByRole("link", { name: "Messages" }).click();
+  const main = annPage.getByRole("main");
+  await expect(main.getByText("You don't follow anyone yet")).toBeVisible();
+  await expect(main.getByRole("link", { name: "Find people to follow" })).toHaveAttribute("href", "/explore");
+  await expect(rail(annPage)).toBeHidden();
+
+  // The picker finds people, but they must be followed before being messaged.
+  await annPage.getByRole("button", { name: "New message" }).click();
+  const dialog = annPage.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "Search people" }).fill(`@${ben.username}`);
+  await expect(dialog.getByRole("button", { name: `Follow ${ben.name}` })).toBeVisible();
+  await annPage.keyboard.press("Escape");
+
+  await panel(annPage).getByRole("link", { name: "Home" }).click();
+  await expect(rail(annPage)).toBeVisible();
+});
+
 test("follow someone from their profile, and it persists", async () => {
   await open(annPage, `/developers/${ben.username}`);
   await expect(annPage.getByRole("heading", { level: 1 })).toHaveText(ben.name);
@@ -104,10 +126,22 @@ test("follow someone from their profile, and it persists", async () => {
   await expect(annPage.getByRole("main").getByRole("button", { name: `Unfollow ${ben.name}` })).toBeVisible();
 });
 
-test("the follow appears in Activity, and tapping the person opens their profile", async () => {
+test("opening Notifications marks them seen, with no button to press", async () => {
+  await open(benPage, "/");
+  await expect(panel(benPage).getByRole("link", { name: "Notifications, 1 unread" })).toBeVisible();
+  await panel(benPage).getByRole("link", { name: "Notifications, 1 unread" }).click();
+  await expect(benPage.getByRole("main").getByRole("link", { name: ann.name })).toBeVisible();
+  await expect(benPage.getByRole("button", { name: /mark all/i })).toHaveCount(0);
+  await expect(panel(benPage).getByRole("link", { name: "Notifications", exact: true })).toBeVisible();
+
+  // And it stays that way after a reload.
   await open(benPage, "/notifications");
   await expect(benPage.getByRole("main").getByRole("link", { name: ann.name })).toBeVisible();
-  await rail(benPage).getByRole("link", { name: ann.name }).click();
+  await expect(benPage.getByRole("main").getByLabel("Unread")).toHaveCount(0);
+});
+
+test("tapping the person in Notifications opens their profile", async () => {
+  await benPage.getByRole("main").getByRole("link", { name: ann.name }).click();
   await expect(benPage).toHaveURL(`/developers/${ann.username}`);
   await expect(benPage.getByRole("heading", { level: 1 })).toHaveText(ann.name);
 });
@@ -120,10 +154,17 @@ test("site search finds a person by @username", async () => {
 test("chat: the picker lists followed people and followers, finds @username, and messages arrive", async () => {
   // Ann follows Ben; Ben hasn't followed back, so he sees her as a follower.
   await open(annPage, "/messages");
+  const recommended = (page) => page.getByRole("list", { name: "People you can message" });
+  await expect(recommended(annPage).getByRole("button", { name: ben.name })).toContainText("Following");
+  await expect(annPage.getByText("You don't follow anyone yet")).toHaveCount(0);
   await annPage.getByRole("button", { name: "New message" }).click();
   await expect(annPage.getByRole("list", { name: "People you follow" }).getByText(ben.name)).toBeVisible();
 
   await open(benPage, "/messages");
+  // One tap on a recommended person opens the chat.
+  await recommended(benPage).getByRole("button", { name: ann.name }).click();
+  await expect(benPage.getByPlaceholder("Write a message…")).toBeVisible();
+
   await benPage.getByRole("button", { name: "New message" }).click();
   const dialog = benPage.getByRole("dialog");
   await expect(dialog.getByRole("list", { name: "Follows you" }).getByText(ann.name)).toBeVisible();
@@ -134,13 +175,41 @@ test("chat: the picker lists followed people and followers, finds @username, and
   await benPage.getByPlaceholder("Write a message…").fill("Hello from Ben");
   await benPage.getByRole("button", { name: "Send message" }).click();
   await expect(benPage.getByRole("main").getByText("Hello from Ben").first()).toBeVisible();
+  // Now a real chat, so Ann moves from the suggestions to the inbox.
+  await expect(
+    benPage.getByRole("list", { name: "Conversations" }).getByRole("button", { name: ann.name })
+  ).toBeVisible();
+  await expect(recommended(benPage)).toHaveCount(0);
 
+  // Seeing the inbox isn't reading the chat: it stays unread until opened.
   await open(annPage, "/messages");
+  await expect(panel(annPage).getByRole("link", { name: "Messages, 1 unread" })).toBeVisible();
   await annPage.getByRole("main").getByRole("button", { name: ben.name }).click();
+  await expect(panel(annPage).getByRole("link", { name: "Messages", exact: true })).toBeVisible();
   await annPage.getByPlaceholder("Write a message…").fill("Hi Ben");
   await annPage.getByRole("button", { name: "Send message" }).click();
   // Ben's open thread picks up the reply by polling.
   await expect(benPage.getByRole("main").getByText("Hi Ben").first()).toBeVisible({ timeout: 30_000 });
+});
+
+test("home: the Following tab and the Post button in the left panel", async () => {
+  // Ben follows nobody, so his Following tab is empty while For you isn't.
+  await open(benPage, "/");
+  const tabs = benPage.getByRole("group", { name: "Choose a feed" });
+  await expect(tabs.getByRole("button", { name: "For you" })).toHaveAttribute("aria-pressed", "true");
+  await expect(benPage.getByRole("article").first()).toBeVisible();
+  await tabs.getByRole("button", { name: "Following" }).click();
+  await expect(benPage.getByText("Nothing here yet")).toBeVisible();
+  await expect(benPage.getByRole("article")).toHaveCount(0);
+
+  // From another page, Post goes home with the cursor in the composer.
+  await panel(benPage).getByRole("link", { name: "Explore" }).click();
+  await expect(benPage.getByRole("heading", { level: 1, name: "Explore" })).toBeVisible();
+  await expect(panel(benPage).locator('[aria-current="page"]')).toHaveText("Explore");
+  await benPage.getByRole("button", { name: "New post" }).click();
+  await expect(benPage.getByRole("textbox", { name: "Write a post" })).toBeFocused();
+  await expect(benPage).toHaveURL("/");
+  await expect(panel(benPage).locator('[aria-current="page"]')).toHaveText("Home");
 });
 
 test("posts: a new post is on the author's profile, and others can like and comment on it", async () => {
@@ -156,7 +225,7 @@ test("posts: a new post is on the author's profile, and others can like and comm
   const post = benPage.getByRole("article").filter({ hasText: content });
   await post.getByRole("button", { name: "Like post" }).click();
   await expect(post.getByRole("button", { name: "Unlike post" })).toBeEnabled();
-  await post.getByRole("button", { name: "Write your comment" }).click();
+  await post.getByRole("button", { name: "Show comments (0)" }).click();
   await post.getByRole("textbox", { name: "Write a comment" }).fill("Nice one");
   await post.getByRole("button", { name: "Reply" }).click();
   await expect(post.getByRole("listitem").filter({ hasText: "Nice one" })).toBeVisible();

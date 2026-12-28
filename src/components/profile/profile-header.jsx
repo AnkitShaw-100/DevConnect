@@ -16,7 +16,7 @@ export function ProfileHeader({ profile, action }) {
     <Card className="gap-0 py-0 shadow-xs">
       <div
         data-slot="profile-banner"
-        className="aspect-[3/1] max-h-52 w-full overflow-hidden rounded-t-xl bg-muted"
+        className="aspect-[3/1] max-h-52 w-full overflow-hidden bg-muted"
         aria-hidden="true"
       >
         {profile.bannerImage ? (
@@ -28,22 +28,22 @@ export function ProfileHeader({ profile, action }) {
         <div className="flex items-start justify-between gap-3">
           <UserAvatar
             user={profile}
-            className="-mt-12 size-24 ring-4 ring-card sm:-mt-16 sm:size-32 [&_[data-slot=avatar-fallback]]:text-4xl sm:[&_[data-slot=avatar-fallback]]:text-5xl"
+            className="-mt-12 size-24 ring-4 ring-background sm:-mt-16 sm:size-32 [&_[data-slot=avatar-fallback]]:text-4xl sm:[&_[data-slot=avatar-fallback]]:text-5xl"
           />
           <div className="pt-3">
             {action}
           </div>
         </div>
 
-        <h1 className="mt-3 text-xl leading-tight font-bold tracking-tight text-foreground sm:text-2xl">
+        <h1 className="mt-3 text-xl leading-tight font-bold tracking-tight text-foreground">
           {profile.name}
         </h1>
-        <p className="text-[15px] text-muted-foreground">@{profile.username}</p>
+        <p className="text-sm text-muted-foreground">@{profile.username}</p>
         {profile.bio && (
-          <p className="mt-3 text-[15px] leading-relaxed text-foreground">{profile.bio}</p>
+          <p className="mt-3 text-sm leading-relaxed text-foreground">{profile.bio}</p>
         )}
 
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-muted-foreground">
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
           {profile.role && (
             <li className="flex items-center gap-1.5">
               <BriefcaseBusiness className="size-4" aria-hidden="true" />
@@ -62,7 +62,7 @@ export function ProfileHeader({ profile, action }) {
           </li>
         </ul>
 
-        <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+        <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
           {stats.map((stat) => (
             <div
               key={stat.label}

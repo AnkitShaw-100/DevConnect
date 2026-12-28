@@ -6,18 +6,18 @@ import { AppLink } from "@/components/shared/app-link";
 import { cn } from "@/lib/utils";
 import { isActivePath } from "@/lib/paths";
 
+// "panel": the left panel; large, and icon only below xl.
 // "sidebar": icon + label in a row (mobile menu).
-// "navbar": icon only; the current page grows into a labelled pill (NavLabel).
 // "tab": icon over a small label (mobile bottom bar).
 const variants = {
-  sidebar: {
-    base: "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium",
-    active: "bg-brand-soft text-brand-soft-foreground",
-    inactive: "text-muted-foreground hover:bg-muted hover:text-foreground",
+  panel: {
+    base: "flex w-fit items-center gap-4 rounded-full p-3 text-[17px] xl:pr-6",
+    active: "font-bold text-brand-soft-foreground",
+    inactive: "text-foreground hover:bg-muted",
   },
-  navbar: {
-    base: "group/nav relative flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-full px-2.5 text-sm font-medium",
-    active: "bg-brand-soft text-brand-soft-foreground lg:px-4",
+  sidebar: {
+    base: "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium",
+    active: "bg-brand-soft text-brand-soft-foreground",
     inactive: "text-muted-foreground hover:bg-muted hover:text-foreground",
   },
   tab: {
@@ -26,12 +26,6 @@ const variants = {
     inactive: "text-muted-foreground hover:text-foreground",
   },
 };
-
-// Label inside a "navbar" link: always there for screen readers, visible only
-// on the current page (and only where the bar has room).
-export function NavLabel({ children }) {
-  return <span className="sr-only lg:group-aria-[current=page]/nav:not-sr-only">{children}</span>;
-}
 
 function NavLinkView({ href, active, variant = "sidebar", className, children, ...props }) {
   const styles = variants[variant];

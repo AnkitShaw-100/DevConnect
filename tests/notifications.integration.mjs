@@ -130,8 +130,13 @@ test("countUnread, listNotifications ordering, and markAllRead", async () => {
   assert.ok(list.find((n) => n.type === "FOLLOW").post === null);
   assert.ok(list.find((n) => n.type === "LIKE").post?.excerpt);
 
+  // Seen up to the oldest one: the two newer notifications stay unread.
+  assert.equal((await markAllRead(me, { upTo: list[2].createdAt })).updated, 1);
+  assert.equal(await countUnread(me), 2);
+  await assert.rejects(markAllRead(me, { upTo: "not a date" }), /Invalid time/);
+
   const res = await markAllRead(me);
-  assert.equal(res.updated, 3);
+  assert.equal(res.updated, 2);
   assert.equal(await countUnread(me), 0);
 });
 

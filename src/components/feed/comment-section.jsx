@@ -31,7 +31,7 @@ export function CommentSection({ id, comments, onAdd }) {
     <section
       id={id}
       aria-label="Comments"
-      className="space-y-4 border-t border-border px-4 py-4 sm:px-5"
+      className="space-y-4 border-t border-border py-4"
     >
       {comments.length > 0 ? (
         <ul className="space-y-3">

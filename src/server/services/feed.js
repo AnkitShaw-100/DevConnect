@@ -56,6 +56,23 @@ function rank(candidates, ctx) {
   return scored;
 }
 
+// The "Following" tab: posts by people the user follows, newest first, unranked.
+export async function listFollowingFeed(user, { offset = 0, limit = FEED_LIMIT } = {}) {
+  const take = clamp(limit, 1, 50);
+  const start = Math.max(0, Number(offset) || 0);
+  const posts = await prisma.post.findMany({
+    where: { author: { followers: { some: { followerId: user.id } } } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: start,
+    take: take + 1, // one extra to detect the next page
+    include: postInclude(user.id),
+  });
+  return {
+    posts: posts.slice(0, take).map(serializePost),
+    nextOffset: posts.length > take ? start + take : null,
+  };
+}
+
 export async function listPersonalizedFeed(user, { offset = 0, limit = FEED_LIMIT } = {}) {
   const take = clamp(limit, 1, 50);
   const start = Math.max(0, Number(offset) || 0);

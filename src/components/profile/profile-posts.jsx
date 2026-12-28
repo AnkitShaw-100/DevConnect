@@ -15,7 +15,7 @@ export function ProfilePosts({ isOwnProfile, serverPostCount, emptyState, childr
   if (serverPostCount + localCount === 0) return emptyState;
 
   return (
-    <div className="space-y-4">
+    <div>
       {isOwnProfile && <NewPosts />}
       {children}
     </div>

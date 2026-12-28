@@ -1,3 +1,5 @@
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
+
 // Security response headers (Milestone 14), sent on every route.
 //
 // CSP note: script-src/style-src keep 'unsafe-inline'. Next's App Router (with
@@ -7,9 +9,12 @@
 // policy that still locks down object/base/frame/form vectors, and leave
 // nonce-based script-src as a future hardening step (documented in the
 // milestone doc). img-src allows data:/blob: for local image previews.
-const csp = [
+//
+// React's development build uses eval() for debugging, so `next dev` alone also
+// allows 'unsafe-eval'. Builds and the live site never do.
+const csp = (isDev) => [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
@@ -21,8 +26,8 @@ const csp = [
   "upgrade-insecure-requests",
 ].join("; ");
 
-const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
+const securityHeaders = (isDev) => [
+  { key: "Content-Security-Policy", value: csp(isDev) },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -31,8 +36,8 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+/** @returns {import('next').NextConfig} */
+const nextConfig = (phase) => ({
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
@@ -48,8 +53,8 @@ const nextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [{ source: "/:path*", headers: securityHeaders(phase === PHASE_DEVELOPMENT_SERVER) }];
   },
-};
+});
 
 export default nextConfig;

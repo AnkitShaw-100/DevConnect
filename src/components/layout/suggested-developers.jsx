@@ -63,9 +63,9 @@ function LiveSuggestions({ samples }) {
       <p className="text-xs text-muted-foreground">Couldn&apos;t load suggestions.</p>
     ) : (
       <div role="status" aria-label="Loading suggestions" className="space-y-4">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
       </div>
     );
   }

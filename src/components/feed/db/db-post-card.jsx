@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { TimeAgo } from "@/components/shared/time-ago";
 import { TechTag } from "@/components/shared/tech-tag";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { DbPostActions } from "./db-post-actions";
@@ -11,7 +12,6 @@ import { DbPoll } from "./db-poll";
 import { paths } from "@/lib/paths";
 import { cn } from "@/lib/utils";
 import { isVideoUrl } from "@/lib/media";
-import { formatDate } from "@/lib/format";
 import { extractHashtags, splitHashtags } from "@/lib/validation";
 
 const TYPE_LABEL = { TEXT: null, CODE: "Code", SHOWCASE: "Showcase", QUESTION: "Question" };
@@ -23,40 +23,36 @@ export function DbPostCard({ post, viewerUsername }) {
   const typeLabel = TYPE_LABEL[post.type];
 
   return (
-    <Card className="scroll-mt-20 gap-0 py-0 shadow-xs" id={post.id}>
-      <article aria-label={`Post by ${post.author.name}`}>
-        <header className="flex items-start gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
-          <Link href={profile} tabIndex={-1} aria-hidden="true" className="rounded-full">
-            <UserAvatar user={post.author} size="lg" />
+    <Card className="scroll-mt-16 gap-0 py-0" id={post.id}>
+      <article className="flex gap-3 px-4 pt-3 pb-1 transition-colors hover:bg-foreground/3" aria-label={`Post by ${post.author.name}`}>
+        <Link href={profile} tabIndex={-1} aria-hidden="true" className="h-fit shrink-0 rounded-full">
+          <UserAvatar user={post.author} size="lg" />
+        </Link>
+        <div className="min-w-0 flex-1">
+        <header className="flex items-center gap-1 text-sm">
+          <Link
+            href={profile}
+            className="truncate font-bold text-foreground hover:underline focus-visible:underline focus-visible:outline-none"
+          >
+            {post.author.name}
           </Link>
-          <div className="min-w-0 flex-1">
-            <Link
-              href={profile}
-              className="block truncate font-semibold text-foreground hover:underline focus-visible:underline focus-visible:outline-none"
-            >
-              {post.author.name}
-            </Link>
-            <p className="truncate text-xs text-muted-foreground">
-              @{post.author.username}
-              {post.author.role ? ` · ${post.author.role}` : ""}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
-            </p>
-          </div>
+          <span className="min-w-0 truncate text-muted-foreground">@{post.author.username}</span>
+          <span className="shrink-0 text-muted-foreground">
+            · <TimeAgo date={post.createdAt} />
+          </span>
           {typeLabel && (
-            <Badge variant="secondary" className="shrink-0">
+            <Badge variant="secondary" className="ml-auto shrink-0">
               {typeLabel}
             </Badge>
           )}
         </header>
 
-        <div className="px-4 pt-3 sm:px-5">
+        <div>
           {post.content && (
-            <p className="text-[15px] leading-relaxed break-words whitespace-pre-line text-foreground">
+            <p className="mt-0.5 text-sm leading-relaxed break-words whitespace-pre-line text-foreground">
               {splitHashtags(post.content).map((part, index) =>
                 part.tag ? (
-                  <span key={index} className="text-brand-soft-foreground">
+                  <span key={index} className="text-muted-foreground">
                     {part.text}
                   </span>
                 ) : (
@@ -123,6 +119,7 @@ export function DbPostCard({ post, viewerUsername }) {
         </div>
 
         <DbPostActions post={post} viewerUsername={viewerUsername} />
+        </div>
       </article>
     </Card>
   );

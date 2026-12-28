@@ -10,7 +10,7 @@ export async function DbBookmarks({ user }) {
   const posts = await listBookmarkedPosts(user, { limit: 50 });
 
   return (
-    <div className="space-y-4">
+    <div>
       <PageHeader title="Bookmarks" description="Posts you saved to read later." />
       {posts.length === 0 ? (
         <EmptyState
@@ -19,7 +19,7 @@ export async function DbBookmarks({ user }) {
           description="Tap the bookmark icon on a post to save it here."
         />
       ) : (
-        <section aria-label="Bookmarked posts" className="space-y-4">
+        <section aria-label="Bookmarked posts">
           {posts.map((post) => (
             <DbPostCard key={post.id} post={post} viewerUsername={user.username} />
           ))}

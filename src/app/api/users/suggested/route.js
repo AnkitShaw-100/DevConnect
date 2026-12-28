@@ -7,5 +7,5 @@ import { listSuggestedDevelopers } from "@/server/services/users";
 export const GET = handle(async (request) => {
   new URL(request.url); // mark request-time (never prerendered)
   const user = await getCurrentUser();
-  return json({ users: await listSuggestedDevelopers(user, { limit: 3 }) });
+  return json({ users: await listSuggestedDevelopers(user, { limit: 5 }) });
 });

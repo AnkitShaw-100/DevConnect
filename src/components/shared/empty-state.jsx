@@ -6,7 +6,7 @@ export function EmptyState({ icon: Icon, title, description, children, className
   return (
     <Card
       className={cn(
-        "items-center px-6 py-12 text-center shadow-xs",
+        "items-center px-6 py-12 text-center in-[main]:border-b-0",
         className
       )}
     >

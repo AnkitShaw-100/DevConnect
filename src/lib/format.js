@@ -43,3 +43,24 @@ export function formatTimeAgo(iso, now = Date.now()) {
   if (minutes < 60 * 24 * 7) return `${Math.floor(minutes / (60 * 24))}d`;
   return formatDate(iso);
 }
+
+const timeFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+const dayFmt = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric" });
+
+// Clock time and day of a chat message, in the reader's own time zone, e.g.
+// "3:42 PM" and "Today" / "Yesterday" / "Dec 23, 2026". Browser-only, like
+// formatTimeAgo.
+export function formatTime(iso) {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : timeFmt.format(date);
+}
+
+export function formatDay(iso, now = new Date()) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (date.toDateString() === new Date(now).toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return dayFmt.format(date);
+}

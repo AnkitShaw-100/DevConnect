@@ -2,6 +2,7 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
+// Finds people. Topics are browsed from Explore and Trending technologies.
 export function SearchBar({ className }) {
   return (
     // Native GET form: submitting navigates to /search?q=… (no client JS needed).
@@ -14,8 +15,8 @@ export function SearchBar({ className }) {
       <Input
         type="search"
         name="q"
-        placeholder="Search"
-        aria-label="Search DevConnect"
+        placeholder="Search people by name"
+        aria-label="Search people"
         className="h-10 rounded-full border-transparent bg-muted pl-9 shadow-none focus-visible:bg-background dark:bg-muted dark:focus-visible:bg-background"
       />
     </form>

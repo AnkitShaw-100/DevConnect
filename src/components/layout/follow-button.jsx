@@ -15,9 +15,9 @@ import { useViewerAuth } from "@/components/providers/interactions-provider";
  *   signed in  -> a real, optimistic follow via the server action.
  *   logged out -> opens the sign-up prompt (Milestone 18).
  * While following, hovering/focusing shows "Unfollow" so the next click's
- * effect is clear.
+ * effect is clear. `onChange(following)` runs once the server has saved it.
  */
-export function FollowButton({ username, name }) {
+export function FollowButton({ username, name, onChange }) {
   const { authenticated, promptSignup } = useViewerAuth();
   const [following, setFollowing] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -34,8 +34,10 @@ export function FollowButton({ username, name }) {
     setFollowing(next);
     startTransition(async () => {
       const res = next ? await followAction(username) : await unfollowAction(username);
-      if (res.ok && res.data) setFollowing(res.data.followingByViewer);
-      else setFollowing(prev);
+      if (res.ok && res.data) {
+        setFollowing(res.data.followingByViewer);
+        onChange?.(res.data.followingByViewer);
+      } else setFollowing(prev);
     });
   }
 

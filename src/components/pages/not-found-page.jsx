@@ -7,7 +7,7 @@ import { paths } from "@/lib/paths";
 
 export function NotFoundPage() {
   return (
-    <div className="space-y-4">
+    <div>
       <PageHeader title="Page not found" />
       <EmptyState
         icon={SearchX}

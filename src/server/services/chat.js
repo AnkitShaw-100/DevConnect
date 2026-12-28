@@ -9,7 +9,7 @@
 import { prisma } from "../../lib/db.js";
 import { parse, sendMessageSchema, createConversationSchema } from "../../lib/schemas.js";
 import { searchTerm } from "../../lib/validation.js";
-import { badRequest, notFound } from "../errors.js";
+import { badRequest, forbidden, notFound } from "../errors.js";
 import { serializeConversation, serializeMessage } from "../serialize.js";
 
 const MESSAGE_PAGE = 50;
@@ -46,10 +46,14 @@ const conversationInclude = {
 };
 
 // The signed-in user's conversations, most-recent activity first, each with its
-// last message and the viewer's unread count.
+// last message and the viewer's unread count. A 1:1 chat nobody has written in
+// yet is left out, so just opening someone's chat never shows up in their inbox.
 export async function listConversations(user) {
   const memberships = await prisma.conversationMember.findMany({
-    where: { userId: user.id },
+    where: {
+      userId: user.id,
+      conversation: { OR: [{ isGroup: true }, { messages: { some: {} } }] },
+    },
     select: { lastReadAt: true, conversation: { include: conversationInclude } },
     orderBy: { conversation: { updatedAt: "desc" } },
   });
@@ -65,7 +69,8 @@ export async function listConversations(user) {
   );
 }
 
-// Total unread across all the user's conversations — for the navbar badge.
+// How many conversations have messages the user hasn't opened — the Messages
+// badge. Chats, not messages: each one stays counted until it is opened.
 export async function unreadConversationCount(user) {
   const memberships = await prisma.conversationMember.findMany({
     where: { userId: user.id },
@@ -77,7 +82,7 @@ export async function unreadConversationCount(user) {
       prisma.message.count({ where: unreadWhere(m.conversationId, user.id, m.lastReadAt) })
     )
   );
-  return counts.reduce((a, b) => a + b, 0);
+  return counts.filter((count) => count > 0).length;
 }
 
 // One conversation's header + membership (the viewer must belong to it).
@@ -155,6 +160,21 @@ export async function markRead(user, conversationId) {
   return { conversationId, unreadCount: 0 };
 }
 
+// Which of `ids` the user is connected to: they follow them, or are followed by
+// them. Only connected people can be sent a new chat.
+async function connectedIds(userId, ids) {
+  const follows = await prisma.follow.findMany({
+    where: {
+      OR: [
+        { followerId: userId, followingId: { in: ids } },
+        { followingId: userId, followerId: { in: ids } },
+      ],
+    },
+    select: { followerId: true, followingId: true },
+  });
+  return new Set(follows.map((f) => (f.followerId === userId ? f.followingId : f.followerId)));
+}
+
 // Start (or reuse) a conversation. One recipient → a 1:1 DM, deduped so two
 // people never accumulate parallel DM threads. Two or more → a group.
 export async function createConversation(user, input) {
@@ -178,6 +198,12 @@ export async function createConversation(user, input) {
   if (!isGroup) {
     const existing = await findDirectConversation(user.id, recipientIds[0]);
     if (existing) return getConversation(user, existing);
+  }
+
+  // After the reuse above, so an existing chat still opens after an unfollow.
+  const connected = await connectedIds(user.id, recipientIds);
+  if (connected.size !== recipientIds.length) {
+    throw forbidden("You can only message people you follow or who follow you.");
   }
 
   const conversation = await prisma.conversation.create({
@@ -246,10 +272,11 @@ export async function listFollowers(user, { limit = 50 } = {}) {
 // User picker for starting a conversation: real users matching `query` by
 // username or name, excluding the caller. Login-less corpus users (no password)
 // are excluded so you can only message accounts that can actually read a DM.
+// `canMessage` is false for people the caller has no follow link with.
 export async function searchUsers(user, query, { limit = 8 } = {}) {
   const q = searchTerm(query);
   if (!q) return [];
-  return prisma.user.findMany({
+  const users = await prisma.user.findMany({
     where: {
       id: { not: user.id },
       passwordHash: { not: null },
@@ -262,4 +289,7 @@ export async function searchUsers(user, query, { limit = 8 } = {}) {
     take: Math.min(Math.max(Number(limit) || 8, 1), 20),
     orderBy: { username: "asc" },
   });
+  if (users.length === 0) return [];
+  const connected = await connectedIds(user.id, users.map((u) => u.id));
+  return users.map((u) => ({ ...u, canMessage: connected.has(u.id) }));
 }

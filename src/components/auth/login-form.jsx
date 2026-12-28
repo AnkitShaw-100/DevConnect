@@ -36,7 +36,7 @@ export function LoginForm() {
 
   return (
     <div className="mx-auto flex min-h-[60vh] w-full max-w-sm flex-col justify-center py-8">
-      <Card size="default" className="gap-6 py-6">
+      <Card size="default" className="gap-6 py-6 in-[main]:border-b-0">
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Sign in to DevConnect</CardTitle>
           <CardDescription>Welcome back. Enter your details to continue.</CardDescription>

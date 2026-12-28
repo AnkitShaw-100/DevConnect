@@ -34,7 +34,7 @@ function ProfileAction({ profile, viewer }) {
 // profile is OwnProfile (/profile).
 export function PublicProfile({ profile, posts, viewer }) {
   return (
-    <div className="space-y-4">
+    <div>
       <ProfileHeader profile={profile} action={<ProfileAction profile={profile} viewer={viewer} />} />
 
       {profile.skills.length > 0 && (
@@ -54,8 +54,8 @@ export function PublicProfile({ profile, posts, viewer }) {
         </Card>
       )}
 
-      <section aria-labelledby="profile-posts" className="space-y-4">
-        <h2 id="profile-posts" className="px-1 font-semibold text-foreground">
+      <section aria-labelledby="profile-posts">
+        <h2 id="profile-posts" className="border-b border-border px-4 py-3 text-base font-bold text-foreground">
           Posts
         </h2>
         {posts.length ? (

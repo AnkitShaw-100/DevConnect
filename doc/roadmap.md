@@ -153,6 +153,11 @@ topic affinities); active user → collaborative takes the lead.
 - **M21** — Post detail page: clicking a post opens it on its own page (LinkedIn-style permalink view) with the full thread.
 - **M22** — Enhanced reactions & threaded comments: multiple reaction types on posts (Facebook/LinkedIn-style — like, celebrate, support, …) instead of a single like; emoji reactions on individual comments; replies to any comment (threaded).
 
+Requested by the developer, not scheduled yet (needs a milestone number and approval):
+
+- **Explore page 2** — a second Explore page, reached from Explore in the navigation, that recommends everything to the user (people, posts, topics).
+- **Groups** — create, join and post in groups, with their own entry in the navigation.
+
 ### Phase 5 — AI & Recommendations
 
 - **M21** — Content-based recommender: interest onboarding → topic vectors → "Recommended for you" feed.

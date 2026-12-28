@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Search } from "lucide-react";
+import { composerButton } from "@/components/feed/composer-button";
 import { Button } from "@/components/ui/button";
 
 export function GifPicker({ onPick, disabled }) {
@@ -49,14 +50,18 @@ export function GifPicker({ onPick, disabled }) {
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
-            className="rounded-full px-0 text-[11px] font-bold tracking-wide text-brand-soft-foreground hover:bg-brand-soft hover:text-brand-soft-foreground"
+            size="icon-lg"
+            className={composerButton}
             aria-label="Add a GIF"
+            title="Add a GIF"
             disabled={disabled}
           />
         }
       >
-        GIF
+        {/* Drawn to match the 20px line icons beside it. */}
+        <span className="flex h-[18px] items-center rounded-[5px] border-2 border-current px-0.5 text-[9px] leading-none font-extrabold">
+          GIF
+        </span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="start" sideOffset={6} className="z-50">

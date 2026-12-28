@@ -166,7 +166,7 @@ test("secondary text is readable on tags and stat tiles", () => {
   assertContrast("stat label", token("muted-foreground"), tile, AA_TEXT);
 });
 
-test("blue accent is readable", () => {
+test("the accent colour is readable", () => {
   // Active nav link: its text on its own tint, desktop and mobile menu.
   for (const name of ["brand-soft on background", "brand-soft on popover"]) {
     assertContrast(`active link (${name})`, token("brand-soft-foreground"), surfaces[name], AA_TEXT);
@@ -175,8 +175,8 @@ test("blue accent is readable", () => {
   for (const name of ["background", "card", "popover"]) {
     assertContrast(`accent icon on ${name}`, token("brand-soft-foreground"), surfaces[name], AA_NON_TEXT);
   }
-  // Logo mark: white icon on the solid brand colour.
-  assertContrast("logo", token("brand-foreground"), token("brand"), AA_TEXT);
+  // Text and icons on the solid brand colour (buttons, badges).
+  assertContrast("on brand", token("brand-foreground"), token("brand"), AA_TEXT);
   assertContrast("primary button", token("primary-foreground"), token("primary"), AA_TEXT);
 });
 

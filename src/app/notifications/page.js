@@ -5,7 +5,7 @@ import { Bell } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { NotificationList } from "@/components/notifications/notification-list";
-import { MarkAllReadButton } from "@/components/notifications/mark-all-read-button";
+import { MarkSeen } from "@/components/notifications/mark-seen";
 import { PageSkeleton } from "@/components/shared/page-skeleton";
 import { getOptionalUser } from "@/server/current-user";
 import { listNotifications } from "@/server/services/notifications";
@@ -13,8 +13,7 @@ import { listNotifications } from "@/server/services/notifications";
 export const metadata = { title: "Notifications" };
 
 // Signed-in notifications page (Milestone 12). Dynamic — reads the session and
-// the database. Visiting it does NOT mark anything read (that's an explicit
-// button), so the page is a pure read.
+// the database. Opening it marks everything listed as seen (MarkSeen).
 async function NotificationsContent() {
   await connection();
   const user = await getOptionalUser();
@@ -24,11 +23,10 @@ async function NotificationsContent() {
   const hasUnread = notifications.some((n) => !n.read);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <PageHeader title="Notifications" description="Follows, likes and comments on your posts." />
-        {hasUnread && <MarkAllReadButton />}
-      </div>
+    <div>
+      <PageHeader title="Notifications" description="Follows, likes and comments on your posts." />
+      {/* Up to the newest one shown: anything arriving later stays unread. */}
+      {hasUnread && <MarkSeen upTo={notifications[0].createdAt} />}
 
       {notifications.length === 0 ? (
         <EmptyState

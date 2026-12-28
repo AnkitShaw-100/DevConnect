@@ -10,8 +10,9 @@ import assert from "node:assert/strict";
 import { prisma } from "../src/lib/db.js";
 import * as posts from "../src/server/services/posts.js";
 import * as follows from "../src/server/services/follows.js";
-import { listPersonalizedFeed } from "../src/server/services/feed.js";
+import { listFollowingFeed, listPersonalizedFeed } from "../src/server/services/feed.js";
 import { search } from "../src/server/services/search.js";
+import { listPopularTopics, listTopicPosts } from "../src/server/services/topics.js";
 import { setInterests } from "../src/server/services/users.js";
 
 let viewer, followed, other;
@@ -91,29 +92,56 @@ test("personalized feed paginates by offset", async () => {
   assert.equal(overlap.length, 0);
 });
 
-test("search finds posts by content and tag, and developers by name", async () => {
-  await posts.createPost(other, { content: "a very #m11uniquetag discovery about zxqvw" });
+test("the Following feed has only followed people's posts, newest first", async () => {
+  await posts.createPost(followed, { content: "a newer one from someone you follow" });
+  const { posts: feed } = await listFollowingFeed(viewer, { limit: 50 });
+  assert.ok(feed.length >= 2);
+  assert.ok(feed.every((p) => p.author.username === followed.username));
+  assert.equal(feed[0].content, "a newer one from someone you follow");
 
-  const byContent = await search(viewer, "zxqvw");
-  assert.ok(byContent.posts.some((p) => p.content.includes("zxqvw")));
+  const first = await listFollowingFeed(viewer, { limit: 1 });
+  assert.equal(first.nextOffset, 1);
+  const second = await listFollowingFeed(viewer, { offset: 1, limit: 1 });
+  assert.notEqual(second.posts[0].id, first.posts[0].id);
 
-  const byTag = await search(viewer, "m11uniquetag");
-  assert.ok(byTag.posts.length >= 1);
-
-  const byDev = await search(viewer, followed.name); // "M11 followed"
-  assert.ok(byDev.developers.some((d) => d.username === followed.username));
+  // Following nobody: empty, not everyone's posts.
+  assert.deepEqual(await listFollowingFeed(followed), { posts: [], nextOffset: null });
 });
 
-test("search accepts @username and #tag as the UI displays them", async () => {
-  const byHandle = await search(viewer, `@${followed.username}`);
-  assert.ok(byHandle.developers.some((d) => d.username === followed.username));
+test("search finds people by name or @username, and nothing else", async () => {
+  await posts.createPost(other, { content: "a very #m11uniquetag discovery about zxqvw" });
 
+  for (const query of [followed.name, `@${followed.username}`, followed.username.toUpperCase()]) {
+    const { developers } = await search(viewer, query);
+    assert.ok(developers.some((d) => d.username === followed.username), `query: "${query}"`);
+  }
+  // Post text and tags are not people.
+  for (const query of ["zxqvw", "#m11uniquetag"]) {
+    assert.deepEqual(await search(viewer, query), { query, developers: [] });
+  }
+  assert.deepEqual(await search(viewer, "@"), { query: "@", developers: [] });
+});
+
+test("a topic lists the posts tagged with it, however it is written", async () => {
   await posts.createPost(other, { content: "tagged #m11signtag" });
-  assert.ok((await search(viewer, "#m11signtag")).posts.length >= 1);
-  assert.deepEqual(await search(viewer, "@"), { query: "@", posts: [], developers: [] });
+  await posts.createPost(other, { content: "mentions m11signtag without tagging it" });
+  for (const topic of ["m11signtag", "#m11signtag", "M11SignTag", "M11.Sign Tag"]) {
+    const found = await listTopicPosts(viewer, topic);
+    assert.deepEqual(found.map((p) => p.content), ["tagged #m11signtag"], `topic: "${topic}"`);
+  }
+  assert.equal((await listTopicPosts(null, "m11signtag")).length, 1); // signed out too
+  assert.deepEqual(await listTopicPosts(viewer, "m11signta"), []); // whole topics only
+  assert.deepEqual(await listTopicPosts(viewer, " # "), []);
+});
+
+test("popular topics are ordered by posts and leave out unused tags", async () => {
+  const topics = await listPopularTopics({ limit: 50 });
+  assert.ok(topics.some((t) => t.name === "m11signtag" && t.posts === 1));
+  assert.ok(topics.every((t) => t.posts > 0));
+  assert.deepEqual(topics.map((t) => t.posts), topics.map((t) => t.posts).sort((a, b) => b - a));
 });
 
 test("empty search query returns empty results", async () => {
   const empty = await search(viewer, "   ");
-  assert.deepEqual(empty, { query: "", posts: [], developers: [] });
+  assert.deepEqual(empty, { query: "", developers: [] });
 });

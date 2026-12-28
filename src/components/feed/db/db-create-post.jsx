@@ -6,20 +6,20 @@
 // and emoji (full emoji-mart set). Hashtags in the text become the post's tags. Every
 // post is stored as Post.type = "TEXT" (the explicit type picker was removed).
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { ImagePlus, ListChecks, Loader2, Plus, SendHorizontal, Video, X } from "lucide-react";
+import { ImagePlus, ListChecks, Loader2, Plus, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { composerButton } from "@/components/feed/composer-button";
 import { EmojiPicker } from "@/components/feed/emoji-picker";
 import { GifPicker } from "@/components/feed/gif-picker";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { cn } from "@/lib/utils";
+import { COMPOSE_HASH, focusComposer } from "@/lib/compose";
 import { LIMITS } from "@/lib/validation";
 import { checkUploadFile, mediaKind } from "@/lib/media";
 import { createPostAction } from "@/app/actions";
-
-const toolbarButton = "rounded-full text-foreground max-sm:px-2 [&_svg]:text-brand-soft-foreground";
 
 let mediaSeq = 0;
 const nextMediaId = () => `m${++mediaSeq}-${Date.now()}`;
@@ -38,6 +38,13 @@ export function DbCreatePost({ user, onCreated }) {
   const fileInputRef = useRef(null);
   const videoInputRef = useRef(null);
   const id = useId();
+
+  // Arrived through the left panel's Post button on another page.
+  useEffect(() => {
+    if (window.location.hash !== COMPOSE_HASH) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    focusComposer();
+  }, []);
 
   const length = content.trim().length;
   const tooLong = length > LIMITS.postLength;
@@ -220,18 +227,18 @@ export function DbCreatePost({ user, onCreated }) {
   }
 
   return (
-    <Card className="gap-0 p-4">
+    <Card className="gap-0 px-4 py-3">
       <form onSubmit={submit} noValidate aria-label="Create a post">
         <div className="flex items-start gap-3">
-          <UserAvatar user={user} className="size-10" />
+          <UserAvatar user={user} className="size-11" />
           <div className="min-w-0 flex-1">
             <label htmlFor={`${id}-content`} className="sr-only">
               Write a post
             </label>
-            <div className="flex items-end gap-1 rounded-3xl bg-muted py-1 pr-2 pl-4 focus-within:ring-2 focus-within:ring-ring">
             <Textarea
               ref={textareaRef}
               id={`${id}-content`}
+              data-composer
               rows={1}
               value={content}
               onChange={(e) => {
@@ -240,12 +247,8 @@ export function DbCreatePost({ user, onCreated }) {
               }}
               placeholder="What are you building?"
               aria-invalid={tooLong || undefined}
-              className="min-h-9 min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-2 text-base shadow-none focus-visible:ring-0 dark:bg-transparent"
+              className="min-h-11 resize-none rounded-none border-0 bg-transparent px-0 py-2.5 text-[17px] shadow-none focus-visible:ring-0 aria-invalid:ring-0 md:text-[17px] dark:bg-transparent"
             />
-            <span className="flex h-9 items-center">
-              <EmojiPicker onPick={insertEmoji} />
-            </span>
-            </div>
 
             {media.length > 0 && (
               <ul
@@ -363,7 +366,8 @@ export function DbCreatePost({ user, onCreated }) {
               </p>
             )}
 
-            <div className="mt-3 flex items-center gap-1">
+            <div className="@container mt-1 max-[22rem]:-ml-14">
+            <div className="-ml-2 flex flex-wrap items-center">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -386,57 +390,63 @@ export function DbCreatePost({ user, onCreated }) {
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                className={toolbarButton}
+                size="icon-lg"
+                className={composerButton}
                 aria-label="Add images"
+                title="Add images"
                 disabled={!canAddImage}
                 onClick={() => fileInputRef.current?.click()}
               >
                 <ImagePlus />
-                <span className="hidden sm:inline">Image</span>
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                className={toolbarButton}
+                size="icon-lg"
+                className={composerButton}
                 aria-label="Add a video"
+                title="Add a video"
                 disabled={!canAddVideo}
                 onClick={() => videoInputRef.current?.click()}
               >
                 <Video />
-                <span className="hidden sm:inline">Video</span>
               </Button>
               <GifPicker onPick={addGif} disabled={!canAddImage} />
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                className={toolbarButton}
+                size="icon-lg"
+                className={composerButton}
                 aria-label={pollActive ? "Remove poll" : "Add a poll"}
+                title={pollActive ? "Remove poll" : "Add a poll"}
                 aria-pressed={pollActive}
                 disabled={!canAddPoll}
                 onClick={togglePoll}
               >
                 <ListChecks />
-                <span className="hidden sm:inline">Poll</span>
               </Button>
+              <EmojiPicker onPick={insertEmoji} />
 
               <div className="ml-auto flex items-center gap-3">
                 <p
                   className={cn(
                     "text-xs tabular-nums text-muted-foreground",
                     !length && "sr-only",
+                    !tooLong && "@max-xs:sr-only",
                     tooLong && "text-destructive"
                   )}
                 >
                   {length}/{LIMITS.postLength}
                 </p>
-                <Button type="submit" className="h-9 rounded-full px-5 font-semibold" disabled={!canPost}>
-                  <SendHorizontal />
+                <Button
+                  type="submit"
+                  className="h-9 rounded-full px-5 text-sm font-bold disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+                  disabled={!canPost}
+                >
                   {pending ? "Posting…" : "Post"}
                 </Button>
               </div>
+            </div>
             </div>
           </div>
         </div>

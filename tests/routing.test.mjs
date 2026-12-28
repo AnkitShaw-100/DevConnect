@@ -73,4 +73,8 @@ test("active link matching", () => {
   assert.ok(!isActivePath("/profiles", paths.profile)); // not just a prefix
   assert.ok(!isActivePath("/developers/jordanlee", paths.profile));
   assert.ok(!isActivePath(null, paths.home));
+  // Signed in, these URLs are served by another route.
+  assert.ok(isActivePath("/home", paths.home));
+  assert.ok(isActivePath("/discover", paths.explore));
+  assert.ok(!isActivePath("/home", paths.explore));
 });

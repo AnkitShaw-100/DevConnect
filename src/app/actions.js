@@ -15,7 +15,7 @@ import * as comments from "@/server/services/comments";
 import * as likes from "@/server/services/likes";
 import * as follows from "@/server/services/follows";
 import * as bookmarks from "@/server/services/bookmarks";
-import { listPersonalizedFeed } from "@/server/services/feed";
+import { listFollowingFeed, listPersonalizedFeed } from "@/server/services/feed";
 import { votePoll } from "@/server/services/polls";
 import { sendMessage, markRead, createConversation } from "@/server/services/chat";
 import { markAllRead } from "@/server/services/notifications";
@@ -63,11 +63,12 @@ export async function createPostAction(input) {
   return run((user) => posts.createPost(user, input), [paths.home, paths.profile], RL.post);
 }
 
-// Feed pagination (Milestone 11): read-only, so it bypasses run()'s revalidate.
-export async function loadMoreFeedAction(offset) {
+// Feed pages (Milestone 11), for the "For you" or "Following" tab: read-only, so it bypasses run()'s revalidate.
+export async function loadMoreFeedAction(offset, tab) {
   try {
     const user = await getCurrentUser();
-    const data = await listPersonalizedFeed(user, { offset });
+    const list = tab === "following" ? listFollowingFeed : listPersonalizedFeed;
+    const data = await list(user, { offset });
     return { ok: true, data };
   } catch (error) {
     return { ok: false, error: toClientError(error).body.error };
@@ -135,7 +136,9 @@ export async function createConversationAction(input) {
   return run((user) => createConversation(user, input), [paths.messages]);
 }
 
-// Notifications (Milestone 12): mark every unread notification as read.
-export async function markAllNotificationsReadAction() {
-  return run((user) => markAllRead(user), [paths.notifications]);
+// Notifications (Milestone 12): the user opened their notifications, so mark
+// them read, up to the newest one they were shown. Revalidates nothing: the open
+// page keeps highlighting what was new, and the badges refetch themselves.
+export async function markNotificationsSeenAction(upTo) {
+  return run((user) => markAllRead(user, { upTo }), []);
 }

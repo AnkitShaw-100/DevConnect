@@ -19,7 +19,7 @@ export function ProfileStats({ username, followers, following, postCount, isOwnP
   ];
 
   return (
-    <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+    <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
       {stats.map((stat) => (
         <div key={stat.label} className="flex flex-row-reverse items-baseline justify-end gap-1" data-stat={stat.label}>
           <dt className="text-muted-foreground">{stat.label}</dt>

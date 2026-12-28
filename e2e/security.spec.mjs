@@ -20,6 +20,8 @@ test("security headers are sent on page responses", async ({ page }) => {
   expect(csp).toContain("object-src 'none'");
   expect(csp).toContain("frame-ancestors 'none'");
   expect(csp).toContain("base-uri 'self'");
+  // Allowed for `next dev` only.
+  expect(csp).not.toContain("unsafe-eval");
 });
 
 test("health endpoint reports ok", async ({ page }) => {

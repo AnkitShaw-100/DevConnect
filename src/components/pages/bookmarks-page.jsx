@@ -17,7 +17,7 @@ export function BookmarksPage() {
   }));
 
   return (
-    <div className="space-y-4">
+    <div>
       <PageHeader
         title="Bookmarks"
         description="Posts you've saved to come back to later."

@@ -15,7 +15,7 @@ import { paths } from "@/lib/paths";
 // real posts (read-only). The logged-out dummy profile is DeveloperProfilePage.
 export function OwnProfile({ profile, posts }) {
   return (
-    <div className="space-y-4">
+    <div>
       <ProfileHeader profile={profile} action={<EditProfileDialog profile={profile} />} />
 
       <Card className="gap-3 shadow-xs">
@@ -41,15 +41,15 @@ export function OwnProfile({ profile, posts }) {
               ))}
             </ul>
           ) : (
-            <p className="text-[15px] text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Choose a few topics and we&apos;ll tailor your feed.
             </p>
           )}
         </CardContent>
       </Card>
 
-      <section aria-labelledby="profile-posts" className="space-y-3">
-        <h2 id="profile-posts" className="px-1 font-semibold text-foreground">
+      <section aria-labelledby="profile-posts">
+        <h2 id="profile-posts" className="border-b border-border px-4 py-3 text-base font-bold text-foreground">
           Posts
         </h2>
         {posts.length ? (

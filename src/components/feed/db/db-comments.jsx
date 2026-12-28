@@ -6,8 +6,9 @@ import { useEffect, useState, useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { TimeAgo } from "@/components/shared/time-ago";
 import { UserAvatar } from "@/components/shared/user-avatar";
-import { formatDate } from "@/lib/format";
+import { fetchMe } from "@/lib/me-client";
 import { LIMITS } from "@/lib/validation";
 import { addCommentAction, deleteCommentAction } from "@/app/actions";
 
@@ -16,6 +17,7 @@ export function DbComments({ id, postId, viewerUsername }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const [me, setMe] = useState(null); // for the photo beside the box
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -24,6 +26,7 @@ export function DbComments({ id, postId, viewerUsername }) {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Request failed"))))
       .then((data) => active && setComments(Array.isArray(data) ? data : []))
       .catch(() => active && setLoadFailed(true));
+    fetchMe().then((data) => active && setMe(data?.user ?? null));
     return () => {
       active = false;
     };
@@ -53,8 +56,14 @@ export function DbComments({ id, postId, viewerUsername }) {
   }
 
   return (
-    <div id={id} className="border-t border-border px-4 py-3 sm:px-5">
-      <form onSubmit={add} className="flex items-start gap-2">
+    <div id={id} className="border-t border-border pb-3">
+      {/* Borderless, like the post composer: the caret shows where you type. */}
+      <form onSubmit={add} className="flex items-start gap-2.5 border-b border-border py-3">
+        {me ? (
+          <UserAvatar user={me} className="mt-0.5 size-8" />
+        ) : (
+          <span className="mt-0.5 size-8 shrink-0 rounded-full bg-muted" aria-hidden="true" />
+        )}
         <Textarea
           rows={1}
           autoFocus // the viewer just asked for this thread
@@ -63,9 +72,13 @@ export function DbComments({ id, postId, viewerUsername }) {
           onChange={(e) => setText(e.target.value)}
           placeholder="Write a comment…"
           aria-label="Write a comment"
-          className="min-h-10 flex-1 resize-none rounded-3xl border-transparent px-4 dark:bg-muted"
+          className="min-h-9 min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 text-base shadow-none focus-visible:ring-0 aria-invalid:ring-0 md:text-base dark:bg-transparent py-1.5"
         />
-        <Button type="submit" className="h-10 rounded-full px-4" disabled={pending || !text.trim()}>
+        <Button
+          type="submit"
+          className="h-9 rounded-full px-4 text-sm font-bold disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+          disabled={pending || !text.trim()}
+        >
           Reply
         </Button>
       </form>
@@ -90,10 +103,10 @@ export function DbComments({ id, postId, viewerUsername }) {
                 <p className="text-sm">
                   <span className="font-semibold text-foreground">{comment.author.name}</span>{" "}
                   <span className="text-xs text-muted-foreground">
-                    @{comment.author.username} · <time dateTime={comment.createdAt}>{formatDate(comment.createdAt)}</time>
+                    @{comment.author.username} · <TimeAgo date={comment.createdAt} />
                   </span>
                 </p>
-                <p className="text-[15px] break-words whitespace-pre-line text-foreground">{comment.content}</p>
+                <p className="text-sm break-words whitespace-pre-line text-foreground">{comment.content}</p>
               </div>
               {comment.author.username === viewerUsername && (
                 <Button

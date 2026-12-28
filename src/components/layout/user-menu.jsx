@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { Bookmark, Compass, LogOut, Settings, UserRound } from "lucide-react";
+import { Bookmark, Compass, Ellipsis, LogOut, Settings, UserRound } from "lucide-react";
 import { AppLink } from "@/components/shared/app-link";
 import {
   DropdownMenu,
@@ -16,24 +16,36 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { paths } from "@/lib/paths";
+import { cn } from "@/lib/utils";
 
-// Account menu behind the navbar avatar. When `authenticated` is false (the
+// Account menu behind the avatar in the phone top bar, or, as variant "panel",
+// behind the name at the foot of the left panel. When `authenticated` is false (the
 // logged-out demo) Sign out is shown but disabled; when the viewer is really
 // signed in it becomes a working Sign out. Settings has no page yet, so it
 // stays disabled in both states.
-export function UserMenu({ user, authenticated = false }) {
+export function UserMenu({ user, authenticated = false, variant }) {
+  const isPanel = variant === "panel";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Account menu"
-        className="flex items-center gap-2.5 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring"
+        className={cn(
+          "flex items-center gap-3 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring",
+          isPanel && "p-1.5 text-left hover:bg-muted xl:w-full xl:p-3"
+        )}
       >
-        <UserAvatar user={user} className="size-9" />
-        <span className="hidden max-w-36 truncate pr-2 text-sm font-medium text-muted-foreground xl:block">
-          {user.name}
-        </span>
+        <UserAvatar user={user} className={isPanel ? "size-10" : "size-9"} />
+        {isPanel && (
+          <>
+            <span className="hidden min-w-0 flex-1 xl:block">
+              <span className="block truncate text-sm font-bold text-foreground">{user.name}</span>
+              <span className="block truncate text-[13px] text-muted-foreground">@{user.username}</span>
+            </span>
+            <Ellipsis className="hidden size-5 shrink-0 xl:block" aria-hidden="true" />
+          </>
+        )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align={isPanel ? "start" : "end"} side={isPanel ? "top" : "bottom"} className="w-60">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="px-2 py-1.5">
             <span className="block text-sm font-medium text-foreground">{user.name}</span>

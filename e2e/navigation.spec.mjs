@@ -94,10 +94,10 @@ test("the home feed shows the public hero and three posts", async ({ page }) => 
 });
 
 test("navigating after scrolling shows the new page from the top", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.setViewportSize({ width: 1280, height: 360 });
   await page.goto("/");
-  // Scroll to the bottom; any offset past ~120px puts the next page's heading
-  // (which starts ~80px down) out of view, which is what this test needs.
+  // Scroll to the bottom; any offset past ~100px puts the next page's heading
+  // (at the very top) out of view, which is what this test needs.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
 

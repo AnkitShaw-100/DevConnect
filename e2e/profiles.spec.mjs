@@ -8,7 +8,7 @@ test("clicking a post author opens their profile", async ({ page }) => {
 
   await expect(page).toHaveURL("/developers/priyacodes");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Priya Raman");
-  await expect(page.getByText("@priyacodes · Frontend engineer at Lumen").first()).toBeVisible();
+  await expect(page.getByText("@priyacodes").first()).toBeVisible();
   await expectSameDocument(page);
 });
 
@@ -40,7 +40,10 @@ test("usernames with dots load directly", async ({ page }) => {
 test("another developer's profile shows Follow, skills and posts", async ({ page }) => {
   await page.goto("/developers/dokafor");
 
-  await expect(page.getByRole("button", { name: "Follow Daniel Okafor" })).toBeVisible();
+  // Daniel is in the right rail's suggestions too, so look in the page itself.
+  await expect(
+    page.getByRole("main").getByRole("button", { name: "Follow Daniel Okafor" })
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit profile" })).toHaveCount(0);
   await expect(page.getByText("#Go", { exact: true })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(1);

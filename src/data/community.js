@@ -1,4 +1,4 @@
-// Right-sidebar content: trending tech, suggested developers, community stats.
+// Right-sidebar content: trending tech and suggested developers.
 export const trendingTechnologies = [
   { name: "Next.js", posts: "12.4k posts", change: "+18%" },
   { name: "Rust", posts: "8.9k posts", change: "+12%" },
@@ -7,11 +7,10 @@ export const trendingTechnologies = [
   { name: "TypeScript", posts: "5.1k posts", change: "+4%" },
 ];
 
-export const suggestedDeveloperUsernames = ["sofiabuilds", "arjunml", "lenaf"];
-
-export const communityStats = [
-  { label: "Developers", value: "48.2k" },
-  { label: "Posts this week", value: "9.7k" },
-  { label: "Technologies", value: "320+" },
-  { label: "Online now", value: "1.3k" },
+export const suggestedDeveloperUsernames = [
+  "sofiabuilds",
+  "arjunml",
+  "lenaf",
+  "dokafor",
+  "meilin.dev",
 ];

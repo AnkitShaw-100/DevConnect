@@ -23,7 +23,7 @@ function ProfileHeader({ developer, postCount, isOwnProfile }) {
         <div className="flex items-start justify-between gap-3">
           <UserAvatar
             user={developer}
-            className="-mt-12 size-24 ring-4 ring-card sm:-mt-16 sm:size-32 [&_[data-slot=avatar-fallback]]:text-4xl sm:[&_[data-slot=avatar-fallback]]:text-5xl"
+            className="-mt-12 size-24 ring-4 ring-background sm:-mt-16 sm:size-32 [&_[data-slot=avatar-fallback]]:text-4xl sm:[&_[data-slot=avatar-fallback]]:text-5xl"
           />
           <div className="pt-3">
             {isOwnProfile ? (
@@ -42,13 +42,13 @@ function ProfileHeader({ developer, postCount, isOwnProfile }) {
           </div>
         </div>
 
-        <h1 className="mt-3 text-xl leading-tight font-bold tracking-tight text-foreground sm:text-2xl">
+        <h1 className="mt-3 text-xl leading-tight font-bold tracking-tight text-foreground">
           {developer.name}
         </h1>
-        <p className="text-[15px] text-muted-foreground">@{developer.username}</p>
-        <p className="mt-3 text-[15px] leading-relaxed text-foreground">{developer.bio}</p>
+        <p className="text-sm text-muted-foreground">@{developer.username}</p>
+        <p className="mt-3 text-sm leading-relaxed text-foreground">{developer.bio}</p>
 
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-muted-foreground">
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <li className="flex items-center gap-1.5">
             <BriefcaseBusiness className="size-4" aria-hidden="true" />
             {developer.role}
@@ -85,7 +85,7 @@ export function DeveloperProfilePage({ username }) {
   const isOwnProfile = isCurrentUser(username);
 
   return (
-    <div className="space-y-4">
+    <div>
       <ProfileHeader
         developer={developer}
         postCount={posts.length}
@@ -107,8 +107,8 @@ export function DeveloperProfilePage({ username }) {
         </CardContent>
       </Card>
 
-      <section aria-labelledby="profile-posts" className="space-y-3">
-        <h2 id="profile-posts" className="px-1 font-semibold text-foreground">
+      <section aria-labelledby="profile-posts">
+        <h2 id="profile-posts" className="border-b border-border px-4 py-3 text-base font-bold text-foreground">
           Posts
         </h2>
         <ProfilePosts

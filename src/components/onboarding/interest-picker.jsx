@@ -47,7 +47,7 @@ export function InterestPicker({ options, initialSelected = [] }) {
 
   return (
     <div className="mx-auto w-full max-w-2xl pb-6">
-      <Card className="gap-6 py-6">
+      <Card className="gap-6 py-6 in-[main]:border-b-0">
         <CardHeader>
           <CardTitle className="text-xl">What are you into?</CardTitle>
           <CardDescription>

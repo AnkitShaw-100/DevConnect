@@ -39,7 +39,7 @@ test("discovery lists exclude the current user", () => {
   assert.equal(others.length, getAllDevelopers().length - 1);
 
   const suggested = getSuggestedDevelopers();
-  assert.ok(suggested.length > 0);
+  assert.equal(suggested.length, 5);
   assert.ok(suggested.every((developer) => developer.username !== currentUsername));
 });
 

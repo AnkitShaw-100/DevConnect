@@ -4,7 +4,6 @@
 // bookmark. Comments are rendered lazily when opened.
 import { useState } from "react";
 import { MessageCircle } from "lucide-react";
-import { CommentPrompt } from "@/components/feed/comment-prompt";
 import { ActionButton } from "@/components/shared/action-button";
 import { formatCount } from "@/lib/format";
 import { DbLikeButton } from "./db-like-button";
@@ -18,7 +17,7 @@ export function DbPostActions({ post, viewerUsername }) {
 
   return (
     <>
-      <div className="mt-2 flex items-center gap-1 px-2 py-1.5 sm:px-3">
+      <div className="-ml-2 flex items-center gap-5 py-1">
         <DbLikeButton postId={post.id} initialLikes={post.counts.likes} initialLiked={post.likedByViewer} />
         <ActionButton
           icon={MessageCircle}
@@ -34,11 +33,7 @@ export function DbPostActions({ post, viewerUsername }) {
         </ActionButton>
         <DbBookmarkButton postId={post.id} initialBookmarked={post.bookmarkedByViewer} />
       </div>
-      {open ? (
-        <DbComments id={sectionId} postId={post.id} viewerUsername={viewerUsername} />
-      ) : (
-        <CommentPrompt onOpen={() => setOpen(true)} />
-      )}
+      {open && <DbComments id={sectionId} postId={post.id} viewerUsername={viewerUsername} />}
     </>
   );
 }

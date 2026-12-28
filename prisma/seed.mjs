@@ -149,7 +149,7 @@ async function seedFollows() {
   const me = await id(currentUsername);
 
   const edges = [
-    ...suggestedDeveloperUsernames.map((username) => [currentUsername, username]),
+    ...suggestedDeveloperUsernames.slice(0, 3).map((username) => [currentUsername, username]),
     ["priyacodes", currentUsername],
     ["dokafor", currentUsername],
     ["arjunml", "priyacodes"],
