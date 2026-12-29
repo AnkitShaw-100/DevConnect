@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { TimeAgo } from "@/components/shared/time-ago";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { attempt } from "@/lib/attempt";
 import { fetchMe } from "@/lib/me-client";
 import { LIMITS } from "@/lib/validation";
 import { addCommentAction, deleteCommentAction } from "@/app/actions";
@@ -26,7 +27,7 @@ export function DbComments({ id, postId, viewerUsername }) {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Request failed"))))
       .then((data) => active && setComments(Array.isArray(data) ? data : []))
       .catch(() => active && setLoadFailed(true));
-    fetchMe().then((data) => active && setMe(data?.user ?? null));
+    fetchMe().then((data) => active && setMe(data?.user ?? null)).catch(() => {});
     return () => {
       active = false;
     };
@@ -38,7 +39,7 @@ export function DbComments({ id, postId, viewerUsername }) {
     if (!content) return;
     setError("");
     startTransition(async () => {
-      const res = await addCommentAction(postId, { content });
+      const res = await attempt(addCommentAction(postId, { content }));
       if (res.ok) {
         setComments((c) => [...(c ?? []), res.data]);
         setText("");
@@ -50,7 +51,7 @@ export function DbComments({ id, postId, viewerUsername }) {
 
   function remove(commentId) {
     startTransition(async () => {
-      const res = await deleteCommentAction(commentId);
+      const res = await attempt(deleteCommentAction(commentId));
       if (res.ok) setComments((c) => (c ?? []).filter((x) => x.id !== commentId));
     });
   }

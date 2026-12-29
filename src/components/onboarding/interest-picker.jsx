@@ -7,6 +7,7 @@ import { useState } from "react";
 import { AppLink } from "@/components/shared/app-link";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
+import { attempt } from "@/lib/attempt";
 import { setInterestsAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,7 +36,7 @@ export function InterestPicker({ options, initialSelected = [] }) {
   async function onSave() {
     setFormError("");
     setPending(true);
-    const result = await setInterestsAction([...selected]);
+    const result = await attempt(setInterestsAction([...selected]));
     setPending(false);
     if (!result.ok) {
       setFormError(result.error?.message ?? "Could not save your interests.");

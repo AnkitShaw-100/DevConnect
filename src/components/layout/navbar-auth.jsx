@@ -4,6 +4,7 @@
 // the session in the layout would make every page dynamic and undo the M11
 // cutover) — same approach as the notification bell. It reads /api/me after
 // mount, on focus, and on each route change:
+//   not known yet -> a quiet placeholder, never "Sign up" to someone signed in.
 //   signed out -> "Sign in" + a primary "Sign up" button (no fake account; the
 //                 logged-out viewer is not impersonating a user).
 //   signed in  -> the real account menu (real name/avatar) with a working
@@ -13,6 +14,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogIn, UserPlus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { fetchMe } from "@/lib/me-client";
 import { UserMenu } from "@/components/layout/user-menu";
@@ -35,7 +37,11 @@ function PanelSignIn() {
 }
 
 function AuthArea({ me, variant }) {
-  const authed = Boolean(me?.authenticated && me.user);
+  if (!me) {
+    const isPanel = variant === "panel";
+    return <Skeleton className={cn("rounded-full", isPanel ? "size-11 xl:h-14 xl:w-full" : "size-9")} />;
+  }
+  const authed = Boolean(me.authenticated && me.user);
   if (authed) {
     return <UserMenu user={me.user} authenticated variant={variant} />;
   }
@@ -70,8 +76,7 @@ function AuthArea({ me, variant }) {
 }
 
 function LiveAuth({ variant }) {
-  // null until the first fetch resolves -> render the logged-out demo (matches
-  // the static SSR output, so public pages don't flicker or break e2e).
+  // null until the first answer. A failed request keeps what was there.
   const [me, setMe] = useState(null);
   const pathname = usePathname();
 
@@ -92,7 +97,7 @@ function LiveAuth({ variant }) {
 
 export function NavbarAuth({ variant = "bar" }) {
   // usePathname() can suspend during prerender (same reason the bell/NavLink
-  // wrap it); the fallback is the logged-out view.
+  // wrap it); the fallback is the placeholder.
   return (
     <Suspense fallback={<AuthArea me={null} variant={variant} />}>
       <LiveAuth variant={variant} />

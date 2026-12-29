@@ -45,11 +45,14 @@ export function UserMenu({ user, authenticated = false, variant }) {
           </>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={isPanel ? "start" : "end"} side={isPanel ? "top" : "bottom"} className="w-60">
+      <DropdownMenuContent align={isPanel ? "start" : "end"} side={isPanel ? "top" : "bottom"} sideOffset={10} className="w-72">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-2 py-1.5">
-            <span className="block text-sm font-medium text-foreground">{user.name}</span>
-            <span className="block text-xs font-normal">@{user.username}</span>
+          <DropdownMenuLabel className="flex items-center gap-3 px-3 py-2.5">
+            <UserAvatar user={user} className="size-10" />
+            <span className="min-w-0">
+              <span className="block truncate text-[15px] font-bold text-foreground">{user.name}</span>
+              <span className="block truncate text-sm font-normal">@{user.username}</span>
+            </span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
@@ -69,11 +72,12 @@ export function UserMenu({ user, authenticated = false, variant }) {
         <DropdownMenuItem disabled>
           <Settings />
           Settings
+          <span className="ml-auto text-xs font-normal">Coming soon</span>
         </DropdownMenuItem>
         {authenticated ? (
           <DropdownMenuItem onClick={() => signOut({ callbackUrl: "/" })}>
             <LogOut />
-            Sign out
+            <span className="truncate">Sign out @{user.username}</span>
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem disabled>

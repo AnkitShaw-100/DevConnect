@@ -61,9 +61,9 @@ test("topics open from Explore and Trending, not from search", async ({ page }) 
   await expect(page.getByRole("main").getByRole("article").first()).toContainText("#Next.js");
 
   await page.goto("/topic?name=nobody-posts-this");
-  await expect(page.getByText("No posts yet")).toBeVisible();
+  await expect(page.getByRole("main").getByText("No posts yet")).toBeVisible();
   await page.goto("/search?q=Kubernetes");
-  await expect(page.getByText("No people found")).toBeVisible();
+  await expect(page.getByRole("main").getByText("No people found")).toBeVisible();
 });
 
 test("signed-in explore lists developers to follow", async ({ page }) => {

@@ -7,6 +7,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Loader2, Pencil, X } from "lucide-react";
+import { attempt } from "@/lib/attempt";
 import { updateProfileAction } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -123,7 +124,7 @@ export function EditProfileDialog({ profile }) {
       .map((part) => part.trim())
       .filter(Boolean)
       .join(", ");
-    const result = await updateProfileAction({
+    const result = await attempt(updateProfileAction({
       name: values.name,
       role: values.role,
       bio: values.bio,
@@ -131,7 +132,7 @@ export function EditProfileDialog({ profile }) {
       image: values.image,
       bannerImage: values.bannerImage,
       skills: splitSkills(values.skills),
-    });
+    }));
 
     setPending(false);
     if (!result.ok) {
@@ -294,7 +295,8 @@ export function EditProfileDialog({ profile }) {
             {field("skills", "Skills")}
             <p className="text-xs text-muted-foreground">Comma-separated, e.g. React, Node.js, PostgreSQL.</p>
           </div>
-          <DialogFooter>
+          {/* Stays in view while the fields scroll. */}
+          <DialogFooter className="sticky bottom-0 z-10 bg-background">
             <DialogClose render={<Button variant="outline" type="button" />}>Cancel</DialogClose>
             <Button type="submit" disabled={pending || anyUploading}>
               {pending ? "Saving…" : anyUploading ? "Uploading…" : "Save changes"}

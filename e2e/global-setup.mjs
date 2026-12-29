@@ -1,3 +1,4 @@
+import { runtimeDatabaseUrl } from "../src/lib/pooler-url.js";
 import "dotenv/config";
 import { chromium } from "@playwright/test";
 import pg from "pg";
@@ -59,7 +60,7 @@ async function warmSignedIn(browser, baseURL) {
 // generated files don't load in Playwright's plain-node setup context).
 // Best-effort: a DB hiccup must not abort the suite.
 async function resetRateLimits() {
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString = process.env.DATABASE_URL && runtimeDatabaseUrl(process.env.DATABASE_URL);
   if (!connectionString) return;
   const client = new pg.Client({ connectionString });
   try {

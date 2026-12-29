@@ -7,6 +7,7 @@
 // signed-in DB feed, so a viewer is always authenticated.
 import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
+import { attempt } from "@/lib/attempt";
 import { cn } from "@/lib/utils";
 import { votePollAction } from "@/app/actions";
 
@@ -34,7 +35,7 @@ export function DbPoll({ poll }) {
       current.map((o) => (o.id === optionId ? { ...o, votes: o.votes + 1 } : o))
     );
     startTransition(async () => {
-      const res = await votePollAction(poll.id, optionId);
+      const res = await attempt(votePollAction(poll.id, optionId));
       if (res.ok && res.data) {
         setOptions(res.data.options);
         setTotal(res.data.totalVotes);

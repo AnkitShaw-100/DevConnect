@@ -73,6 +73,23 @@ model User {
   // messages they've sent. Both cascade when the user is deleted.
   conversationMemberships ConversationMember[]
   messagesSent            Message[]
+
+  // Google / GitHub logins linked to this user.
+  accounts Account[]
+}
+
+// A Google or GitHub login. Identified by the provider's own permanent account
+// id, never by email. No access tokens are kept: we only need to know who it is.
+model Account {
+  provider          String // "google" | "github"
+  providerAccountId String
+  userId            String
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@index([userId])
 }
 
 /// A post in the feed.

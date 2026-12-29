@@ -110,7 +110,7 @@ export async function getOwnProfile(userId) {
 // returns null for an unknown username. Selects only public fields: never email,
 // passwordHash or the private interest picks.
 export async function getPublicProfile(viewer, username) {
-  const user = await prisma.user.findUnique({
+  const profile = prisma.user.findUnique({
     where: { username },
     select: {
       id: true,
@@ -127,18 +127,17 @@ export async function getPublicProfile(viewer, username) {
       _count: { select: { followers: true, following: true, posts: true } },
     },
   });
+  const follow = viewer
+    ? prisma.follow.findFirst({
+        where: { followerId: viewer.id, following: { username } },
+        select: { followerId: true },
+      })
+    : null;
+  const [user, followed] = await Promise.all([profile, follow]);
   if (!user) return null;
 
-  const { id, _count, ...profile } = user;
-  const isViewer = viewer?.id === id;
-  const follow =
-    viewer && !isViewer
-      ? await prisma.follow.findUnique({
-          where: { followerId_followingId: { followerId: viewer.id, followingId: id } },
-          select: { followerId: true },
-        })
-      : null;
-  return { ...profile, counts: _count, isViewer, followedByViewer: Boolean(follow) };
+  const { id, _count, ...shown } = user;
+  return { ...shown, counts: _count, isViewer: viewer?.id === id, followedByViewer: Boolean(followed) };
 }
 
 // Update the editable profile fields of the signed-in user. Input is validated
@@ -207,14 +206,8 @@ export async function getInterestSlugs(userId) {
 // Each carries followersCount so the card can show reach.
 export async function listSuggestedDevelopers(user, { limit = 12 } = {}) {
   const take = Math.min(Math.max(Number(limit) || 12, 1), 50);
-  const following = await prisma.follow.findMany({
-    where: { followerId: user.id },
-    select: { followingId: true },
-  });
-  const excludeIds = [user.id, ...following.map((f) => f.followingId)];
-
   const users = await prisma.user.findMany({
-    where: { id: { notIn: excludeIds } },
+    where: { id: { not: user.id }, followers: { none: { followerId: user.id } } },
     orderBy: { followers: { _count: "desc" } },
     take,
     select: {

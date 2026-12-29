@@ -22,7 +22,7 @@ mein add kar sakte ho — step 7).
 
 | Var | Kya | Notes |
 |---|---|---|
-| `DATABASE_URL` | Supabase **session pooler** (port **5432**) | Transaction pooler (6543) **mat** use karo — pg adapter ke prepared statements todta hai. Password ke special chars URL-encode (`@` → `%40`). |
+| `DATABASE_URL` | Supabase **session pooler** (port **5432**) | App khud runtime pe shared mode (6543) use karta hai (`src/lib/pooler-url.js`); migrations 5432 pe chalti hain. Password ke special chars URL-encode (`@` → `%40`). |
 | `DIRECT_URL` | Wahi session pooler (5432) | Migrations isse chalti hain. |
 | `AUTH_SECRET` | Session JWT signing key | `npx auth secret` ya `openssl rand -base64 33`. |
 | `NEXT_PUBLIC_SITE_URL` | Deployment ka origin, bina trailing slash | Pehle deploy ke baad milega (step 5). |
@@ -87,9 +87,11 @@ fail → exit 1.
 - **Build ko DB nahi chahiye** — static pages dummy data se prerender hoti,
   dynamic pages prerender nahi hoti, Prisma adapter query tak connect nahi
   karta. DB env vars runtime + `db:generate` ke config ke liye hain.
-- **Serverless + Supabase pooler**: dono URLs session pooler **5432** pe. 6543
-  transaction pooler se pg adapter "prepared statement already exists" deta hai.
-  Hobby se bada hone pe connection scaling revisit karna.
+- **Serverless + Supabase pooler**: session pooler (5432) sirf **15 connections**
+  deta hai, jo live site ki kuch hi copies mein khatam ho jaate hain
+  (`EMAXCONNSESSION`). Isliye app runtime pe khud transaction pooler (6543) use
+  karta hai (`src/lib/pooler-url.js`). `.env` / Vercel mein 5432 URL rehne do.
+- **Region**: `vercel.json` mein `fra1` (Frankfurt), database ke paas.
 - Pehle **CI green** karo (M15), phir deploy.
 - Deploy khud outward-facing hai — isliye repo yahan deploy-ready banaaya gaya,
   par Vercel ke steps tum apne account se chalao.

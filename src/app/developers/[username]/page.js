@@ -15,6 +15,8 @@ export function generateStaticParams() {
   return getAllDevelopers().map(({ username }) => ({ username }));
 }
 
+const loadViewer = cache(getOptionalUser);
+
 // Whose profile to show. Logged-out visitors get the sample profile for the
 // sample developers, like the rest of the logged-out site; everyone else comes
 // from the database. Cached per request: the metadata and the page both ask.
@@ -23,7 +25,7 @@ const loadProfile = cache(async (param) => {
   const username = parseUsernameParam(param); // from the URL: validate before use
   if (!username) return null;
 
-  const viewer = await getOptionalUser();
+  const viewer = await loadViewer();
   const sample = getDeveloper(username);
   if (!viewer && sample) return { sample };
 
@@ -31,6 +33,17 @@ const loadProfile = cache(async (param) => {
   if (profile) return { profile, viewer };
   return sample ? { sample } : null;
 });
+
+// Their posts, asked for at the same time as the profile. Not needed for the
+// sample profiles a logged-out visitor gets.
+async function loadPosts(param) {
+  await connection();
+  const username = parseUsernameParam(param);
+  if (!username) return [];
+  const viewer = await loadViewer();
+  if (!viewer && getDeveloper(username)) return [];
+  return listByAuthor(viewer, username);
+}
 
 // Per-profile SEO (Milestone 13): a real title, blurb and canonical for each
 // developer, so a shared profile link unfurls with that person's details. The
@@ -65,7 +78,7 @@ export async function generateMetadata({ params }) {
 // (React error #419, see not-found.js).
 export default async function Page({ params }) {
   const { username } = await params;
-  const loaded = await loadProfile(username);
+  const [loaded, posts] = await Promise.all([loadProfile(username), loadPosts(username)]);
   if (!loaded) notFound();
 
   const { profile, viewer, sample } = loaded;
@@ -90,7 +103,7 @@ export default async function Page({ params }) {
       {profile ? (
         <PublicProfile
           profile={profile}
-          posts={await listByAuthor(viewer, profile.username)}
+          posts={posts}
           viewer={viewer}
         />
       ) : (

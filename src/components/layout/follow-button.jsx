@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Check, UserMinus, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { attempt } from "@/lib/attempt";
 import { followAction, unfollowAction } from "@/app/actions";
 import { useViewerAuth } from "@/components/providers/interactions-provider";
 
@@ -33,7 +34,7 @@ export function FollowButton({ username, name, onChange }) {
     const next = !following;
     setFollowing(next);
     startTransition(async () => {
-      const res = next ? await followAction(username) : await unfollowAction(username);
+      const res = next ? await attempt(followAction(username)) : await attempt(unfollowAction(username));
       if (res.ok && res.data) {
         setFollowing(res.data.followingByViewer);
         onChange?.(res.data.followingByViewer);

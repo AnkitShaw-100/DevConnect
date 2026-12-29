@@ -5,6 +5,7 @@
 import { useState, useTransition } from "react";
 import { Heart } from "lucide-react";
 import { ActionButton } from "@/components/shared/action-button";
+import { attempt } from "@/lib/attempt";
 import { formatCount } from "@/lib/format";
 import { likePostAction, unlikePostAction } from "@/app/actions";
 
@@ -20,7 +21,7 @@ export function DbLikeButton({ postId, initialLikes, initialLiked = false }) {
     setLiked(next);
     setCount(next ? prevCount + 1 : Math.max(prevCount - 1, 0));
     startTransition(async () => {
-      const res = next ? await likePostAction(postId) : await unlikePostAction(postId);
+      const res = next ? await attempt(likePostAction(postId)) : await attempt(unlikePostAction(postId));
       if (res.ok && res.data) {
         setLiked(res.data.likedByViewer);
         setCount(res.data.likes);

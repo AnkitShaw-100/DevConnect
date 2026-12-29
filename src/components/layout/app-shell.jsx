@@ -10,7 +10,7 @@ import { MAIN_CONTENT_ID } from "@/lib/a11y";
 // bottom tab bar instead. Everything inside <main> is drawn flat (see Card).
 export function AppShell({ children }) {
   return (
-    <div className="flex min-h-full flex-1 flex-col">
+    <div className="group/shell flex min-h-full flex-1 flex-col">
       {/* First stop for keyboard users: jump past the navigation. */}
       <a
         href={`#${MAIN_CONTENT_ID}`}
@@ -19,7 +19,7 @@ export function AppShell({ children }) {
         Skip to main content
       </a>
       <MobileBar />
-      <div className="group/shell mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 md:grid-cols-[72px_minmax(0,1fr)] lg:grid-cols-[72px_minmax(0,1fr)_320px] xl:grid-cols-[260px_minmax(0,1fr)_350px]">
+      <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 md:grid-cols-[72px_minmax(0,1fr)] lg:grid-cols-[72px_minmax(0,1fr)_320px] xl:grid-cols-[260px_minmax(0,1fr)_350px]">
         <FocusMode />
         <SidePanel />
         {/* tabIndex -1: the skip link and focus recovery can move focus here.
@@ -27,12 +27,12 @@ export function AppShell({ children }) {
         <main
           id={MAIN_CONTENT_ID}
           tabIndex={-1}
-          className="min-w-0 scroll-mt-14 border-border pb-20 outline-none md:border-x md:pb-0 lg:group-has-[[data-focus-mode]]/shell:col-span-2"
+          className="min-w-0 scroll-mt-14 border-border pb-20 outline-none md:border-x md:pb-0 lg:group-has-[[data-focus-mode]]/shell:col-span-2 group-has-[[data-auth-page]]/shell:col-span-full group-has-[[data-auth-page]]/shell:border-0 group-has-[[data-auth-page]]/shell:pb-0"
         >
           {children}
         </main>
         <aside
-          className="hidden px-6 pb-6 lg:block lg:group-has-[[data-focus-mode]]/shell:hidden"
+          className="hidden px-6 pb-6 lg:block lg:group-has-[[data-focus-mode]]/shell:hidden lg:group-has-[[data-auth-page]]/shell:hidden"
           aria-label="Community highlights"
         >
           <RightSidebar />

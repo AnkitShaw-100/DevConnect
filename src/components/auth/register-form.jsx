@@ -1,16 +1,20 @@
 "use client";
 
-// Registration form. Calls the registerAction server action (which re-validates
-// and enforces uniqueness on the server), then signs the new user in.
+// Sign-up: Google, GitHub, or "Create account", which opens the email form. That
+// calls the registerAction server action (which re-validates and enforces
+// uniqueness on the server), then signs the new user in.
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
+import { attempt } from "@/lib/attempt";
 import { registerAction } from "@/app/actions";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AuthField } from "@/components/auth/auth-field";
+import { AuthPage } from "@/components/auth/auth-page";
+import { OAuthButtons, OrDivider } from "@/components/auth/oauth-buttons";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { paths } from "@/lib/paths";
+import { cn } from "@/lib/utils";
 
 const FIELDS = [
   { name: "name", label: "Name", type: "text", autoComplete: "name" },
@@ -21,6 +25,7 @@ const FIELDS = [
 
 export function RegisterForm() {
   const router = useRouter();
+  const [withEmail, setWithEmail] = useState(false);
   const [values, setValues] = useState({ name: "", username: "", email: "", password: "" });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -35,7 +40,7 @@ export function RegisterForm() {
     setFormError("");
     setPending(true);
 
-    const result = await registerAction(values);
+    const result = await attempt(registerAction(values));
     if (!result.ok) {
       setPending(false);
       if (result.error?.details) setErrors(result.error.details);
@@ -59,59 +64,72 @@ export function RegisterForm() {
     router.refresh();
   }
 
+  if (!withEmail) {
+    return (
+      <AuthPage title="Where developers connect" subtitle="Join today.">
+        <OAuthButtons />
+        <div className="my-3">
+          <OrDivider />
+        </div>
+        <Button
+          type="button"
+          variant="brand"
+          className="h-11 w-full rounded-full text-[15px] font-bold"
+          onClick={() => setWithEmail(true)}
+        >
+          Create account
+        </Button>
+        <h2 className="mt-12 mb-4 text-[17px] font-bold text-foreground">Already have an account?</h2>
+        <Link
+          href="/login"
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            "h-11 w-full rounded-full text-[15px] font-bold text-brand-soft-foreground hover:text-brand-soft-foreground"
+          )}
+        >
+          Sign in
+        </Link>
+      </AuthPage>
+    );
+  }
+
   return (
-    <div className="mx-auto flex min-h-[60vh] w-full max-w-sm flex-col justify-center py-8">
-      <Card size="default" className="gap-6 py-6 in-[main]:border-b-0">
-        <CardHeader className="text-center">
-          <CardTitle className="text-xl">Create your account</CardTitle>
-          <CardDescription>Join DevConnect — it only takes a moment.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-            {formError && (
-              <p role="alert" className="text-sm text-destructive">
-                {formError}
-              </p>
-            )}
-            {FIELDS.map((field) => {
-              const errorId = `${field.name}-error`;
-              const hasError = Boolean(errors[field.name]);
-              return (
-                <div key={field.name} className="flex flex-col gap-1.5">
-                  <label htmlFor={field.name} className="text-sm font-medium text-foreground">
-                    {field.label}
-                  </label>
-                  <Input
-                    id={field.name}
-                    name={field.name}
-                    type={field.type}
-                    autoComplete={field.autoComplete}
-                    required
-                    value={values[field.name]}
-                    onChange={update(field.name)}
-                    aria-invalid={hasError || undefined}
-                    aria-describedby={hasError ? errorId : undefined}
-                  />
-                  {hasError && (
-                    <p id={errorId} className="text-xs text-destructive">
-                      {errors[field.name]}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-            <Button type="submit" size="lg" disabled={pending} className="mt-1 w-full rounded-full">
-              {pending ? "Creating account…" : "Create account"}
-            </Button>
-          </form>
-          <p className="mt-4 text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
-            <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
-              Sign in
-            </Link>
+    <AuthPage title="Create your account">
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+        {formError && (
+          <p role="alert" className="text-sm text-destructive">
+            {formError}
           </p>
-        </CardContent>
-      </Card>
-    </div>
+        )}
+        {FIELDS.map(({ name, ...field }, index) => (
+          <AuthField
+            key={name}
+            id={name}
+            {...field}
+            autoFocus={index === 0} // they just asked for this form
+            error={errors[name]}
+            value={values[name]}
+            onChange={update(name)}
+          />
+        ))}
+        <Button
+          type="submit"
+          variant="brand"
+          disabled={pending}
+          className="mt-2 h-12 w-full rounded-full text-[15px] font-bold"
+        >
+          {pending ? "Creating account…" : "Create account"}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-10 w-full rounded-full"
+          disabled={pending}
+          onClick={() => setWithEmail(false)}
+        >
+          Other ways to sign up
+        </Button>
+      </form>
+    </AuthPage>
   );
 }

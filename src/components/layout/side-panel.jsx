@@ -7,7 +7,7 @@ import { NavbarAuth } from "@/components/layout/navbar-auth";
 // button, and the account at the bottom. Icons only below xl.
 export function SidePanel() {
   return (
-    <header className="hidden md:block">
+    <header className="hidden md:block md:group-has-[[data-auth-page]]/shell:hidden">
       <div className="sticky top-0 flex h-dvh flex-col items-center gap-2 overflow-y-auto px-2 py-3 xl:items-stretch xl:pr-6">
         <Logo />
         <nav aria-label="Primary" className="mt-1">

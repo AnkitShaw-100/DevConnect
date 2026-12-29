@@ -15,6 +15,7 @@ import { composerButton } from "@/components/feed/composer-button";
 import { EmojiPicker } from "@/components/feed/emoji-picker";
 import { GifPicker } from "@/components/feed/gif-picker";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { attempt } from "@/lib/attempt";
 import { cn } from "@/lib/utils";
 import { COMPOSE_HASH, focusComposer } from "@/lib/compose";
 import { LIMITS } from "@/lib/validation";
@@ -208,7 +209,7 @@ export function DbCreatePost({ user, onCreated }) {
     const images = pollActive ? [] : readyMedia.map((m) => m.url).filter(Boolean);
     const poll = pollActive ? { options: filledPollOptions } : undefined;
     startTransition(async () => {
-      const res = await createPostAction({ content, images, type: "TEXT", poll });
+      const res = await attempt(createPostAction({ content, images, type: "TEXT", poll }));
       if (res.ok) {
         onCreated?.(res.data);
         setContent("");

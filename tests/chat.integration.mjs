@@ -256,6 +256,44 @@ test("listFollowedUsers returns only messageable people the caller follows", asy
   assert.deepEqual(await chat.listFollowers(viewer), []);
 });
 
+test("listMessages without a position returns the newest page, oldest first", async () => {
+  const convo = await chat.createConversation(alice, { memberIds: [bob.id] });
+  await prisma.message.deleteMany({ where: { conversationId: convo.id } });
+  const start = Date.now() - 60 * 60_000;
+  await prisma.message.createMany({
+    data: Array.from({ length: 60 }, (_, i) => ({
+      conversationId: convo.id,
+      senderId: i % 2 ? alice.id : bob.id,
+      content: `n${i}`,
+      createdAt: new Date(start + i * 1000),
+    })),
+  });
+  const page = await chat.listMessages(alice, convo.id, {});
+  assert.deepEqual(page.map((m) => m.content), Array.from({ length: 50 }, (_, i) => `n${i + 10}`));
+});
+
+test("people who signed up with Google or GitHub can be found and messaged", async () => {
+  const oauth = await makeUser("oauth");
+  const corpus = await makeUser("corpus");
+  await prisma.user.updateMany({
+    where: { id: { in: [oauth.id, corpus.id] } },
+    data: { passwordHash: null },
+  });
+  await prisma.account.create({
+    data: { provider: "github", providerAccountId: `m20_${oauth.id}`, userId: oauth.id },
+  });
+  const viewer = await makeUser("viewer2");
+  await follow(viewer, oauth, corpus);
+
+  assert.deepEqual((await chat.listFollowedUsers(viewer)).map((u) => u.id), [oauth.id]);
+  assert.deepEqual((await chat.searchUsers(viewer, oauth.username)).map((u) => u.id), [oauth.id]);
+  assert.deepEqual(await chat.searchUsers(viewer, corpus.username), []);
+  await prisma.follow.deleteMany({ where: { followerId: viewer.id } });
+  await follow(oauth, viewer);
+  await follow(corpus, viewer);
+  assert.deepEqual((await chat.listFollowers(viewer)).map((u) => u.id), [oauth.id]);
+});
+
 test("deleting a user cascades their memberships and messages", async () => {
   const convo = await chat.createConversation(alice, { memberIds: [bob.id] });
   await chat.sendMessage(bob, convo.id, { content: "bye" });

@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { test, expect } from "./fixtures.mjs";
 import { hashPassword } from "../src/lib/password.js";
+import { runtimeDatabaseUrl } from "../src/lib/pooler-url.js";
 
 test.describe.configure({ mode: "serial", timeout: 120_000 });
 
@@ -21,7 +22,7 @@ const ben = { id: randomUUID(), username: `e2e_ben_${tag}`, name: `Ben ${tag}` }
 // would leave the accounts behind.
 async function query(sql, values) {
   for (let attempt = 1; ; attempt++) {
-    const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    const client = new pg.Client({ connectionString: runtimeDatabaseUrl(process.env.DATABASE_URL) });
     try {
       await client.connect();
       return await client.query(sql, values);
@@ -190,6 +191,61 @@ test("chat: the picker lists followed people and followers, finds @username, and
   await annPage.getByRole("button", { name: "Send message" }).click();
   // Ben's open thread picks up the reply by polling.
   await expect(benPage.getByRole("main").getByText("Hi Ben").first()).toBeVisible({ timeout: 30_000 });
+});
+
+test("chat: a message that lands just before you send yours still shows up", async () => {
+  const say = async (page, text) => {
+    await page.getByPlaceholder("Write a message…").fill(text);
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect(page.getByRole("main").getByText(text).last()).toBeVisible();
+  };
+  // Ann's thread hasn't checked for new messages when Ben's is saved.
+  const polls = "**/api/conversations/*/messages**";
+  await annPage.route(polls, (route) => route.abort());
+  await say(benPage, "Sent first");
+  await say(annPage, "Sent second");
+  await expect(annPage.getByRole("main").getByText("Sent first")).toHaveCount(0);
+  await expect(annPage.getByText("Connection lost. Trying again…")).toBeVisible();
+
+  await annPage.unroute(polls);
+  const lines = annPage.getByRole("main").getByText(/^Sent (first|second)$/);
+  await expect(lines).toHaveText(["Sent first", "Sent second"], { timeout: 15_000 });
+  await expect(annPage.getByText("Connection lost. Trying again…")).toHaveCount(0);
+});
+
+test("chat: a failed send or load says so, and never replaces the page", async () => {
+  const lost = (route) => (route.request().method() === "POST" ? route.abort() : route.fallback());
+  await annPage.route("**/messages", lost);
+  const box = annPage.getByPlaceholder("Write a message…");
+  await box.fill("Is this lost?");
+  await annPage.getByRole("button", { name: "Send message" }).click();
+  await expect(annPage.getByRole("main").getByRole("alert")).toContainText("Couldn't reach DevConnect");
+  await expect(box).toHaveValue("Is this lost?");
+  await annPage.unroute("**/messages", lost);
+
+  const polls = "**/api/conversations/*/messages**";
+  await annPage.route(polls, (route) => route.fulfill({ status: 500, json: {} }));
+  await open(annPage, "/messages");
+  await annPage.getByRole("main").getByRole("button", { name: ben.name }).click();
+  await expect(annPage.getByText("Couldn't load the messages. Trying again…")).toBeVisible();
+  await expect(annPage.getByText("No messages yet")).toHaveCount(0);
+  await annPage.unroute(polls);
+  await expect(annPage.getByRole("main").getByText("Hello from Ben").last()).toBeVisible({ timeout: 15_000 });
+});
+
+test("a server hiccup never makes a signed-in person look signed out", async () => {
+  const signUp = panel(annPage).locator("xpath=..").getByRole("link", { name: "Sign up" });
+  const account = annPage.getByRole("button", { name: "Account menu" }).filter({ visible: true });
+  await annPage.route("**/api/me", (route) => route.fulfill({ status: 500, json: {} }));
+  const refused = annPage.waitForResponse("**/api/me");
+  await open(annPage, "/");
+  await refused;
+  await expect(annPage.getByRole("heading", { name: /Welcome back/ })).toBeAttached();
+  await expect(signUp).toHaveCount(0);
+  await annPage.unroute("**/api/me");
+  await annPage.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(account).toBeVisible({ timeout: 15_000 });
+  await expect(signUp).toHaveCount(0);
 });
 
 test("home: the Following tab and the Post button in the left panel", async () => {

@@ -18,7 +18,7 @@ for (const url of unknownUrls) {
     await page.goto(url);
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page not found");
-    await expect(page.getByText("We couldn't find that page")).toBeVisible();
+    await expect(page.getByRole("main").getByText("We couldn't find that page")).toBeVisible();
     // Search engines are told not to index it. Next.js may emit the tag twice.
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute(
       "content",

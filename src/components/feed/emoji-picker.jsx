@@ -46,7 +46,7 @@ export function EmojiPicker({ onPick }) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="start" sideOffset={6} className="z-50">
-          <Popover.Popup className="overflow-hidden rounded-xl bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none">
+          <Popover.Popup className="overflow-hidden rounded-2xl bg-background text-foreground shadow-[0_0_24px] shadow-foreground/15 ring-1 ring-foreground/20 outline-none">
             {open && (
               <EmojiMartPanel
                 onPick={(emoji) => {

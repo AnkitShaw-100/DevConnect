@@ -1,15 +1,32 @@
 "use client";
 
-// Sign-in form. Calls Auth.js's client signIn() with the Credentials provider.
-// redirect:false so we can show an inline error instead of a full-page bounce.
-import { useState } from "react";
+// Sign-in: Google, GitHub, or email and password. redirect:false so a wrong
+// password shows an inline error instead of a full-page bounce.
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
+import { AuthField } from "@/components/auth/auth-field";
+import { AuthPage } from "@/components/auth/auth-page";
+import { OAuthButtons, OrDivider } from "@/components/auth/oauth-buttons";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { paths } from "@/lib/paths";
+
+// Why a Google or GitHub sign-in came back here (/login?error=...).
+const PROVIDER_ERRORS = {
+  EmailInUse: "That email already has a DevConnect account. Sign in with your password instead.",
+  AccessDenied: "Sign-in was cancelled.",
+};
+
+function ProviderError() {
+  const code = useSearchParams().get("error");
+  if (!code) return null;
+  return (
+    <p role="alert" className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+      {PROVIDER_ERRORS[code] ?? "That sign-in didn't work. Please try again."}
+    </p>
+  );
+}
 
 export function LoginForm() {
   const router = useRouter();
@@ -35,59 +52,47 @@ export function LoginForm() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[60vh] w-full max-w-sm flex-col justify-center py-8">
-      <Card size="default" className="gap-6 py-6 in-[main]:border-b-0">
-        <CardHeader className="text-center">
-          <CardTitle className="text-xl">Sign in to DevConnect</CardTitle>
-          <CardDescription>Welcome back. Enter your details to continue.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="email" className="text-sm font-medium text-foreground">
-                Email
-              </label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={values.email}
-                onChange={update("email")}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="password" className="text-sm font-medium text-foreground">
-                Password
-              </label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={values.password}
-                onChange={update("password")}
-              />
-            </div>
-            <Button type="submit" size="lg" disabled={pending} className="mt-1 w-full rounded-full">
-              {pending ? "Signing in…" : "Sign in"}
-            </Button>
-          </form>
-          <p className="mt-4 text-center text-sm text-muted-foreground">
-            New here?{" "}
-            <Link href="/register" className="font-medium text-foreground underline underline-offset-4">
-              Create an account
-            </Link>
+    <AuthPage title="Sign in to DevConnect">
+      {/* Read in the browser, so the page itself stays static. */}
+      <Suspense fallback={null}>
+        <ProviderError />
+      </Suspense>
+      <OAuthButtons />
+      <div className="my-4">
+        <OrDivider />
+      </div>
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
           </p>
-        </CardContent>
-      </Card>
-    </div>
+        )}
+        <AuthField
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          value={values.email}
+          onChange={update("email")}
+        />
+        <AuthField
+          id="password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          value={values.password}
+          onChange={update("password")}
+        />
+        <Button type="submit" variant="brand" disabled={pending} className="h-11 w-full rounded-full text-[15px] font-bold">
+          {pending ? "Signing in…" : "Sign in"}
+        </Button>
+      </form>
+      <p className="mt-10 text-[15px] text-muted-foreground">
+        Don&apos;t have an account?{" "}
+        <Link href="/register" className="text-brand-soft-foreground hover:underline focus-visible:underline focus-visible:outline-none">
+          Sign up
+        </Link>
+      </p>
+    </AuthPage>
   );
 }

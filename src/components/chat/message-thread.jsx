@@ -1,7 +1,7 @@
 "use client";
 
 // One conversation's message thread (Milestone 20). Polls for new messages
-// (incremental, via ?after=<lastId>) while open, marks the conversation read,
+// (incremental, via ?after=<message id>) while open, marks the conversation read,
 // and sends messages optimistically. Reads are plain fetches; the send is a
 // server action. Polling is the transport (no websockets), consistent with the
 // notification bell.
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { EmojiPicker } from "@/components/feed/emoji-picker";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { attempt } from "@/lib/attempt";
 import { cn } from "@/lib/utils";
 import { LIMITS } from "@/lib/validation";
 import { formatDay, formatTime } from "@/lib/format";
@@ -22,6 +23,31 @@ import { ConversationAvatar } from "./conversation-avatar";
 
 const POLL_MS = 3000;
 const RUN_GAP_MS = 5 * 60_000;
+// Each poll looks this far behind the newest message it has seen, because two
+// people sending at once can be saved slightly out of order.
+const OVERLAP_MS = 15_000;
+const PAGE_SIZE = 50; // what the API returns at most
+
+// Adds messages we don't have yet, keeping the thread in time order.
+function mergeMessages(current, incoming) {
+  const have = new Set(current.map((m) => m.id));
+  const fresh = incoming.filter((m) => !have.has(m.id));
+  if (fresh.length === 0) return current;
+  return [...current, ...fresh].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+}
+
+// Where the next poll starts: the last message fetched that is safely old. Only
+// ever from messages the server listed. Starting from one we just sent would skip
+// anything the other person wrote moments before it.
+function nextCursor(listed) {
+  if (listed.length === 0) return null;
+  const newest = listed[listed.length - 1];
+  const limit = new Date(newest.createdAt) - OVERLAP_MS;
+  const settled = listed.findLast((m) => new Date(m.createdAt) <= limit);
+  if (settled) return settled.id;
+  // A full page of very recent messages: move on, or the next poll repeats it.
+  return listed.length >= PAGE_SIZE ? newest.id : null;
+}
 
 // Messages from one person within a few minutes read as one block: the name
 // shows on the first, the photo and time on the last.
@@ -121,9 +147,11 @@ export function MessageThread({ conversation, onBack, onActivity }) {
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
+  const [offline, setOffline] = useState(false); // the last poll failed
   const [pending, startTransition] = useTransition();
   const scrollRef = useRef(null);
-  const lastIdRef = useRef(null);
+  const cursorRef = useRef(null); // message id the next poll starts after
+  const pollingRef = useRef(false);
   const inputRef = useRef(null);
 
   const scrollToBottom = useCallback(() => {
@@ -131,47 +159,40 @@ export function MessageThread({ conversation, onBack, onActivity }) {
     if (el) el.scrollTop = el.scrollHeight;
   }, []);
 
-  // Fetch newer messages only (after the last id we hold). `reset` reloads the
-  // whole thread when the open conversation changes.
-  const poll = useCallback(
-    async (reset = false) => {
-      const after = reset ? "" : lastIdRef.current;
-      const qs = after ? `?after=${encodeURIComponent(after)}` : "";
-      try {
-        const res = await fetch(`/api/conversations/${conversationId}/messages${qs}`, {
-          cache: "no-store",
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        const incoming = data.messages ?? [];
-        if (reset) {
-          setMessages(incoming);
-        } else if (incoming.length > 0) {
-          setMessages((current) => {
-            const have = new Set(current.map((m) => m.id));
-            const merged = [...current];
-            for (const m of incoming) if (!have.has(m.id)) merged.push(m);
-            return merged;
-          });
-        }
-        if (incoming.length > 0) lastIdRef.current = incoming[incoming.length - 1].id;
-      } finally {
-        if (reset) setLoading(false);
-      }
-    },
-    [conversationId]
-  );
+  // Fetch newer messages and add them. Until one succeeds the thread stays in its
+  // loading state: a failure must never look like an empty conversation.
+  const poll = useCallback(async () => {
+    if (pollingRef.current) return; // a slow one is still on its way
+    pollingRef.current = true;
+    const after = cursorRef.current;
+    const qs = after ? `?after=${encodeURIComponent(after)}` : "";
+    try {
+      const res = await fetch(`/api/conversations/${conversationId}/messages${qs}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) throw new Error("Request failed");
+      const { messages: listed = [] } = await res.json();
+      cursorRef.current = nextCursor(listed) ?? after;
+      setMessages((current) => mergeMessages(current, listed));
+      setLoading(false);
+      setOffline(false);
+    } catch {
+      setOffline(true); // the next poll tries again
+    } finally {
+      pollingRef.current = false;
+    }
+  }, [conversationId]);
 
   // ChatApp remounts this (key={conversation.id}) per conversation, so initial
   // state (loading=true, no messages) is already correct — just load + poll.
   useEffect(() => {
-    poll(true);
-    const timer = setInterval(() => poll(false), POLL_MS);
-    const onFocus = () => poll(false);
-    window.addEventListener("focus", onFocus);
+    const first = setTimeout(poll, 0);
+    const timer = setInterval(poll, POLL_MS);
+    window.addEventListener("focus", poll);
     return () => {
+      clearTimeout(first);
       clearInterval(timer);
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", poll);
     };
   }, [poll]);
 
@@ -218,12 +239,9 @@ export function MessageThread({ conversation, onBack, onActivity }) {
     setError("");
     setDraft("");
     startTransition(async () => {
-      const res = await sendMessageAction(conversationId, { content });
+      const res = await attempt(sendMessageAction(conversationId, { content }));
       if (res.ok && res.data) {
-        setMessages((current) =>
-          current.some((m) => m.id === res.data.id) ? current : [...current, res.data]
-        );
-        lastIdRef.current = res.data.id;
+        setMessages((current) => mergeMessages(current, [res.data]));
         onActivity?.();
       } else {
         setDraft(content); // restore so the text isn't lost
@@ -250,8 +268,13 @@ export function MessageThread({ conversation, onBack, onActivity }) {
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
         {loading ? (
-          <div className="flex h-full items-center justify-center">
+          <div className="flex h-full flex-col items-center justify-center gap-3">
             <Loader2 className="size-5 animate-spin text-muted-foreground" />
+            {offline && (
+              <p role="status" className="text-sm text-muted-foreground">
+                Couldn&apos;t load the messages. Trying again…
+              </p>
+            )}
           </div>
         ) : messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
@@ -265,6 +288,11 @@ export function MessageThread({ conversation, onBack, onActivity }) {
       </div>
 
       <form onSubmit={send} className="border-t border-border p-3">
+        {offline && !loading && (
+          <p role="status" className="mb-2 text-xs text-muted-foreground">
+            Connection lost. Trying again…
+          </p>
+        )}
         {error && (
           <p role="alert" className="mb-2 text-xs text-destructive">
             {error}

@@ -58,8 +58,12 @@ export function ChatApp({ initialConversations, initialContacts }) {
   }, []);
 
   useEffect(() => {
-    // Coming back to this page can show a cached copy from before a new follow.
-    const first = setTimeout(refreshContacts, 0);
+    // Coming back to this page can show a cached copy from before a new follow
+    // or message.
+    const first = setTimeout(() => {
+      refreshList();
+      refreshContacts();
+    }, 0);
     const timer = setInterval(refreshList, LIST_POLL_MS);
     const onFocus = () => {
       refreshList();

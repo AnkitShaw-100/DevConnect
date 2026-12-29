@@ -9,7 +9,8 @@
 export const authConfig = {
   trustHost: true,
   session: { strategy: "jwt" },
-  pages: { signIn: "/login" },
+  // Failed provider sign-ins come back to /login?error=..., which explains them.
+  pages: { signIn: "/login", error: "/login" },
   callbacks: {
     // Copy our own fields onto the token at sign-in so the session carries them
     // without a database lookup.

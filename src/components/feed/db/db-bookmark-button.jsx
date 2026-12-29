@@ -5,6 +5,7 @@
 import { useState, useTransition } from "react";
 import { Bookmark } from "lucide-react";
 import { ActionButton } from "@/components/shared/action-button";
+import { attempt } from "@/lib/attempt";
 import { bookmarkPostAction, unbookmarkPostAction } from "@/app/actions";
 
 export function DbBookmarkButton({ postId, initialBookmarked = false, onChange }) {
@@ -16,7 +17,7 @@ export function DbBookmarkButton({ postId, initialBookmarked = false, onChange }
     const next = !bookmarked;
     setBookmarked(next);
     startTransition(async () => {
-      const res = next ? await bookmarkPostAction(postId) : await unbookmarkPostAction(postId);
+      const res = next ? await attempt(bookmarkPostAction(postId)) : await attempt(unbookmarkPostAction(postId));
       if (res.ok && res.data) {
         setBookmarked(res.data.bookmarkedByViewer);
         onChange?.(res.data.bookmarkedByViewer);

@@ -29,6 +29,20 @@ async function requireMembership(conversationId, userId) {
   return membership;
 }
 
+// Unread messages per conversation, as a Map (absent = none), in one query:
+// messages from others since the user last read each chat.
+async function unreadByConversation(userId) {
+  const rows = await prisma.$queryRaw`
+    SELECT msg."conversationId" AS id, COUNT(*)::int AS unread
+    FROM "ConversationMember" me
+    JOIN "Message" msg ON msg."conversationId" = me."conversationId"
+    WHERE me."userId" = ${userId}
+      AND msg."senderId" <> ${userId}
+      AND (me."lastReadAt" IS NULL OR msg."createdAt" > me."lastReadAt")
+    GROUP BY msg."conversationId"`;
+  return new Map(rows.map((row) => [row.id, row.unread]));
+}
+
 // Count messages from OTHER people after the viewer's lastReadAt (null = never
 // read, so everything from others counts).
 function unreadWhere(conversationId, userId, lastReadAt) {
@@ -49,40 +63,27 @@ const conversationInclude = {
 // last message and the viewer's unread count. A 1:1 chat nobody has written in
 // yet is left out, so just opening someone's chat never shows up in their inbox.
 export async function listConversations(user) {
-  const memberships = await prisma.conversationMember.findMany({
-    where: {
-      userId: user.id,
-      conversation: { OR: [{ isGroup: true }, { messages: { some: {} } }] },
-    },
-    select: { lastReadAt: true, conversation: { include: conversationInclude } },
-    orderBy: { conversation: { updatedAt: "desc" } },
-  });
+  const [memberships, unread] = await Promise.all([
+    prisma.conversationMember.findMany({
+      where: {
+        userId: user.id,
+        conversation: { OR: [{ isGroup: true }, { messages: { some: {} } }] },
+      },
+      select: { conversation: { include: conversationInclude } },
+      orderBy: { conversation: { updatedAt: "desc" } },
+    }),
+    unreadByConversation(user.id),
+  ]);
 
-  const unreadCounts = await Promise.all(
-    memberships.map((m) =>
-      prisma.message.count({ where: unreadWhere(m.conversation.id, user.id, m.lastReadAt) })
-    )
-  );
-
-  return memberships.map((m, i) =>
-    serializeConversation(m.conversation, user.id, { unreadCount: unreadCounts[i] })
+  return memberships.map(({ conversation }) =>
+    serializeConversation(conversation, user.id, { unreadCount: unread.get(conversation.id) ?? 0 })
   );
 }
 
 // How many conversations have messages the user hasn't opened — the Messages
 // badge. Chats, not messages: each one stays counted until it is opened.
 export async function unreadConversationCount(user) {
-  const memberships = await prisma.conversationMember.findMany({
-    where: { userId: user.id },
-    select: { conversationId: true, lastReadAt: true },
-  });
-  if (memberships.length === 0) return 0;
-  const counts = await Promise.all(
-    memberships.map((m) =>
-      prisma.message.count({ where: unreadWhere(m.conversationId, user.id, m.lastReadAt) })
-    )
-  );
-  return counts.filter((count) => count > 0).length;
+  return (await unreadByConversation(user.id)).size;
 }
 
 // One conversation's header + membership (the viewer must belong to it).
@@ -99,8 +100,8 @@ export async function getConversation(user, conversationId) {
   return serializeConversation(conversation, user.id, { unreadCount });
 }
 
-// Messages in a conversation, oldest-first. For polling, pass `after` (the id of
-// the last message the client already has) to fetch only newer ones.
+// Messages in a conversation, oldest-first: the newest page, or, for polling, the
+// ones after the message whose id is `after`.
 export async function listMessages(user, conversationId, { after, limit = MESSAGE_PAGE } = {}) {
   await requireMembership(conversationId, user.id);
   const take = Math.min(Math.max(Number(limit) || MESSAGE_PAGE, 1), 100);
@@ -117,10 +118,11 @@ export async function listMessages(user, conversationId, { after, limit = MESSAG
 
   const messages = await prisma.message.findMany({
     where: { conversationId, ...(afterDate ? { createdAt: { gt: afterDate } } : {}) },
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: afterDate ? "asc" : "desc" },
     take,
     include: { sender: true },
   });
+  if (!afterDate) messages.reverse();
   return messages.map((m) => serializeMessage(m, user.id));
 }
 
@@ -242,13 +244,17 @@ const pickerSelect = {
   image: true,
 };
 
+// Accounts somebody can sign in to, with a password or with Google / GitHub.
+// Imported corpus accounts have neither, so they could never reply.
+const canSignIn = { OR: [{ passwordHash: { not: null } }, { accounts: { some: {} } }] };
+
 // The picker's default list: people the caller follows, by name. Like
 // searchUsers it skips login-less corpus accounts, which could never reply.
 // Followers the caller doesn't follow back are listed separately
 // (listFollowers), so a new account with no follows still sees people it knows.
 export async function listFollowedUsers(user, { limit = 50 } = {}) {
   const follows = await prisma.follow.findMany({
-    where: { followerId: user.id, following: { passwordHash: { not: null } } },
+    where: { followerId: user.id, following: canSignIn },
     select: { following: { select: pickerSelect } },
     orderBy: { following: { name: "asc" } },
     take: Math.min(Math.max(Number(limit) || 50, 1), 100),
@@ -260,7 +266,7 @@ export async function listFollowers(user, { limit = 50 } = {}) {
   const follows = await prisma.follow.findMany({
     where: {
       followingId: user.id,
-      follower: { passwordHash: { not: null }, followers: { none: { followerId: user.id } } },
+      follower: { ...canSignIn, followers: { none: { followerId: user.id } } },
     },
     select: { follower: { select: pickerSelect } },
     orderBy: { follower: { name: "asc" } },
@@ -270,7 +276,7 @@ export async function listFollowers(user, { limit = 50 } = {}) {
 }
 
 // User picker for starting a conversation: real users matching `query` by
-// username or name, excluding the caller. Login-less corpus users (no password)
+// username or name, excluding the caller. Login-less corpus users
 // are excluded so you can only message accounts that can actually read a DM.
 // `canMessage` is false for people the caller has no follow link with.
 export async function searchUsers(user, query, { limit = 8 } = {}) {
@@ -279,7 +285,7 @@ export async function searchUsers(user, query, { limit = 8 } = {}) {
   const users = await prisma.user.findMany({
     where: {
       id: { not: user.id },
-      passwordHash: { not: null },
+      AND: canSignIn,
       OR: [
         { username: { contains: q, mode: "insensitive" } },
         { name: { contains: q, mode: "insensitive" } },

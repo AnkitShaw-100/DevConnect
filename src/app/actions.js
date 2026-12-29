@@ -124,12 +124,14 @@ export async function votePollAction(pollId, optionId) {
 // Chat / messaging (Milestone 20). Mutations re-resolve the user, re-validate,
 // and enforce membership in the service. Reads (inbox/thread polling) are GET
 // route handlers, not actions.
+// The open chat keeps itself up to date, so these don't re-render the page: that
+// made every message wait for the whole inbox to load again.
 export async function sendMessageAction(conversationId, input) {
-  return run((user) => sendMessage(user, conversationId, input), [paths.messages], RL.message);
+  return run((user) => sendMessage(user, conversationId, input), [], RL.message);
 }
 
 export async function markConversationReadAction(conversationId) {
-  return run((user) => markRead(user, conversationId), [paths.messages]);
+  return run((user) => markRead(user, conversationId), []);
 }
 
 export async function createConversationAction(input) {

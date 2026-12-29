@@ -65,7 +65,7 @@ export function GifPicker({ onPick, disabled }) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="start" sideOffset={6} className="z-50">
-          <Popover.Popup className="w-[22rem] max-w-[90vw] rounded-xl bg-popover p-2 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none">
+          <Popover.Popup className="w-[22rem] max-w-[90vw] rounded-2xl bg-background p-3 text-foreground shadow-[0_0_24px] shadow-foreground/15 ring-1 ring-foreground/20 outline-none">
             <div className="relative mb-2">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <input

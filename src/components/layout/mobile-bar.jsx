@@ -7,7 +7,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 // takes over.
 export function MobileBar() {
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-background/90 px-4 backdrop-blur md:hidden">
+    <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-background/90 px-4 backdrop-blur group-has-[[data-auth-page]]/shell:hidden md:hidden">
       <MobileNav />
       <Logo />
       <div className="ml-auto flex shrink-0 items-center gap-1">

@@ -19,6 +19,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { attempt } from "@/lib/attempt";
 import { LIMITS } from "@/lib/validation";
 import { createConversationAction } from "@/app/actions";
 
@@ -174,10 +175,10 @@ export function NewMessageDialog({ contacts, refreshContacts, onCreated }) {
     if (selected.length === 0 || pending) return;
     setError("");
     startTransition(async () => {
-      const res = await createConversationAction({
+      const res = await attempt(createConversationAction({
         memberIds: selected.map((u) => u.id),
         title: isGroup ? title : "",
-      });
+      }));
       if (res.ok && res.data) {
         setOpen(false);
         onCreated?.(res.data);
