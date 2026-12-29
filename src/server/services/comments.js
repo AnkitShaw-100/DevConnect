@@ -1,6 +1,7 @@
-// Comment service: comments on a post, replies to them, and reactions.
+// Comment service: comments on a post, replies to them, and likes. Likes
+// are CommentReaction rows of type LIKE, the only reaction the app offers.
 import { prisma } from "../../lib/db.js";
-import { createCommentSchema, parse, reactionSchema } from "../../lib/schemas.js";
+import { createCommentSchema, editCommentSchema, parse } from "../../lib/schemas.js";
 import { forbidden, notFound } from "../errors.js";
 import { serializeComment } from "../serialize.js";
 import { createNotification } from "./notifications.js";
@@ -10,8 +11,8 @@ async function assertPostExists(postId) {
   if (!post) throw notFound("Post not found.");
 }
 
-// A post's comments and replies, oldest first, with how many of each reaction
-// they have and the viewer's own (viewer null = signed out).
+// A post's comments and replies, oldest first, with their likes and
+// whether the viewer is among them (viewer null = signed out).
 export async function listComments(postId, viewer = null) {
   await assertPostExists(postId);
   const [comments, groups, mine] = await Promise.all([
@@ -21,25 +22,24 @@ export async function listComments(postId, viewer = null) {
       include: { author: true },
     }),
     prisma.commentReaction.groupBy({
-      by: ["commentId", "type"],
+      by: ["commentId"],
       where: { comment: { postId } },
       _count: true,
     }),
     viewer
       ? prisma.commentReaction.findMany({
           where: { userId: viewer.id, comment: { postId } },
-          select: { commentId: true, type: true },
+          select: { commentId: true },
         })
       : [],
   ]);
 
-  const reactions = {};
-  for (const { commentId, type, _count } of groups) (reactions[commentId] ??= {})[type] = _count;
-  const own = new Map(mine.map((row) => [row.commentId, row.type]));
+  const likes = new Map(groups.map((group) => [group.commentId, group._count]));
+  const liked = new Set(mine.map((row) => row.commentId));
   return comments.map((comment) =>
     serializeComment(comment, {
-      reactions: reactions[comment.id],
-      viewerReaction: own.get(comment.id),
+      likes: likes.get(comment.id),
+      likedByViewer: liked.has(comment.id),
     })
   );
 }
@@ -52,6 +52,9 @@ export async function addComment(author, postId, input) {
   const parent = data.parentId ? await commentOrThrow(data.parentId) : null;
   // Same answer as for a missing one: a reply can't reach into another post.
   if (parent && parent.postId !== postId) throw notFound("Comment not found.");
+
+  // To add to your own comment, you edit it.
+  if (parent?.authorId === author.id) throw forbidden("You can't reply to your own comment.");
 
   // Comment + notifications together: they carry the comment id, so deleting the
   // comment later takes them away too (undo-consistency).
@@ -80,30 +83,21 @@ async function commentOrThrow(commentId) {
   return comment;
 }
 
-// --- Reactions (Milestone 22) -----------------------------------------------
-async function reactionState(commentId, userId) {
-  const [groups, mine] = await Promise.all([
-    prisma.commentReaction.groupBy({ by: ["type"], where: { commentId }, _count: true }),
-    prisma.commentReaction.findUnique({
-      where: { userId_commentId: { userId, commentId } },
-      select: { type: true },
-    }),
+// --- Likes (Milestone 22) ---------------------------------------------------
+async function likeState(commentId, userId) {
+  const [likes, mine] = await Promise.all([
+    prisma.commentReaction.count({ where: { commentId } }),
+    prisma.commentReaction.count({ where: { userId, commentId } }),
   ]);
-  return {
-    commentId,
-    reactions: Object.fromEntries(groups.map((group) => [group.type, group._count])),
-    viewerReaction: mine?.type ?? null,
-  };
+  return { commentId, likes, likedByViewer: mine > 0 };
 }
 
-// One reaction per person; reacting again changes it. Notifies only the first
-// time, like likePost.
-export async function reactToComment(user, commentId, input = {}) {
-  const { type } = parse(reactionSchema, input);
+// Idempotent, and notifies only the first time, like likePost.
+export async function likeComment(user, commentId) {
   const comment = await commentOrThrow(commentId);
   await prisma.$transaction(async (tx) => {
     const { count } = await tx.commentReaction.createMany({
-      data: { userId: user.id, commentId, type },
+      data: { userId: user.id, commentId, type: "LIKE" },
       skipDuplicates: true,
     });
     if (count > 0) {
@@ -114,14 +108,12 @@ export async function reactToComment(user, commentId, input = {}) {
         postId: comment.postId,
         commentId,
       });
-    } else {
-      await tx.commentReaction.updateMany({ where: { userId: user.id, commentId }, data: { type } });
     }
   });
-  return reactionState(commentId, user.id);
+  return likeState(commentId, user.id);
 }
 
-export async function removeCommentReaction(user, commentId) {
+export async function unlikeComment(user, commentId) {
   await commentOrThrow(commentId);
   await prisma.$transaction([
     prisma.commentReaction.deleteMany({ where: { userId: user.id, commentId } }), // no error if absent
@@ -129,7 +121,22 @@ export async function removeCommentReaction(user, commentId) {
       where: { actorId: user.id, commentId, type: "COMMENT_REACTION" },
     }),
   ]);
-  return reactionState(commentId, user.id);
+  return likeState(commentId, user.id);
+}
+
+// Only its author can change what a comment says: moderators may delete, not
+// put words in someone's mouth.
+export async function editComment(user, commentId, input) {
+  const { content } = parse(editCommentSchema, input);
+  const comment = await commentOrThrow(commentId);
+  if (comment.authorId !== user.id) throw forbidden("You can only edit your own comments.");
+  // `deletedAt` again, so an edit never refills a comment deleted meanwhile.
+  const { count } = await prisma.comment.updateMany({
+    where: { id: commentId, deletedAt: null },
+    data: { content },
+  });
+  if (count === 0) throw notFound("Comment not found.");
+  return { id: commentId, content };
 }
 
 // Delete a comment. The comment's author can delete their own; the author of

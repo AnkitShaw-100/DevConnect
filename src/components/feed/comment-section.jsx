@@ -1,48 +1,38 @@
-import Link from "next/link";
-import { CommentForm } from "@/components/feed/comment-form";
-import { UserAvatar } from "@/components/shared/user-avatar";
-import { paths } from "@/lib/paths";
+import { CommentComposer } from "@/components/feed/comment-composer";
+import { CommentRow, commentsBleed } from "@/components/feed/comment-row";
+import { currentUser } from "@/data/current-user";
+import { cn } from "@/lib/utils";
 
-function Comment({ comment }) {
-  const { author } = comment;
-  return (
-    <li className="flex items-start gap-3">
-      <UserAvatar user={author} />
-      <div className="min-w-0 flex-1 rounded-lg bg-muted/50 px-3 py-2">
-        <p className="flex flex-wrap items-baseline gap-x-2 text-xs">
-          <Link
-            href={paths.developer(author.username)}
-            className="font-semibold text-foreground hover:underline focus-visible:underline focus-visible:outline-none"
-          >
-            {author.name}
-          </Link>
-          <span className="text-muted-foreground">{comment.timestamp}</span>
-        </p>
-        <p className="mt-0.5 text-sm break-words text-foreground">{comment.content}</p>
-      </div>
-    </li>
-  );
-}
-
-// List + form. Rendered by PostActions (a Client Component), so it runs in
+// Box + list. Rendered by PostActions (a Client Component), so it runs in
 // the browser too; it has no hooks of its own.
 export function CommentSection({ id, comments, onAdd }) {
   return (
-    <section
-      id={id}
-      aria-label="Comments"
-      className="space-y-4 border-t border-border py-4"
-    >
+    <section id={id} aria-label="Comments" className={cn(commentsBleed, "mt-1 border-t border-border")}>
+      <CommentComposer
+        label="Write a comment"
+        placeholder="Write a comment"
+        submitLabel="Comment"
+        user={currentUser}
+        autoFocus
+        onSubmit={(content) => {
+          onAdd(content);
+          return "";
+        }}
+        className="border-b border-border px-4 py-3"
+      />
       {comments.length > 0 ? (
-        <ul className="space-y-3">
+        <ul>
           {comments.map((comment) => (
-            <Comment key={comment.id} comment={comment} />
+            <li key={comment.id} className="border-b border-border last:border-b-0">
+              <CommentRow author={comment.author} time={comment.timestamp}>
+                <p className="pb-1 text-sm break-words text-foreground">{comment.content}</p>
+              </CommentRow>
+            </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">No comments yet. Start the conversation.</p>
+        <p className="px-4 py-8 text-center text-sm text-muted-foreground">No comments yet. Start the conversation.</p>
       )}
-      <CommentForm onSubmit={onAdd} />
     </section>
   );
 }

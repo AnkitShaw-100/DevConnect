@@ -6,7 +6,7 @@
 //     author: true,
 //     tags: true,
 //     _count: { select: { likes: true, comments: true } },
-//     likes:     { where: { userId: viewerId }, select: { type: true } },
+//     likes:     { where: { userId: viewerId }, select: { userId: true } },
 //     bookmarks: { where: { userId: viewerId }, select: { userId: true } },
 //   }
 
@@ -37,8 +37,7 @@ export function serializePoll(poll) {
   };
 }
 
-// `reactions`: how many of each type, e.g. { LIKE: 3 } (see serializePosts).
-export function serializePost(post, reactions = {}) {
+export function serializePost(post) {
   return {
     id: post.id,
     content: post.content,
@@ -55,15 +54,13 @@ export function serializePost(post, reactions = {}) {
     // `likes`/`bookmarks` are included filtered to the viewer, so a non-empty
     // array means the viewer liked / bookmarked this post.
     likedByViewer: (post.likes?.length ?? 0) > 0,
-    reactions,
-    viewerReaction: post.likes?.[0]?.type ?? null,
     bookmarkedByViewer: (post.bookmarks?.length ?? 0) > 0,
   };
 }
 
 // A deleted comment that still has replies is only a placeholder: who wrote it
 // and what it said are not sent.
-export function serializeComment(comment, { reactions = {}, viewerReaction = null } = {}) {
+export function serializeComment(comment, { likes = 0, likedByViewer = false } = {}) {
   const deleted = Boolean(comment.deletedAt);
   return {
     id: comment.id,
@@ -72,8 +69,8 @@ export function serializeComment(comment, { reactions = {}, viewerReaction = nul
     content: deleted ? "" : comment.content,
     createdAt: comment.createdAt.toISOString(),
     author: deleted ? null : serializeUser(comment.author),
-    reactions: deleted ? {} : reactions,
-    viewerReaction: deleted ? null : viewerReaction,
+    likes: deleted ? 0 : likes,
+    likedByViewer: !deleted && likedByViewer,
   };
 }
 

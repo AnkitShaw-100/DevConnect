@@ -5,7 +5,8 @@
 // key (userId, postId) dedupes at the database level.
 import { prisma } from "../../lib/db.js";
 import { notFound } from "../errors.js";
-import { postInclude, serializePosts } from "./posts.js";
+import { serializePost } from "../serialize.js";
+import { postInclude } from "./posts.js";
 
 async function assertPostExists(postId) {
   const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true } });
@@ -47,5 +48,5 @@ export async function listBookmarkedPosts(user, { limit = 20 } = {}) {
     take,
     include: { post: { include: postInclude(user.id) } },
   });
-  return serializePosts(rows.map((row) => row.post));
+  return rows.map((row) => serializePost(row.post));
 }

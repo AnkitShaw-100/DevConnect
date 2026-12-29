@@ -2,7 +2,6 @@
 // handlers and Server Actions parse untrusted input through these before it
 // reaches the database. The client's own lib/validation.js gives instant form
 // feedback; the server never trusts it and re-validates here.
-import { REACTION_TYPES } from "./reactions.js";
 import { z } from "zod";
 import { LIMITS, POST_TYPES } from "./validation.js";
 import { badRequest } from "../server/errors.js";
@@ -75,10 +74,6 @@ export const updatePostSchema = z.object({
   type: postType.optional(),
 });
 
-export const reactionSchema = z.object({
-  type: z.enum(REACTION_TYPES, "Unknown reaction.").default("LIKE"),
-});
-
 // --- Chat / messaging (Milestone 20) ----------------------------------------
 // A short opaque id (cuid). Just a shape guard; the service verifies each id
 // names a real user and that the caller is allowed to use it.
@@ -89,6 +84,8 @@ export const createCommentSchema = z.object({
   content: content(LIMITS.commentLength).min(1, "Required."),
   parentId: id.nullish(),
 });
+
+export const editCommentSchema = createCommentSchema.pick({ content: true });
 
 export const sendMessageSchema = z.object({
   content: content(LIMITS.messageLength).min(1, "Required."),

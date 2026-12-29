@@ -37,7 +37,7 @@ export function DbPostCard({ post, viewerUsername, thread }) {
           <UserAvatar user={post.author} size="lg" />
         </Link>
         <div className="min-w-0 flex-1">
-        <header className="flex items-center gap-1 text-sm">
+        <header className="flex items-center gap-1 text-[15px]">
           <Link
             href={profile}
             className="relative z-10 truncate font-bold text-foreground hover:underline focus-visible:underline focus-visible:outline-none"
@@ -68,7 +68,7 @@ export function DbPostCard({ post, viewerUsername, thread }) {
 
         <div>
           {post.content && (
-            <p className={cn("mt-0.5 leading-relaxed break-words whitespace-pre-line text-foreground", detail ? "text-base" : "text-sm")}>
+            <p className={cn("mt-0.5 leading-relaxed break-words whitespace-pre-line text-foreground", detail ? "text-base" : "text-[15px]")}>
               {splitHashtags(post.content).map((part, index) =>
                 part.tag ? (
                   <span key={index} className="text-muted-foreground">

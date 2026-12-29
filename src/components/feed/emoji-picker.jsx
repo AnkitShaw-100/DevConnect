@@ -9,6 +9,7 @@ import dynamic from "next/dynamic";
 import { Popover } from "@base-ui/react/popover";
 import { Smile } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 // Lazy, client-only: avoids SSR (emoji-mart touches the DOM) and keeps the
 // dataset out of the first load.
@@ -25,7 +26,7 @@ const EmojiMartPanel = dynamic(() => import("@/components/feed/emoji-mart-panel"
  * Emoji button + popover. Picking an emoji calls `onPick(emoji)` (the native
  * unicode character) and closes the popover; focus returns to the button.
  */
-export function EmojiPicker({ onPick }) {
+export function EmojiPicker({ onPick, className }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -36,7 +37,7 @@ export function EmojiPicker({ onPick }) {
             type="button"
             variant="ghost"
             size="icon-lg"
-            className="rounded-full text-brand-soft-foreground hover:bg-brand-soft hover:text-brand-soft-foreground"
+            className={cn("rounded-full text-brand-soft-foreground hover:bg-brand-soft hover:text-brand-soft-foreground", className)}
             aria-label="Add emoji"
             title="Add emoji"
           />

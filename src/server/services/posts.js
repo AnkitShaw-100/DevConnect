@@ -32,23 +32,11 @@ export function postInclude(viewerId) {
     },
     ...(viewerId
       ? {
-          likes: { where: { userId: viewerId }, select: { type: true } },
+          likes: { where: { userId: viewerId }, select: { userId: true } },
           bookmarks: { where: { userId: viewerId }, select: { userId: true } },
         }
       : {}),
   };
-}
-
-// Rows fetched with postInclude, as JSON, with how many of each reaction each
-// has: one query for the whole list, and none when nothing has a reaction.
-export async function serializePosts(rows) {
-  const ids = rows.filter((row) => row._count.likes > 0).map((row) => row.id);
-  const groups = ids.length
-    ? await prisma.like.groupBy({ by: ["postId", "type"], where: { postId: { in: ids } }, _count: true })
-    : [];
-  const reactions = new Map(ids.map((id) => [id, {}]));
-  for (const { postId, type, _count } of groups) reactions.get(postId)[type] = _count;
-  return rows.map((row) => serializePost(row, reactions.get(row.id)));
 }
 
 const slugify = (label) => label.toLowerCase().replace(/\s+/g, "-");
@@ -75,7 +63,7 @@ export async function listFeed(viewer, { cursor, limit = FEED_LIMIT } = {}) {
   const hasMore = posts.length > take;
   const page = hasMore ? posts.slice(0, take) : posts;
   return {
-    posts: await serializePosts(page),
+    posts: page.map(serializePost),
     nextCursor: hasMore ? page[page.length - 1].id : null,
   };
 }
@@ -90,13 +78,13 @@ export async function listByAuthor(viewer, username, { limit = 20 } = {}) {
     take,
     include: postInclude(viewer?.id ?? null),
   });
-  return serializePosts(posts);
+  return posts.map(serializePost);
 }
 
 export async function getPost(viewer, id) {
   const post = await prisma.post.findUnique({ where: { id }, include: postInclude(viewer?.id ?? null) });
   if (!post) throw notFound("Post not found.");
-  return (await serializePosts([post]))[0];
+  return serializePost(post);
 }
 
 export async function createPost(author, input) {
@@ -142,7 +130,7 @@ export async function updatePost(user, id, input) {
     },
     include: postInclude(user.id),
   });
-  return (await serializePosts([post]))[0];
+  return serializePost(post);
 }
 
 // Content-management overview: how many posts of each type exist. Returns an

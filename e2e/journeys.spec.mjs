@@ -338,34 +338,71 @@ test("post page: open, like and comment there, and the numbers match everywhere"
   await visitor.context().close();
 });
 
-test("reactions: pick one on a post and a comment, change it, and take it back", async () => {
+test("likes: like a post and a comment, and take it back", async () => {
   const content = `Journey post ${tag}`;
   await open(benPage, `/developers/${ann.username}`);
   const post = benPage.getByRole("main").getByRole("article").filter({ hasText: content });
   await post.getByText(content).click({ force: true });
   await expect(benPage).toHaveURL(/\/posts\//);
 
-  // Hovering the heart offers the other reactions.
   await post.getByRole("button", { name: "Like post" }).hover();
-  const menu = benPage.getByRole("dialog", { name: "Choose a reaction" });
-  await menu.getByRole("button", { name: "Celebrate" }).click();
-  await expect(menu).toHaveCount(0);
-  const mine = post.getByRole("button", { name: "Remove your Celebrate reaction from post" });
-  await expect(mine).toBeEnabled();
-  await expect(mine).toContainText("1");
+  await post.getByRole("button", { name: "Like post" }).click();
+  await expect(post.getByRole("button", { name: "Unlike post" })).toBeEnabled();
+  await expect(benPage.getByRole("dialog")).toHaveCount(0); // a heart, with no menu of reactions
 
-  // The keyboard gets there too.
   const comment = post.getByRole("listitem").filter({ hasText: "Nice one" });
-  await comment.getByRole("button", { name: /^More reactions to/ }).press("Enter");
-  await menu.getByRole("button", { name: "Insightful" }).press("Enter");
-  await expect(comment.getByRole("button", { name: /^Remove your Insightful reaction/ })).toBeVisible();
-  await comment.getByRole("button", { name: /^Remove your Insightful reaction/ }).click();
-  await expect(comment.getByRole("button", { name: /^Like .*'s comment$/ })).toBeVisible();
+  await comment.getByRole("button", { name: /^Like .*'s comment$/ }).click();
+  const unlike = comment.getByRole("button", { name: /^Unlike .*'s comment$/ });
+  await expect(unlike).toHaveText("1");
 
-  await open(benPage, new URL(benPage.url()).pathname);
-  await expect(mine).toContainText("1"); // saved
-  await mine.click();
+  // Saved: read it back until it has arrived, then take both back.
+  await expect(async () => {
+    await open(benPage, new URL(benPage.url()).pathname);
+    await expect(unlike).toHaveText("1", { timeout: 2000 });
+  }).toPass();
+  await unlike.click();
+  await expect(comment.getByRole("button", { name: /^Like .*'s comment$/ })).toHaveText("");
+  await post.getByRole("button", { name: "Unlike post" }).click();
   await expect(post.getByRole("button", { name: "Like post" })).toBeEnabled();
+});
+
+test("your own comment: edit it, with no reply button; nobody else can edit it", async () => {
+  await open(benPage, `/developers/${ann.username}`);
+  const content = `Journey post ${tag}`;
+  const post = benPage.getByRole("main").getByRole("article").filter({ hasText: content });
+  await post.getByText(content).click({ force: true });
+  await expect(benPage).toHaveURL(/\/posts\//);
+  const mine = post.getByRole("listitem").filter({ hasText: "From the post page" }).last();
+  await expect(mine.getByRole("button", { name: /^Reply to/ })).toHaveCount(0);
+
+  const startEdit = async () => {
+    await post.getByRole("button", { name: "Comment options" }).last().click();
+    await benPage.getByRole("menuitem", { name: "Edit" }).click();
+  };
+  // An empty box can't be saved, and Escape keeps the text.
+  await startEdit();
+  const box = post.getByRole("textbox", { name: "Edit your comment" });
+  await expect(box).toHaveValue("From the post page");
+  await expect(box).toBeFocused();
+  await box.fill("");
+  await expect(post.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await box.press("Escape");
+  await expect(mine).toBeVisible();
+
+  await startEdit();
+  await box.fill("Edited comment");
+  await post.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(box).toHaveCount(0);
+  await expect(post.getByText("Edited comment")).toBeVisible();
+  const url = new URL(benPage.url()).pathname;
+  await open(benPage, url);
+  await expect(post.getByText("Edited comment")).toBeVisible();
+
+  // Ann wrote the post, but not the comment: she can answer it, not change it.
+  await open(annPage, url);
+  const seen = annPage.getByRole("main").getByRole("listitem").filter({ hasText: "Edited comment" }).last();
+  await expect(seen.getByRole("button", { name: /^Reply to/ })).toBeVisible();
+  await expect(seen.getByRole("button", { name: "Comment options" })).toHaveCount(0);
 });
 
 test("replies: answer any comment, get told, and keep replies when a comment goes", async () => {
@@ -380,9 +417,26 @@ test("replies: answer any comment, get told, and keep replies when a comment goe
     await scope.getByRole("listitem").filter({ hasText: to }).last()
       .getByRole("button", { name: `Reply to ${name}'s comment` }).first().click();
     await scope.getByRole("textbox", { name: `Reply to ${name}` }).fill(text);
-    await scope.getByRole("button", { name: "Send", exact: true }).click();
+    await scope.getByRole("button", { name: "Reply", exact: true }).click();
     await expect(scope.getByRole("list", { name: "Replies" }).getByText(text)).toBeVisible();
   };
+  // An emoji from the picker lands in the box, for a comment and for a reply.
+  const addEmoji = async (scope, box) => {
+    await box.fill("Hi ");
+    await scope.getByRole("button", { name: "Add emoji" }).click();
+    const picker = annPage.locator("em-emoji-picker");
+    await picker.locator("input").fill("tada");
+    await picker.getByRole("button", { name: "🎉" }).first().click();
+    await expect(box).toHaveValue("Hi 🎉");
+    await expect(box).toBeFocused();
+    await box.fill("");
+  };
+  await addEmoji(annPost.locator("form").first(), annPost.getByRole("textbox", { name: "Write a comment" }));
+  const first = annPost.getByRole("listitem").filter({ hasText: "Nice one" }).last();
+  await first.getByRole("button", { name: /^Reply to/ }).click();
+  await addEmoji(first, first.getByRole("textbox", { name: /^Reply to/ }));
+  await first.getByRole("button", { name: "Cancel" }).click();
+
   await reply(annPost, "Nice one", ben.name, "Thanks a lot");
 
   // Ben's notification opens the post at the reply; he answers that reply.
@@ -397,7 +451,8 @@ test("replies: answer any comment, get told, and keep replies when a comment goe
 
   // Ben deletes the first comment: the replies stay under a placeholder.
   await benPost.getByRole("listitem").filter({ hasText: "Nice one" }).first()
-    .getByRole("button", { name: "Delete comment" }).first().click();
+    .getByRole("button", { name: "Comment options" }).first().click();
+  await benPage.getByRole("menuitem", { name: "Delete" }).click();
   await expect(benPost.getByText("This comment was deleted.")).toBeVisible();
   await expect(benPost.getByText("Nice one")).toHaveCount(0);
   await expect(benPost.getByText("Thanks a lot")).toBeVisible();

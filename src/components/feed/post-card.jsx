@@ -21,7 +21,7 @@ function PostHeader({ post, canDelete, detail }) {
   const profile = paths.developer(author.username);
 
   return (
-    <header className="flex items-center gap-1 text-sm">
+    <header className="flex items-center gap-1 text-[15px]">
       <Link
         href={profile}
         className="relative z-10 truncate font-bold text-foreground hover:underline focus-visible:underline focus-visible:outline-none"
@@ -72,7 +72,7 @@ function PostTags({ tags, content }) {
 function PostText({ content, detail }) {
   if (!content) return null;
   return (
-    <p className={cn("mt-0.5 leading-relaxed break-words whitespace-pre-line text-foreground", detail ? "text-base" : "text-sm")}>
+    <p className={cn("mt-0.5 leading-relaxed break-words whitespace-pre-line text-foreground", detail ? "text-base" : "text-[15px]")}>
       {splitHashtags(content).map((part, index) =>
         part.tag ? (
           <span key={index} className="text-muted-foreground">

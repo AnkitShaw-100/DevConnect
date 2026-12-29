@@ -151,7 +151,7 @@ topic affinities); active user → collaborative takes the lead.
 - **M19** — Polls: create a poll on a post (2–4 options, mutually exclusive with media), vote once, see live results. ✅
 - **M20** — Direct messaging / chat between developers: 1:1 DMs **and** group chats; polling transport (same pattern as notifications); inbox, thread, unread badge. ✅
 - **M21** — Post detail page: clicking a post opens it on its own page (LinkedIn-style permalink view) with the full thread. ✅
-- **M22** — Enhanced reactions & threaded comments: multiple reaction types on posts (Facebook/LinkedIn-style — like, celebrate, support, …) instead of a single like; emoji reactions on individual comments; replies to any comment (threaded). ✅
+- **M22** — Enhanced reactions & threaded comments: multiple reaction types on posts (Facebook/LinkedIn-style — like, celebrate, support, …) instead of a single like; emoji reactions on individual comments; replies to any comment (threaded). ✅ (Reactions later reduced to a single heart like at the owner's request.)
 
 Requested by the developer, not scheduled yet (needs a milestone number and approval):
 

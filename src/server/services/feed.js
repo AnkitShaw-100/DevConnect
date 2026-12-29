@@ -11,7 +11,8 @@
 // cheap. Logged-out users don't use this (their home stays reverse-chronological
 // dummy data in M11); only signed-in users get the personalized feed.
 import { prisma } from "../../lib/db.js";
-import { postInclude, serializePosts } from "./posts.js";
+import { postInclude } from "./posts.js";
+import { serializePost } from "../serialize.js";
 
 const CANDIDATE_WINDOW = 300; // most-recent posts considered per request
 const FEED_LIMIT = 20;
@@ -67,7 +68,7 @@ export async function listFollowingFeed(user, { offset = 0, limit = FEED_LIMIT }
     include: postInclude(user.id),
   });
   return {
-    posts: await serializePosts(posts.slice(0, take)),
+    posts: posts.slice(0, take).map(serializePost),
     nextOffset: posts.length > take ? start + take : null,
   };
 }
@@ -95,5 +96,5 @@ export async function listPersonalizedFeed(user, { offset = 0, limit = FEED_LIMI
   const ranked = rank(candidates, ctx);
   const page = ranked.slice(start, start + take);
   const nextOffset = start + take < ranked.length ? start + take : null;
-  return { posts: await serializePosts(page.map((r) => r.post)), nextOffset };
+  return { posts: page.map((r) => serializePost(r.post)), nextOffset };
 }

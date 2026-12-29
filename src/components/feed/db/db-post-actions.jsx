@@ -23,7 +23,7 @@ export function DbPostActions({ post, viewerUsername, thread }) {
   return (
     <div className="relative z-10">
       <div className="-ml-2 flex items-center gap-5 py-1">
-        <DbLikeButton postId={post.id} initialReactions={post.reactions} initialReaction={post.viewerReaction} signedIn={signedIn} />
+        <DbLikeButton postId={post.id} initialLikes={post.counts.likes} initialLiked={post.likedByViewer} signedIn={signedIn} />
         <ActionButton
           icon={MessageCircle}
           active={open && !detail}
