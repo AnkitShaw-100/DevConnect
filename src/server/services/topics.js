@@ -1,8 +1,7 @@
 // Topics: posts grouped by their #tags. Public reads, like search.
 import { prisma } from "../../lib/db.js";
 import { searchTerm } from "../../lib/validation.js";
-import { postInclude } from "./posts.js";
-import { serializePost } from "../serialize.js";
+import { postInclude, serializePosts } from "./posts.js";
 
 // A hashtag can't hold spaces or dots, so "Next.js" is also written #nextjs and
 // "Tailwind CSS" #tailwindcss. Match a topic under each spelling.
@@ -21,7 +20,7 @@ export async function listTopicPosts(viewer, topic, { limit = 20 } = {}) {
     take: Math.min(Math.max(Number(limit) || 20, 1), 50),
     include: postInclude(viewer?.id ?? null),
   });
-  return posts.map(serializePost);
+  return serializePosts(posts);
 }
 
 // The topics with the most posts; tags no post uses are left out.

@@ -28,7 +28,7 @@ const loadPost = cache(async (param) => {
   if (!viewer && sample) return { sample };
 
   try {
-    const [post, comments] = await Promise.all([getPost(viewer, id), listComments(id)]);
+    const [post, comments] = await Promise.all([getPost(viewer, id), listComments(id, viewer)]);
     return { post, comments, viewer };
   } catch (error) {
     if (error?.status === 404) return sample ? { sample } : null;

@@ -2,23 +2,30 @@
 
 // DB-backed comments (Milestone 11). Lazily fetches the thread from the API
 // when opened (on a post's own page it comes with the page instead), adds via the
-// server action, and lets you delete your own. `onCount` hears each new total.
-import { useEffect, useState, useTransition } from "react";
-import Link from "next/link";
-import { Trash2 } from "lucide-react";
+// server action, and lets you delete your own. Since Milestone 22 with replies and
+// reactions; DbComment draws each one. `onCount` hears each new total.
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { TimeAgo } from "@/components/shared/time-ago";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { useSignupPrompt } from "@/components/providers/interactions-provider";
 import { attempt } from "@/lib/attempt";
 import { fetchMe } from "@/lib/me-client";
-import { paths } from "@/lib/paths";
+import { buildThreads, countComments } from "@/lib/comments";
+import { moveReaction } from "@/lib/reactions";
 import { LIMITS } from "@/lib/validation";
-import { addCommentAction, deleteCommentAction } from "@/app/actions";
+import {
+  addCommentAction,
+  deleteCommentAction,
+  reactToCommentAction,
+  removeCommentReactionAction,
+} from "@/app/actions";
+import { DbComment } from "./db-comment";
 
 export function DbComments({ id, postId, viewerUsername, initialComments, boxRef, onCount }) {
   const [comments, setComments] = useState(initialComments ?? null); // null = loading
+  const latest = useRef(initialComments ?? null); // the same list, for saves under way
+  const reactionRequest = useRef(new Map()); // comment id -> its newest one
   const promptSignup = useSignupPrompt();
   const preloaded = Boolean(initialComments);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -32,7 +39,11 @@ export function DbComments({ id, postId, viewerUsername, initialComments, boxRef
     if (!preloaded) {
       fetch(`/api/posts/${postId}/comments`)
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Request failed"))))
-        .then((data) => active && setComments(Array.isArray(data) ? data : []))
+        .then((data) => {
+          if (!active) return;
+          latest.current = Array.isArray(data) ? data : [];
+          setComments(latest.current);
+        })
         .catch(() => active && setLoadFailed(true));
     }
     fetchMe().then((data) => active && setMe(data?.user ?? null)).catch(() => {});
@@ -41,9 +52,22 @@ export function DbComments({ id, postId, viewerUsername, initialComments, boxRef
     };
   }, [postId, preloaded]);
 
-  function show(next) {
+  // `change` gets the list as it is by then: several things can be saving at once.
+  function show(change) {
+    const next = change(latest.current ?? []);
+    latest.current = next;
     setComments(next);
-    onCount?.(next.length);
+    onCount?.(countComments(next));
+  }
+  const patch = (commentId, values) =>
+    show((list) => list.map((c) => (c.id === commentId ? { ...c, ...values } : c)));
+
+  // Resolves to an error message, or "" once it is saved.
+  async function save(input) {
+    const res = await attempt(addCommentAction(postId, input));
+    if (!res.ok) return res.error?.message ?? "Could not post your comment.";
+    show((list) => [...list, res.data]);
+    return "";
   }
 
   function add(event) {
@@ -53,23 +77,44 @@ export function DbComments({ id, postId, viewerUsername, initialComments, boxRef
     if (!viewerUsername) return promptSignup("comment");
     setError("");
     startTransition(async () => {
-      const res = await attempt(addCommentAction(postId, { content }));
-      if (res.ok) {
-        if (comments) show([...comments, res.data]);
-        else setComments([res.data]);
-        setText("");
-      } else {
-        setError(res.error?.message ?? "Could not post your comment.");
-      }
+      const problem = await save({ content });
+      setError(problem);
+      if (!problem) setText("");
     });
+  }
+
+  function reply(comment, content) {
+    if (!viewerUsername) return promptSignup("reply");
+    return save({ content, parentId: comment.id });
+  }
+
+  async function react({ id: commentId, reactions, viewerReaction }, type) {
+    if (!viewerUsername) return promptSignup("react to comments");
+    const mine = Symbol();
+    reactionRequest.current.set(commentId, mine);
+    patch(commentId, { reactions: moveReaction(reactions, viewerReaction, type), viewerReaction: type });
+    const res = await attempt(
+      type ? reactToCommentAction(commentId, type) : removeCommentReactionAction(commentId)
+    );
+    if (reactionRequest.current.get(commentId) !== mine) return; // a newer choice is on its way
+    if (res.ok && res.data) {
+      patch(commentId, { reactions: res.data.reactions, viewerReaction: res.data.viewerReaction });
+    } else {
+      patch(commentId, { reactions, viewerReaction });
+    }
   }
 
   function remove(commentId) {
     startTransition(async () => {
       const res = await attempt(deleteCommentAction(commentId));
-      if (res.ok) show(comments.filter((x) => x.id !== commentId));
+      if (!res.ok) setError(res.error?.message ?? "Could not delete your comment.");
+      else if (res.data.kept) patch(commentId, { deleted: true, content: "", author: null, reactions: {}, viewerReaction: null });
+      else show((list) => list.filter((c) => c.id !== commentId));
     });
   }
+
+  const threads = buildThreads(comments ?? []);
+  const actions = { viewerUsername, pending, onReact: react, onReply: reply, onDelete: remove };
 
   return (
     <div id={id} className="border-t border-border pb-3">
@@ -110,40 +155,19 @@ export function DbComments({ id, postId, viewerUsername, initialComments, boxRef
           <li className="text-sm text-muted-foreground">Couldn&apos;t load the comments. Reopen them to try again.</li>
         ) : comments === null ? (
           <li className="text-sm text-muted-foreground">Loading comments…</li>
-        ) : comments.length === 0 ? (
+        ) : threads.length === 0 ? (
           <li className="text-sm text-muted-foreground">No comments yet. Start the conversation.</li>
         ) : (
-          comments.map((comment) => (
-            <li key={comment.id} className="flex items-start gap-2.5">
-              <UserAvatar user={comment.author} className="size-8" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm">
-                  <Link
-                    href={paths.developer(comment.author.username)}
-                    className="font-semibold text-foreground hover:underline focus-visible:underline focus-visible:outline-none"
-                  >
-                    {comment.author.name}
-                  </Link>{" "}
-                  <span className="text-xs text-muted-foreground">
-                    @{comment.author.username} · <TimeAgo date={comment.createdAt} />
-                  </span>
-                </p>
-                <p className="text-sm break-words whitespace-pre-line text-foreground">{comment.content}</p>
-              </div>
-              {comment.author.username === viewerUsername && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-muted-foreground"
-                  aria-label="Delete comment"
-                  disabled={pending}
-                  onClick={() => remove(comment.id)}
-                >
-                  <Trash2 />
-                </Button>
+          threads.map((thread) => (
+            <DbComment key={thread.id} comment={thread} {...actions}>
+              {thread.replies.length > 0 && (
+                <ul aria-label="Replies" className="mt-2 ml-4 space-y-2 border-l border-border pl-4">
+                  {thread.replies.map((item) => (
+                    <DbComment key={item.id} comment={item} small {...actions} />
+                  ))}
+                </ul>
               )}
-            </li>
+            </DbComment>
           ))
         )}
       </ul>

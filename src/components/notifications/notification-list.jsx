@@ -30,7 +30,7 @@ export function NotificationList({ items }) {
               </p>
               {n.post && (
                 <Link
-                  href={paths.post(n.post.id)}
+                  href={paths.post(n.post.id) + (n.commentId ? `#comment-${n.commentId}` : "")}
                   className="mt-0.5 block truncate text-sm text-muted-foreground hover:text-foreground hover:underline focus-visible:underline focus-visible:outline-none"
                 >
                   {n.post.excerpt ? `“${n.post.excerpt}”` : "View post"}

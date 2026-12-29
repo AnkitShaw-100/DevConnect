@@ -321,7 +321,7 @@ test("post page: open, like and comment there, and the numbers match everywhere"
   // Ann's notification leads to the post.
   await open(annPage, "/notifications");
   await annPage.getByRole("main").getByRole("link", { name: content }).first().click();
-  await expect(annPage).toHaveURL(url);
+  await expect(annPage).toHaveURL(new RegExp(`${url}(#comment-[\\w-]+)?$`));
   await expect(annPage.getByRole("main").getByText("From the post page")).toBeVisible();
 
   // Someone who isn't signed in can read a shared link, and joining is offered.
@@ -336,4 +336,72 @@ test("post page: open, like and comment there, and the numbers match everywhere"
   await shared.getByRole("button", { name: "Comment", exact: true }).click();
   await expect(visitor.getByRole("dialog")).toContainText("Sign up to comment.");
   await visitor.context().close();
+});
+
+test("reactions: pick one on a post and a comment, change it, and take it back", async () => {
+  const content = `Journey post ${tag}`;
+  await open(benPage, `/developers/${ann.username}`);
+  const post = benPage.getByRole("main").getByRole("article").filter({ hasText: content });
+  await post.getByText(content).click({ force: true });
+  await expect(benPage).toHaveURL(/\/posts\//);
+
+  // Hovering the heart offers the other reactions.
+  await post.getByRole("button", { name: "Like post" }).hover();
+  const menu = benPage.getByRole("dialog", { name: "Choose a reaction" });
+  await menu.getByRole("button", { name: "Celebrate" }).click();
+  await expect(menu).toHaveCount(0);
+  const mine = post.getByRole("button", { name: "Remove your Celebrate reaction from post" });
+  await expect(mine).toBeEnabled();
+  await expect(mine).toContainText("1");
+
+  // The keyboard gets there too.
+  const comment = post.getByRole("listitem").filter({ hasText: "Nice one" });
+  await comment.getByRole("button", { name: /^More reactions to/ }).press("Enter");
+  await menu.getByRole("button", { name: "Insightful" }).press("Enter");
+  await expect(comment.getByRole("button", { name: /^Remove your Insightful reaction/ })).toBeVisible();
+  await comment.getByRole("button", { name: /^Remove your Insightful reaction/ }).click();
+  await expect(comment.getByRole("button", { name: /^Like .*'s comment$/ })).toBeVisible();
+
+  await open(benPage, new URL(benPage.url()).pathname);
+  await expect(mine).toContainText("1"); // saved
+  await mine.click();
+  await expect(post.getByRole("button", { name: "Like post" })).toBeEnabled();
+});
+
+test("replies: answer any comment, get told, and keep replies when a comment goes", async () => {
+  const content = `Journey post ${tag}`;
+  await open(annPage, "/profile");
+  const annPost = annPage.getByRole("main").getByRole("article").filter({ hasText: content });
+  await annPost.getByText(content).click({ force: true });
+  await expect(annPage).toHaveURL(/\/posts\//);
+  const url = new URL(annPage.url()).pathname;
+
+  const reply = async (scope, to, name, text) => {
+    await scope.getByRole("listitem").filter({ hasText: to }).last()
+      .getByRole("button", { name: `Reply to ${name}'s comment` }).first().click();
+    await scope.getByRole("textbox", { name: `Reply to ${name}` }).fill(text);
+    await scope.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(scope.getByRole("list", { name: "Replies" }).getByText(text)).toBeVisible();
+  };
+  await reply(annPost, "Nice one", ben.name, "Thanks a lot");
+
+  // Ben's notification opens the post at the reply; he answers that reply.
+  await open(benPage, "/notifications");
+  await expect(benPage.getByRole("main").getByText("replied to your comment")).toBeVisible();
+  await benPage.getByRole("main").getByRole("listitem").filter({ hasText: "replied to your comment" })
+    .getByRole("link", { name: content }).click();
+  await expect(benPage).toHaveURL(new RegExp(`${url}#comment-`));
+  const benPost = benPage.getByRole("main").getByRole("article").filter({ hasText: content });
+  await reply(benPost, "Thanks a lot", ann.name, "Any time");
+  await expect(benPost.getByRole("listitem").filter({ hasText: "Any time" }).last()).toContainText(`@${ann.username}`);
+
+  // Ben deletes the first comment: the replies stay under a placeholder.
+  await benPost.getByRole("listitem").filter({ hasText: "Nice one" }).first()
+    .getByRole("button", { name: "Delete comment" }).first().click();
+  await expect(benPost.getByText("This comment was deleted.")).toBeVisible();
+  await expect(benPost.getByText("Nice one")).toHaveCount(0);
+  await expect(benPost.getByText("Thanks a lot")).toBeVisible();
+  await open(annPage, url);
+  await expect(annPost.getByText("This comment was deleted.")).toBeVisible();
+  await expect(annPost.getByText("Any time")).toBeVisible();
 });

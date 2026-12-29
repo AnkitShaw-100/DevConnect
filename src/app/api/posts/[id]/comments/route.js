@@ -1,12 +1,12 @@
 // /api/posts/[id]/comments — list and add comments.
 import { handle, json, readJson } from "@/server/http";
-import { getCurrentUser } from "@/server/current-user";
+import { getCurrentUser, getOptionalUser } from "@/server/current-user";
 import { RL, enforceRequest } from "@/server/rate-limit";
 import { addComment, listComments } from "@/server/services/comments";
 
 export const GET = handle(async (_request, { params }) => {
   const { id } = await params;
-  return json(await listComments(id));
+  return json(await listComments(id, await getOptionalUser()));
 });
 
 export const POST = handle(async (request, { params }) => {

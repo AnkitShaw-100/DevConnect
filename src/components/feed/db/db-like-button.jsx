@@ -1,47 +1,68 @@
 "use client";
 
-// DB-backed like button (Milestone 11): optimistic toggle, confirmed by the
-// server action (which returns the authoritative count + viewer flag).
+// DB-backed like button (Milestone 11), with the other reactions since Milestone
+// 22: optimistic, confirmed by the server action (which returns the real counts).
 import { useTransition } from "react";
 import { Heart } from "lucide-react";
+import { ReactionControl, ReactionSummary } from "@/components/feed/reaction-control";
+import { useSignupPrompt } from "@/components/providers/interactions-provider";
 import { ActionButton } from "@/components/shared/action-button";
 import { attempt } from "@/lib/attempt";
-import { useSignupPrompt } from "@/components/providers/interactions-provider";
 import { formatCount } from "@/lib/format";
 import { usePostState } from "@/lib/post-sync";
+import { REACTIONS, moveReaction, totalReactions } from "@/lib/reactions";
 import { likePostAction, unlikePostAction } from "@/app/actions";
 
-export function DbLikeButton({ postId, initialLikes, initialLiked = false, signedIn = true }) {
-  const [like, setLike] = usePostState(postId, "like", { liked: initialLiked, count: initialLikes });
-  const promptSignup = useSignupPrompt();
-  const { liked, count } = like;
-  const [pending, startTransition] = useTransition();
+// Your reaction in place of the heart, one component per emoji for ActionButton.
+const emojiIcons = Object.fromEntries(
+  REACTIONS.map(({ type, emoji }) => [
+    type,
+    function ReactionEmoji() {
+      return (
+        <span aria-hidden="true" className="text-base leading-none">
+          {emoji}
+        </span>
+      );
+    },
+  ])
+);
 
-  function toggle() {
+export function DbLikeButton({ postId, initialReactions, initialReaction = null, signedIn = true }) {
+  const [state, setState] = usePostState(postId, "reactions", {
+    counts: initialReactions,
+    mine: initialReaction,
+  });
+  const promptSignup = useSignupPrompt();
+  const [pending, startTransition] = useTransition();
+  const { counts, mine } = state;
+  const onlyLikes = Object.entries(counts).every(([type, count]) => type === "LIKE" || count === 0);
+
+  function react(type) {
     if (!signedIn) return promptSignup("like posts");
-    const next = !liked;
-    setLike({ liked: next, count: next ? count + 1 : Math.max(count - 1, 0) });
+    setState({ counts: moveReaction(counts, mine, type), mine: type });
     startTransition(async () => {
-      const res = next ? await attempt(likePostAction(postId)) : await attempt(unlikePostAction(postId));
+      const res = await attempt(type ? likePostAction(postId, type) : unlikePostAction(postId));
       if (res.ok && res.data) {
-        setLike({ liked: res.data.likedByViewer, count: res.data.likes });
+        setState({ counts: res.data.reactions, mine: res.data.viewerReaction });
       } else {
-        setLike(like); // as it was
+        setState(state); // as it was
       }
     });
   }
 
   return (
-    <ActionButton
-      icon={Heart}
-      active={liked}
-      activeClassName="text-rose-600 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-400"
-      onClick={toggle}
+    <ReactionControl
+      as={ActionButton}
+      current={mine}
+      subject="post"
       disabled={pending}
-      aria-pressed={liked}
-      aria-label={liked ? "Unlike post" : "Like post"}
+      onReact={react}
+      icon={mine && mine !== "LIKE" ? emojiIcons[mine] : Heart}
+      active={mine !== null}
+      activeClassName="text-rose-600 hover:text-rose-600 dark:text-rose-400 dark:hover:text-rose-400"
     >
-      <span className="tabular-nums">{formatCount(count)}</span>
-    </ActionButton>
+      <span className="tabular-nums">{formatCount(totalReactions(counts))}</span>
+      {!onlyLikes && <ReactionSummary counts={counts} />}
+    </ReactionControl>
   );
 }

@@ -87,12 +87,20 @@ export async function addCommentAction(postId, input) {
   return run((user) => comments.addComment(user, postId, input), [paths.home], RL.comment);
 }
 
+export async function reactToCommentAction(commentId, type) {
+  return run((user) => comments.reactToComment(user, commentId, { type }), []);
+}
+
+export async function removeCommentReactionAction(commentId) {
+  return run((user) => comments.removeCommentReaction(user, commentId), []);
+}
+
 export async function deleteCommentAction(commentId) {
   return run((user) => comments.deleteComment(user, commentId));
 }
 
-export async function likePostAction(postId) {
-  return run((user) => likes.likePost(user, postId));
+export async function likePostAction(postId, type) {
+  return run((user) => likes.likePost(user, postId, { type }));
 }
 
 export async function unlikePostAction(postId) {

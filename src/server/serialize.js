@@ -6,7 +6,7 @@
 //     author: true,
 //     tags: true,
 //     _count: { select: { likes: true, comments: true } },
-//     likes:     { where: { userId: viewerId }, select: { userId: true } },
+//     likes:     { where: { userId: viewerId }, select: { type: true } },
 //     bookmarks: { where: { userId: viewerId }, select: { userId: true } },
 //   }
 
@@ -37,7 +37,8 @@ export function serializePoll(poll) {
   };
 }
 
-export function serializePost(post) {
+// `reactions`: how many of each type, e.g. { LIKE: 3 } (see serializePosts).
+export function serializePost(post, reactions = {}) {
   return {
     id: post.id,
     content: post.content,
@@ -54,16 +55,25 @@ export function serializePost(post) {
     // `likes`/`bookmarks` are included filtered to the viewer, so a non-empty
     // array means the viewer liked / bookmarked this post.
     likedByViewer: (post.likes?.length ?? 0) > 0,
+    reactions,
+    viewerReaction: post.likes?.[0]?.type ?? null,
     bookmarkedByViewer: (post.bookmarks?.length ?? 0) > 0,
   };
 }
 
-export function serializeComment(comment) {
+// A deleted comment that still has replies is only a placeholder: who wrote it
+// and what it said are not sent.
+export function serializeComment(comment, { reactions = {}, viewerReaction = null } = {}) {
+  const deleted = Boolean(comment.deletedAt);
   return {
     id: comment.id,
-    content: comment.content,
+    parentId: comment.parentId ?? null,
+    deleted,
+    content: deleted ? "" : comment.content,
     createdAt: comment.createdAt.toISOString(),
-    author: serializeUser(comment.author),
+    author: deleted ? null : serializeUser(comment.author),
+    reactions: deleted ? {} : reactions,
+    viewerReaction: deleted ? null : viewerReaction,
   };
 }
 
@@ -114,6 +124,7 @@ export function serializeNotification(n) {
     read: n.read,
     createdAt: n.createdAt.toISOString(),
     actor: serializeUser(n.actor),
+    commentId: n.commentId ?? null,
     post: n.post ? { id: n.post.id, excerpt: n.post.content.slice(0, 100) } : null,
   };
 }

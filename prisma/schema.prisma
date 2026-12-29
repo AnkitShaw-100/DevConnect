@@ -16,19 +16,19 @@ datasource db {
 
 /// A developer on the platform. `username` is the public, stable handle.
 model User {
-  id         String   @id @default(cuid())
-  username   String   @unique
-  name       String
-  role       String
-  bio        String
-  location   String
-  avatarColor String
+  id           String      @id @default(cuid())
+  username     String      @unique
+  name         String
+  role         String
+  bio          String
+  location     String
+  avatarColor  String
   // --- Profile media (Milestone 18 follow-up) ---
   // Optional uploaded photo + cover banner (Supabase Storage public URLs).
   // Nullable so the column adds to existing rows without a destructive
   // migration; a null `image` falls back to the initial-letter avatar.
-  image       String?
-  bannerImage String?
+  image        String?
+  bannerImage  String?
   // --- Auth (Milestone 7) ---
   // email/passwordHash are nullable so this column can be added to existing
   // rows without a destructive migration; the seed backfills them. A user with
@@ -38,25 +38,26 @@ model User {
   // Authorization role, SEPARATE from the display `role` job title above.
   accountRole  AccountRole @default(USER)
   // Postgres scalar list: a user's tech skills, no join table needed.
-  skills     String[] @default([])
+  skills       String[]    @default([])
   // --- Interest onboarding (Milestone 8) ---
   // Tag slugs the user chose during onboarding. A scalar list (like `skills`)
   // keeps the migration non-destructive and bridges straight to Tag.slug, which
   // the recommender (Phase 5) consumes. Validated against real Tag rows on write.
-  interests  String[] @default([])
-  joinedAt   DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  interests    String[]    @default([])
+  joinedAt     DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
 
   // One-to-many: a user authors many posts and comments.
   posts    Post[]
   comments Comment[]
 
   // Many-to-many via explicit join models (each carries its own createdAt).
-  likes     Like[]
-  bookmarks Bookmark[]
+  likes            Like[]
+  bookmarks        Bookmark[]
+  commentReactions CommentReaction[]
 
   // Self many-to-many (follows), split into the two directions.
-  following Follow[] @relation("follower")  // rows where this user follows someone
+  following Follow[] @relation("follower") // rows where this user follows someone
   followers Follow[] @relation("following") // rows where someone follows this user
 
   // --- Notifications (Milestone 12) ---
@@ -109,9 +110,9 @@ model Post {
   authorId String
   author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
-  comments  Comment[]
-  likes     Like[]
-  bookmarks Bookmark[]
+  comments      Comment[]
+  likes         Like[]
+  bookmarks     Bookmark[]
   // LIKE/COMMENT notifications reference the post; deleting it clears them.
   notifications Notification[]
 
@@ -150,6 +151,18 @@ model Comment {
   authorId String
   author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
+  // --- Replies (Milestone 22) ---
+  // The comment this one answers; null = directly on the post. If the parent
+  // goes for good (its author's account is deleted) the reply stays.
+  parentId  String?
+  parent    Comment?  @relation("replies", fields: [parentId], references: [id], onDelete: SetNull)
+  replies   Comment[] @relation("replies")
+  // Set, with the text emptied, when a comment that has replies is deleted: it
+  // stays as a placeholder so the replies keep their place.
+  deletedAt DateTime?
+
+  reactions CommentReaction[]
+
   // A COMMENT notification points here; deleting the comment clears it (so an
   // undone comment never leaves a stale "X commented" behind).
   notifications Notification[]
@@ -158,14 +171,41 @@ model Comment {
   // createdAt sort is served by the index too (Milestone 14).
   @@index([postId, createdAt])
   @@index([authorId])
+  @@index([parentId])
 }
 
-/// A like: the many-to-many between User and Post. The composite primary key
-/// makes a user liking the same post twice impossible.
+/// How someone reacted to a post or comment (Milestone 22). The labels and emoji
+/// are in src/lib/reactions.js.
+enum ReactionType {
+  LIKE
+  CELEBRATE
+  SUPPORT
+  INSIGHTFUL
+  FUNNY
+  WOW
+}
+
+/// A reaction to a comment: one per person, like Like.
+model CommentReaction {
+  userId    String
+  commentId String
+  type      ReactionType
+  createdAt DateTime     @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, commentId])
+  @@index([commentId])
+}
+
+/// A reaction to a post: the many-to-many between User and Post. The composite
+/// primary key allows one per person; `type` says which (a plain like by default).
 model Like {
   userId    String
   postId    String
-  createdAt DateTime @default(now())
+  type      ReactionType @default(LIKE)
+  createdAt DateTime     @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
@@ -235,6 +275,8 @@ enum NotificationType {
   FOLLOW
   LIKE
   COMMENT
+  REPLY
+  COMMENT_REACTION
 }
 
 /// Authorization role, separate from the display `role` job title on User.
@@ -272,10 +314,10 @@ model RateLimit {
 // A poll belongs to exactly one post (Post.poll is optional). It has 2–4
 // options; each user may cast one vote (enforced by PollVote's unique).
 model Poll {
-  id        String       @id @default(cuid())
-  postId    String       @unique
-  post      Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
-  createdAt DateTime     @default(now())
+  id        String   @id @default(cuid())
+  postId    String   @unique
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
 
   options PollOption[]
   votes   PollVote[]
@@ -297,14 +339,14 @@ model PollOption {
 // One row per (poll, user). The unique makes voting idempotent and final:
 // a second vote violates it, so a user votes exactly once per poll.
 model PollVote {
-  id        String   @id @default(cuid())
+  id        String     @id @default(cuid())
   pollId    String
-  poll      Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
   optionId  String
   option    PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
 
   @@unique([pollId, userId])
   @@index([pollId])
