@@ -75,6 +75,9 @@ model User {
   conversationMemberships ConversationMember[]
   messagesSent            Message[]
 
+  // Posts shown to this user in the feed (Milestone 24).
+  impressions Impression[]
+
   // Google / GitHub logins linked to this user.
   accounts Account[]
 }
@@ -115,6 +118,9 @@ model Post {
   bookmarks     Bookmark[]
   // LIKE/COMMENT notifications reference the post; deleting it clears them.
   notifications Notification[]
+
+  // Who has been shown this post in the feed (Milestone 24).
+  impressions Impression[]
 
   // --- Polls (Milestone 19) ---
   // A post may carry one poll (optional). Deleting the post removes it.
@@ -225,6 +231,23 @@ model Bookmark {
 
   @@id([userId, postId])
   @@index([postId])
+}
+
+/// That a post was shown to someone in their feed, and whether they opened it
+/// (Milestone 24). One row per person and post, so it stays small; the
+/// recommender uses it to move on from posts people keep scrolling past.
+model Impression {
+  userId     String
+  postId     String
+  views      Int       @default(1) // separate visits, not every scroll past
+  lastSeenAt DateTime  @default(now())
+  openedAt   DateTime? // first time they opened the post's page
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId]) // deleting a post clears its rows
 }
 
 /// A follow edge: self many-to-many on User. `followerId` follows `followingId`.

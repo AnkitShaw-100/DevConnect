@@ -6,6 +6,7 @@
 // input and enforce ownership. Thin wrappers: the real work is in the services.
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { shownPostsSchema } from "@/lib/schemas";
 import { getCurrentUser } from "@/server/current-user";
 import { toClientError } from "@/server/errors";
 import { RL, enforce, ipFromHeaders } from "@/server/rate-limit";
@@ -63,12 +64,15 @@ export async function createPostAction(input) {
   return run((user) => posts.createPost(user, input), [paths.home, paths.profile], RL.post);
 }
 
-// Feed pages (Milestone 11), for the "For you" or "Following" tab: read-only, so it bypasses run()'s revalidate.
-export async function loadMoreFeedAction(offset, tab) {
+// Feed pages (Milestone 11), read-only, so it bypasses run()'s revalidate.
+// "Following" continues from `offset`; "For you" leaves out the posts in `shown`.
+export async function loadMoreFeedAction(offset, tab, shown) {
   try {
     const user = await getCurrentUser();
-    const list = tab === "following" ? listFollowingFeed : listPersonalizedFeed;
-    const data = await list(user, { offset });
+    const data =
+      tab === "following"
+        ? await listFollowingFeed(user, { offset })
+        : await listPersonalizedFeed(user, { shown: shownPostsSchema.parse(shown) });
     return { ok: true, data };
   } catch (error) {
     return { ok: false, error: toClientError(error).body.error };

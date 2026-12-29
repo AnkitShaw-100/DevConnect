@@ -163,7 +163,7 @@ Requested by the developer, not scheduled yet (needs a milestone number and appr
 _Renumbered from M21–M24 on 2026-12-29, after M21 and M22 were used in Phase 4.5._
 
 - **M23** — Content-based recommender: interest onboarding → topic vectors → "Recommended for you" feed. ✅
-- **M24** — Signal-based + collaborative: `Impression` log, item-item co-occurrence from real behaviour; hybrid blend.
+- **M24** — Signal-based + collaborative: `Impression` log, item-item co-occurrence from real behaviour; hybrid blend. ✅
 - **M25** — Offline training/validation on the Engage Corpus (Roles 2–3); matrix factorization / hybrid; metrics (recall@10, nDCG). Portfolio piece.
 - **M26** — (optional) Semantic recommender: post embeddings + `pgvector` on Supabase.
 

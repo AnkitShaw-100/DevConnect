@@ -5,7 +5,7 @@ import { DbFeedClient } from "./db-feed-client";
 import { listPersonalizedFeed } from "@/server/services/feed";
 
 export async function DbHome({ user }) {
-  const { posts, nextOffset } = await listPersonalizedFeed(user, { offset: 0 });
+  const { posts, nextOffset } = await listPersonalizedFeed(user);
   const viewer = {
     username: user.username,
     name: user.name,

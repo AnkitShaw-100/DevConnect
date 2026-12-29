@@ -79,6 +79,16 @@ export const updatePostSchema = z.object({
 // names a real user and that the caller is allowed to use it.
 const id = z.string().trim().min(1, "Required.").max(50, "Invalid id.");
 
+// Posts that were on screen, or the one opened (Milestone 24).
+export const impressionsSchema = z.object({
+  seen: z.array(id).max(LIMITS.impressionBatch).default([]),
+  opened: id.nullish(),
+});
+
+// Posts already on screen, left out of the next page of "For you". The feed never
+// has more than this to choose from.
+export const shownPostsSchema = z.array(id).max(LIMITS.shownPosts).default([]);
+
 // `parentId`: the comment being answered (Milestone 22).
 export const createCommentSchema = z.object({
   content: content(LIMITS.commentLength).min(1, "Required."),

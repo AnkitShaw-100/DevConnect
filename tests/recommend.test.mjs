@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { postTopics, rankPosts, topicAffinity, topicKey, topicMatch, topicStats } from "../src/lib/recommend.js";
+import { postTopics, rankPosts, seenPenalty, similarity, topicAffinity, topicKey, topicMatch, topicStats } from "../src/lib/recommend.js";
 
 const NOW = Date.UTC(2027, 0, 1);
 const daysAgo = (days) => new Date(NOW - days * 86_400_000);
@@ -114,4 +114,64 @@ test("one prolific author doesn't fill the top", () => {
 test("the order is stable: the same posts in any order rank the same", () => {
   const same = Array.from({ length: 8 }, () => post(["react"], { createdAt: daysAgo(2) }));
   assert.deepEqual(order(rank(same)), order(rank([...same].reverse())));
+});
+
+// --- Milestone 24: similar people, and posts already shown ---
+
+test("similarity: more shared people count more, and a post everyone likes counts little", () => {
+  assert.equal(similarity([], 10), 0);
+  const [one, five] = [similarity([[1, 5]], 5), similarity([[5, 5]], 5)];
+  assert.ok(five > one && one > 0 && five < 1);
+  assert.ok(similarity([[5, 5]], 1000) < five / 5);
+  assert.ok(similarity([[5, 5], [5, 5]], 5) > five); // like two of your posts
+  assert.ok(similarity([[3, 1]], 0) <= 1); // counts that don't add up
+});
+
+test("what similar people like comes up without any shared topic, and says so", () => {
+  const alike = post(["cooking"], { together: [[4, 5], [4, 5]], peers: 4, likes: 4 });
+  const plain = post(["java"], { likes: 4 });
+  const ranked = rank([plain, alike], { engaged: 10 });
+  assert.deepEqual(ranked.map((r) => [r.post.id, r.reason, r.similar]), [[alike.id, null, true], [plain.id, null, false]]);
+});
+
+test("one person behind it is never given as the reason", () => {
+  const alike = post([], { together: [[1, 1], [1, 1], [1, 1], [1, 1]], peers: 1 });
+  assert.equal(rank([alike], { engaged: 100 })[0].similar, false);
+});
+
+test("similar people weigh more the more the viewer has engaged with", () => {
+  const make = () => [
+    post(["cooking"], { together: [[5, 5]], peers: 5, likes: 5, createdAt: daysAgo(6) }),
+    post(["java"], { likes: 5, createdAt: daysAgo(1) }),
+  ];
+  const first = (engaged) => {
+    const posts = make();
+    return posts.indexOf(rank(posts, { engaged })[0].post);
+  };
+  assert.equal(first(0), 1);
+  assert.equal(first(50), 0);
+});
+
+test("the topic is the reason when both apply, and following needs none", () => {
+  const both = { together: [[5, 5]], peers: 5, likes: 5 };
+  const [mine, friend] = [post(["react"], both), post(["react"], both)];
+  const ranked = rank([mine, friend], { interests: ["react"], engaged: 50, followed: new Set([friend.authorId]) });
+  const of = (p) => ranked.find((r) => r.post === p);
+  assert.deepEqual([of(mine).reason, of(mine).similar], ["react", false]);
+  assert.deepEqual([of(friend).reason, of(friend).similar], [null, false]);
+});
+
+test("a post shown before drops, more each time, and comes back after a while", () => {
+  const seen = (views, days) => seenPenalty({ views, at: daysAgo(days) }, NOW);
+  assert.equal(seenPenalty(null), 0);
+  assert.ok(seen(5, 0) > seen(1, 0));
+  assert.ok(seen(1000, 0) <= 3);
+  assert.ok(seen(5, 7) < seen(5, 0) / 4);
+
+  const [shown, fresh] = [post(["react"]), post(["react"], { createdAt: daysAgo(2) })];
+  assert.deepEqual(order(rank([shown, fresh])), [shown.id, fresh.id]);
+  shown.seen = { views: 1, at: daysAgo(0) };
+  assert.deepEqual(order(rank([shown, fresh])), [fresh.id, shown.id]);
+  shown.seen.at = daysAgo(14);
+  assert.deepEqual(order(rank([shown, fresh])), [shown.id, fresh.id]);
 });

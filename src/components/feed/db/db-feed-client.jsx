@@ -11,8 +11,10 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PostCardSkeleton } from "@/components/feed/post-card-skeleton";
 import { DbCreatePost } from "./db-create-post";
 import { DbPostCard } from "./db-post-card";
+import { useSeenPosts } from "./impressions";
 import { loadMoreFeedAction } from "@/app/actions";
 import { cn } from "@/lib/utils";
+import { LIMITS } from "@/lib/validation";
 
 const TABS = [
   {
@@ -47,13 +49,17 @@ export function DbFeedClient({ viewer, initialPosts, initialNextOffset }) {
   const [pending, startTransition] = useTransition();
   const request = useRef(0); // only the newest request may change the feed
 
+  const list = useRef(null);
+
   const feed = feeds[tab];
+  useSeenPosts(list, feed?.posts);
 
   function load(id, offset) {
     const mine = ++request.current;
     setError("");
+    const shown = id === "forYou" ? feeds[id].posts.slice(-LIMITS.shownPosts).map((p) => p.id) : [];
     startTransition(async () => {
-      const res = await loadMoreFeedAction(offset, id).catch(() => ({ ok: false }));
+      const res = await loadMoreFeedAction(offset, id, shown).catch(() => ({ ok: false }));
       if (mine !== request.current) return;
       if (!res.ok) {
         setError(res.error?.message ?? "Could not load posts. Try again.");
@@ -118,7 +124,7 @@ export function DbFeedClient({ viewer, initialPosts, initialNextOffset }) {
 
       <DbCreatePost user={viewer} onCreated={onCreated} />
 
-      <section aria-label="Feed">
+      <section ref={list} aria-label="Feed">
         {feed === null ? (
           !error && (
             <div role="status" aria-label="Loading posts">

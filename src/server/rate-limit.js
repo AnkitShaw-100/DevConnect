@@ -22,6 +22,7 @@ export const RL = {
   upload: { bucket: "upload", limit: 30, windowMs: 60 * 1000 }, // media upload per user (M17)
   gif: { bucket: "gif", limit: 60, windowMs: 60 * 1000 }, // GIF search per user (M17)
   message: { bucket: "message", limit: 60, windowMs: 60 * 1000 }, // send chat message per user (M20)
+  impression: { bucket: "impression", limit: 60, windowMs: 60 * 1000 }, // batches of posts seen per user (M24)
 };
 
 // The caller's IP, from the proxy headers Vercel/Node set. `headers` is a

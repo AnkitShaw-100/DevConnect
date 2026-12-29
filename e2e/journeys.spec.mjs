@@ -483,3 +483,79 @@ test("For you: liking a post brings more on its topic, with the reason shown", a
   await open(benPage, "/");
   await expect(second.getByText(`Because you like ${topic}`)).toBeVisible();
 });
+
+test("Edit profile: cancelling forgets the edits, mistakes are shown, saving keeps them", async () => {
+  await open(annPage, "/profile");
+  const openDialog = () => annPage.getByRole("button", { name: "Edit profile" }).click();
+  const dialog = annPage.getByRole("dialog", { name: "Edit profile" });
+  const box = (name) => dialog.getByRole(name === "Role" ? "combobox" : "textbox", { name, exact: true });
+
+  await openDialog();
+  await box("Bio").fill("Never saved");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
+  await openDialog();
+  await expect(box("Bio")).toHaveValue("");
+
+  await box("Name").fill("  ");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Required.");
+
+  await box("Name").fill(ann.name);
+  await box("Bio").fill("I build things");
+  await box("Role").fill("Gardener");
+  await box("City").fill("Pune");
+  await box("Country").fill("India");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toHaveCount(0);
+  const main = annPage.getByRole("main");
+  for (const text of ["I build things", "Gardener", "Pune, India"]) {
+    await expect(main.getByText(text, { exact: true })).toBeVisible();
+  }
+});
+
+test("For you: posts seen and opened are noted once, and Load more never repeats a post", async () => {
+  // More posts than one page, by someone Ben can't have seen anything from.
+  const eve = { id: randomUUID(), username: `e2e_eve_${tag}` };
+  await query(
+    `INSERT INTO "User" (id, username, email, name, role, bio, location, "avatarColor", "updatedAt")
+     VALUES ($1, $2, $2 || '@e2e.test', 'Eve', 'Developer', '', '', 'bg-sky-100 text-sky-700', now())`,
+    [eve.id, eve.username]
+  );
+  try {
+    await query(
+      `INSERT INTO "Post" (id, "authorId", content, "updatedAt")
+       SELECT $1 || '-' || n, $2, 'Eve post ' || n, now() FROM generate_series(1, 25) n`,
+      [`eve${tag}`, eve.id]
+    );
+    const rows = async (where) =>
+      (await query(`SELECT "postId" FROM "Impression" WHERE "userId" = $1 AND ${where}`, [ben.id])).rows.map((r) => r.postId);
+
+    await open(benPage, "/");
+    const feed = benPage.getByRole("main").getByRole("region", { name: "Feed" });
+    const top = feed.locator('[data-slot="card"]').first();
+    await top.scrollIntoViewIfNeeded();
+    const topId = await top.getAttribute("id");
+    await expect.poll(() => rows("true"), { timeout: 20_000 }).toContain(topId);
+
+    const cards = feed.getByRole("article");
+    await expect(cards).toHaveCount(20);
+    await feed.getByRole("button", { name: "Load more" }).click();
+    await expect.poll(() => cards.count()).toBeGreaterThan(20);
+    const ids = await feed.locator('[data-slot="card"]').evaluateAll((all) => all.map((card) => card.id));
+    expect(new Set(ids).size).toBe(ids.length);
+
+    await open(benPage, `/posts/eve${tag}-1`);
+    await expect.poll(() => rows('"openedAt" IS NOT NULL'), { timeout: 20_000 }).toContain(`eve${tag}-1`);
+  } finally {
+    await removeAccounts([eve.id]);
+  }
+});
+
+test("the impressions address needs a signed-in user and valid ids", async ({ request }) => {
+  expect((await request.post("/api/impressions", { data: { seen: ["x"] } })).status()).toBe(401);
+  const post = (data) => benPage.request.post("/api/impressions", { data });
+  expect((await post({ seen: Array(51).fill("x") })).status()).toBe(400);
+  expect((await post({ seen: "x" })).status()).toBe(400);
+  expect((await post({ seen: ["not-a-post"] })).status()).toBe(204);
+});

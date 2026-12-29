@@ -4,6 +4,8 @@
 // When a backend exists, the server must run the same checks again.
 
 export const LIMITS = {
+  impressionBatch: 50, // posts seen, reported in one request
+  shownPosts: 700, // more than "For you" can choose from (services/feed.js)
   postLength: 500,
   commentLength: 300,
   reportDetailsLength: 500,

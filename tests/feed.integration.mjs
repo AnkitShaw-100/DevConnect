@@ -11,6 +11,9 @@ import { prisma } from "../src/lib/db.js";
 import * as posts from "../src/server/services/posts.js";
 import * as likes from "../src/server/services/likes.js";
 import * as follows from "../src/server/services/follows.js";
+import * as comments from "../src/server/services/comments.js";
+import * as bookmarks from "../src/server/services/bookmarks.js";
+import { recordImpressions } from "../src/server/services/impressions.js";
 import { listFollowingFeed, listPersonalizedFeed } from "../src/server/services/feed.js";
 import { search } from "../src/server/services/search.js";
 import { listPopularTopics, listTopicPosts } from "../src/server/services/topics.js";
@@ -81,13 +84,17 @@ test("personalized feed excludes own posts and ranks follows/interests first", a
   assert.ok(rankOf(followedPost.id) < rankOf(plainPost.id), "followed post outranks plain");
 });
 
-test("personalized feed paginates by offset", async () => {
+test("personalized feed pages leave out what is already shown", async () => {
   const freshViewer = await prisma.user.findUniqueOrThrow({ where: { id: viewer.id } });
-  const first = await listPersonalizedFeed(freshViewer, { offset: 0, limit: 2 });
+  const first = await listPersonalizedFeed(freshViewer, { limit: 2 });
   assert.equal(first.posts.length, 2);
   assert.equal(first.nextOffset, 2);
 
-  const second = await listPersonalizedFeed(freshViewer, { offset: first.nextOffset, limit: 2 });
+  // Seeing the first page changes the ranking; the second still doesn't repeat it.
+  const shown = first.posts.map((p) => p.id);
+  await recordImpressions(viewer, { seen: shown });
+  const second = await listPersonalizedFeed(freshViewer, { shown, limit: 2 });
+  assert.equal(second.posts.length, 2);
   // No overlap between the two pages.
   const overlap = second.posts.filter((p) => first.posts.some((q) => q.id === p.id));
   assert.equal(overlap.length, 0);
@@ -182,4 +189,103 @@ test("popular topics are ordered by posts and leave out unused tags", async () =
 test("empty search query returns empty results", async () => {
   const empty = await search(viewer, "   ");
   assert.deepEqual(empty, { query: "", developers: [] });
+});
+
+const impression = (user, post) =>
+  prisma.impression.findUnique({ where: { userId_postId: { userId: user.id, postId: post.id } } });
+const ageImpression = (user, post, ms) =>
+  prisma.impression.update({
+    where: { userId_postId: { userId: user.id, postId: post.id } },
+    data: { lastSeenAt: new Date(Date.now() - ms) },
+  });
+
+test("impressions: one row per post, a view per visit, never your own or a missing post", async () => {
+  const reader = await makeUser("reader");
+  const [post, old] = [
+    await posts.createPost(other, { content: "to be seen" }),
+    await posts.createPost(other, { content: "seen long ago" }),
+  ];
+  const own = await posts.createPost(reader, { content: "mine" });
+
+  await recordImpressions(reader, { seen: [post.id, post.id, old.id, own.id, "no-such-post"] });
+  assert.equal(await prisma.impression.count({ where: { userId: reader.id } }), 2);
+  const first = await impression(reader, post);
+  assert.deepEqual([first.views, first.openedAt], [1, null]);
+  assert.ok(Math.abs(Date.now() - first.lastSeenAt) < 60_000, "stored in UTC");
+
+  await recordImpressions(reader, { seen: [post.id] }); // still the same visit
+  assert.equal((await impression(reader, post)).views, 1);
+  await ageImpression(reader, post, 3_600_000);
+  await ageImpression(reader, old, 91 * 86_400_000);
+  await recordImpressions(reader, { opened: post.id });
+  const again = await impression(reader, post);
+  assert.equal(again.views, 2);
+  assert.ok(again.openedAt);
+  assert.equal(await impression(reader, old), null, "rows past their time are removed");
+
+  await recordImpressions(reader, { seen: [post.id] }); // seeing it doesn't undo opening it
+  assert.ok((await impression(reader, post)).openedAt);
+  await recordImpressions(reader, {}); // nothing to do
+  await Promise.all([[post.id, old.id], [old.id, post.id]].map((seen) => recordImpressions(reader, { seen })));
+
+  await posts.deletePost(other, post.id);
+  assert.equal(await impression(reader, post), null, "goes with the post");
+});
+
+test("the feed moves on from posts already shown, and opening one teaches it the topic", async () => {
+  const reader = await makeUser("mover");
+  const [newer, older, sameTopic] = [
+    await posts.createPost(await makeUser("w1"), { content: "newer #m11go1" }),
+    await posts.createPost(await makeUser("w2"), { content: "older #m11go2" }),
+    await posts.createPost(await makeUser("w3"), { content: "also #m11go1" }),
+  ];
+  await prisma.post.update({ where: { id: older.id }, data: { createdAt: new Date(Date.now() - 3_600_000) } });
+  const ids = async () => (await listPersonalizedFeed(reader, { limit: 50 })).posts.map((p) => p.id);
+  const above = (list, a, b) => list.indexOf(a.id) < list.indexOf(b.id);
+
+  assert.ok(above(await ids(), newer, older));
+  await recordImpressions(reader, { seen: [newer.id] });
+  assert.ok(above(await ids(), older, newer));
+
+  await prisma.post.update({ where: { id: sameTopic.id }, data: { createdAt: new Date(Date.now() - 7_200_000) } });
+  assert.ok(above(await ids(), older, sameTopic));
+  await recordImpressions(reader, { opened: newer.id });
+  assert.ok(above(await ids(), sameTopic, older));
+});
+
+test("posts liked by people who like what you like come up, from two people on", async () => {
+  const me = await makeUser("me");
+  const fans = [await makeUser("fan1"), await makeUser("fan2")];
+  const writer = await makeUser("writer");
+  const seeds = [
+    await posts.createPost(writer, { content: "seed one" }),
+    await posts.createPost(writer, { content: "seed two" }),
+  ];
+  const [target, saved] = [
+    await posts.createPost(await makeUser("w4"), { content: "found through others" }),
+    await posts.createPost(await makeUser("w5"), { content: "saved in private" }),
+  ];
+  // Old enough to be outside the newest posts: only the fans can bring it up.
+  await prisma.post.updateMany({ where: { id: { in: [target.id, saved.id] } }, data: { createdAt: new Date("2020-01-01") } });
+  const noise = await makeUser("noise2");
+  await prisma.post.createMany({ data: Array.from({ length: 310 }, () => ({ authorId: noise.id, content: "noise" })) });
+  const found = async (post) => (await listPersonalizedFeed(me, { limit: 50 })).posts.find((p) => p.id === post.id);
+
+  for (const seed of seeds) {
+    await likes.likePost(me, seed.id);
+    await likes.likePost(writer, seed.id); // authors liking their own posts don't count
+    for (const fan of fans) await likes.likePost(fan, seed.id);
+  }
+  for (const fan of fans) await bookmarks.bookmarkPost(fan, saved.id);
+  assert.equal(await found(target), undefined);
+
+  await likes.likePost(fans[0], target.id);
+  assert.equal((await found(target)).reason, null, "one person is not named as the reason");
+  await comments.addComment(fans[1], target.id, { content: "agreed" });
+  assert.deepEqual((await found(target)).reason, { similar: true });
+  assert.equal(await found(saved), undefined, "what others save stays private");
+
+  for (const seed of seeds) await likes.unlikePost(me, seed.id);
+  assert.equal(await found(target), undefined);
+  await prisma.user.delete({ where: { id: noise.id } });
 });

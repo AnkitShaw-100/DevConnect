@@ -2,6 +2,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { DbPostCard } from "@/components/feed/db/db-post-card";
+import { ReportOpened } from "@/components/feed/db/impressions";
 import { PostCard } from "@/components/feed/post-card";
 import { JsonLd } from "@/components/shared/json-ld";
 import { PageHeader } from "@/components/shared/page-header";
@@ -98,6 +99,7 @@ export default async function Page({ params }) {
         <>
           <JsonLd data={postingLd(post)} />
           <DbPostCard post={post} viewerUsername={viewer?.username} thread={comments} />
+          {viewer && viewer.username !== post.author.username && <ReportOpened postId={post.id} />}
         </>
       ) : (
         <PostCard post={sample} detail />
