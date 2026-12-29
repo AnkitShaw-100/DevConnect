@@ -43,7 +43,7 @@ test.describe("reading the public feed", () => {
 });
 
 test.describe("writing anything prompts sign-up", () => {
-  test("submitting a reply", async ({ page }) => {
+  test("submitting a comment", async ({ page }) => {
     await page.goto("/");
     const priya = postBy(feed(page), "Priya Raman");
     await priya.getByRole("button", { name: "Show comments (3)" }).click();
@@ -53,7 +53,7 @@ test.describe("writing anything prompts sign-up", () => {
     await box.fill("Great write-up!");
     await box.press("Control+Enter");
 
-    await expectSignupPrompt(page, "reply");
+    await expectSignupPrompt(page, "comment");
     // Nothing was added.
     await page.keyboard.press("Escape");
     await expect(comments.getByRole("listitem")).toHaveCount(3);

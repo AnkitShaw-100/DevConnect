@@ -80,7 +80,7 @@ export function DbComments({ id, postId, viewerUsername }) {
           className="h-9 rounded-full px-4 text-sm font-bold disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
           disabled={pending || !text.trim()}
         >
-          Reply
+          Comment
         </Button>
       </form>
       {error && (

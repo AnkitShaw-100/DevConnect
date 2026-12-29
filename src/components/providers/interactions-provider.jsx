@@ -154,11 +154,11 @@ export function useBookmarks() {
   return state.bookmarks;
 }
 
-// Comments the post came with. Adding a reply prompts sign-up.
+// Comments the post came with. Adding one prompts sign-up.
 export function useComments(postId, initialComments) {
   const { state, promptSignup } = useInteractions();
   const comments = selectComments(state, postId, initialComments);
-  const add = useCallback(() => promptSignup("reply"), [promptSignup]);
+  const add = useCallback(() => promptSignup("comment"), [promptSignup]);
   return { comments, add };
 }
 

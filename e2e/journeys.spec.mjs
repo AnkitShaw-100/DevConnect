@@ -283,7 +283,7 @@ test("posts: a new post is on the author's profile, and others can like and comm
   await expect(post.getByRole("button", { name: "Unlike post" })).toBeEnabled();
   await post.getByRole("button", { name: "Show comments (0)" }).click();
   await post.getByRole("textbox", { name: "Write a comment" }).fill("Nice one");
-  await post.getByRole("button", { name: "Reply" }).click();
+  await post.getByRole("button", { name: "Comment", exact: true }).click();
   await expect(post.getByRole("listitem").filter({ hasText: "Nice one" })).toBeVisible();
 
   // Still there after a reload, with real counts.
