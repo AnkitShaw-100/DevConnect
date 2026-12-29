@@ -9,6 +9,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "../src/lib/db.js";
 import * as posts from "../src/server/services/posts.js";
+import * as likes from "../src/server/services/likes.js";
 import * as follows from "../src/server/services/follows.js";
 import { listFollowingFeed, listPersonalizedFeed } from "../src/server/services/feed.js";
 import { search } from "../src/server/services/search.js";
@@ -90,6 +91,43 @@ test("personalized feed paginates by offset", async () => {
   // No overlap between the two pages.
   const overlap = second.posts.filter((p) => first.posts.some((q) => q.id === p.id));
   assert.equal(overlap.length, 0);
+});
+
+test("the feed learns from what you like, says why, and stops when you undo it", async () => {
+  const learner = await makeUser("learner");
+  const [liked, similar, unrelated] = [
+    await posts.createPost(other, { content: "getting started with #m11rust" }),
+    await posts.createPost(followed, { content: "more about #m11rust" }),
+    await posts.createPost(await makeUser("cook"), { content: "my favourite #m11soup" }),
+  ];
+  const feed = async () => (await listPersonalizedFeed(learner, { limit: 50 })).posts;
+  const find = (list, post) => list.find((p) => p.id === post.id);
+  assert.equal(find(await feed(), similar).reason, null); // nothing known yet
+
+  await likes.likePost(learner, liked.id);
+  const after = await feed();
+  assert.deepEqual(find(after, similar).reason, { topic: "m11rust" });
+  assert.equal(find(after, unrelated).reason, null);
+  assert.ok(after.indexOf(find(after, similar)) < after.indexOf(find(after, unrelated)));
+  assert.ok(after.indexOf(find(after, similar)) < after.indexOf(find(after, liked)), "already liked sinks");
+
+  await likes.unlikePost(learner, liked.id);
+  assert.equal(find(await feed(), similar).reason, null);
+});
+
+test("an older post on your topic is still found behind hundreds of newer ones", async () => {
+  const old = await posts.createPost(other, { content: "a classic on #m11erlang" });
+  await prisma.post.update({ where: { id: old.id }, data: { createdAt: new Date("2020-01-01") } });
+  const noise = await makeUser("noise");
+  await prisma.post.createMany({ data: Array.from({ length: 310 }, () => ({ authorId: noise.id, content: "noise" })) });
+  const fan = await makeUser("fan");
+  const shown = async (interests) => {
+    const page = await listPersonalizedFeed({ ...fan, interests }, { limit: 20 });
+    return page.posts.some((p) => p.id === old.id);
+  };
+  assert.equal(await shown([]), false);
+  assert.equal(await shown(["m11erlang"]), true);
+  await prisma.user.delete({ where: { id: noise.id } });
 });
 
 test("the Following feed has only followed people's posts, newest first", async () => {

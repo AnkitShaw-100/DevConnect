@@ -1,60 +1,22 @@
-// Feed service (Milestone 11): the personalized, signed-in home feed.
+// Feed service: the signed-in home feed (Milestone 11), ranked by the
+// content-based recommender since Milestone 23 (src/lib/recommend.js has the
+// scoring). Milestone 24 adds signals from what other people engage with.
 //
-// This is a transparent HEURISTIC blend — follows + interest-tag overlap +
-// recency + light popularity, with a per-author diversity nudge. The learned
-// recommender (topic vectors + collaborative, Phase 5 / M17-19) augments or
-// replaces this scoring; the serving shape (read + blend at request time) is
-// already what the roadmap describes.
-//
-// Pagination is by OFFSET over a bounded, freshly-ranked candidate window, not
-// a keyset: a scored order isn't monotonic in id, and the window keeps the work
-// cheap. Logged-out users don't use this (their home stays reverse-chronological
-// dummy data in M11); only signed-in users get the personalized feed.
+// "For you" ranks light rows first and loads the full posts for one page only.
+// Pagination is by OFFSET over that freshly ranked, bounded pool, not a keyset:
+// a scored order isn't monotonic in id, and the bounds keep the work cheap.
+// Logged-out visitors don't use this.
 import { prisma } from "../../lib/db.js";
+import { postTopics, rankPosts, topicAffinity, topicKey, topicStats } from "../../lib/recommend.js";
 import { postInclude } from "./posts.js";
 import { serializePost } from "../serialize.js";
 
-const CANDIDATE_WINDOW = 300; // most-recent posts considered per request
+const RECENT_POOL = 300; // newest posts, whatever they are about
+const TOPIC_POOL = 200; // plus the newest on the viewer's topics, however old
+const ACTIVITY_LIMIT = 100; // newest likes, comments, … that shape their topics
 const FEED_LIMIT = 20;
 
 const clamp = (n, lo, hi) => Math.min(Math.max(Number(n) || lo, lo), hi);
-
-// Weights — deliberately simple and readable; tuned by the learned model later.
-const W_FOLLOW = 3;
-const W_INTEREST = 1.5; // per matching tag, capped
-const W_RECENCY = 2;
-const W_POPULARITY = 0.3;
-const DIVERSITY_PENALTY = 0.8; // subtracted per earlier post from the same author
-
-function scorePost(post, { followed, interests, now }) {
-  let score = 0;
-  if (followed.has(post.authorId)) score += W_FOLLOW;
-
-  const overlap = post.tags.reduce((n, tag) => (interests.has(tag.slug) ? n + 1 : n), 0);
-  score += Math.min(overlap, 3) * W_INTEREST;
-
-  const ageHours = (now - post.createdAt.getTime()) / 3_600_000;
-  score += (1 / (1 + Math.max(ageHours, 0) / 24)) * W_RECENCY; // ~halves each day
-
-  score += Math.log1p(post._count?.likes ?? 0) * W_POPULARITY;
-  return score;
-}
-
-// Rank the candidates: score, sort, then a diversity pass that pushes a
-// author's 2nd/3rd/... post down so one prolific author can't own the top.
-function rank(candidates, ctx) {
-  const scored = candidates.map((post) => ({ post, base: scorePost(post, ctx) }));
-  scored.sort((a, b) => b.base - a.base || b.post.createdAt - a.post.createdAt);
-
-  const seen = Object.create(null);
-  for (const s of scored) {
-    const n = seen[s.post.authorId] ?? 0;
-    s.adj = s.base - DIVERSITY_PENALTY * n;
-    seen[s.post.authorId] = n + 1;
-  }
-  scored.sort((a, b) => b.adj - a.adj || b.post.createdAt - a.post.createdAt);
-  return scored;
-}
 
 // The "Following" tab: posts by people the user follows, newest first, unranked.
 export async function listFollowingFeed(user, { offset = 0, limit = FEED_LIMIT } = {}) {
@@ -73,28 +35,100 @@ export async function listFollowingFeed(user, { offset = 0, limit = FEED_LIMIT }
   };
 }
 
+// Everything ranking needs, in one round trip: the posts to choose from and the
+// ones the viewer already did something with. Each row has the post's tags and
+// counts, whether they follow the author, and `signals`: what they did and when.
+function rankingRows(userId, interests) {
+  return prisma.$queryRaw`
+    WITH signal AS (
+      (SELECT 'like' AS kind, "postId", "createdAt" AS at FROM "Like"
+        WHERE "userId" = ${userId} ORDER BY at DESC LIMIT ${ACTIVITY_LIMIT})
+      UNION ALL
+      (SELECT 'bookmark', "postId", "createdAt" AS at FROM "Bookmark"
+        WHERE "userId" = ${userId} ORDER BY at DESC LIMIT ${ACTIVITY_LIMIT})
+      UNION ALL
+      -- Ten comments under one post are one sign of interest, dated by the newest.
+      (SELECT 'comment', "postId", max("createdAt") AS at FROM "Comment"
+        WHERE "authorId" = ${userId} AND "deletedAt" IS NULL
+        GROUP BY "postId" ORDER BY at DESC LIMIT ${ACTIVITY_LIMIT})
+      UNION ALL
+      (SELECT 'post', id, "createdAt" AS at FROM "Post"
+        WHERE "authorId" = ${userId} ORDER BY at DESC LIMIT ${ACTIVITY_LIMIT})
+    ),
+    topic AS (
+      SELECT id FROM "Tag" WHERE slug = ANY(${interests})
+      UNION
+      SELECT pt."B" FROM "_PostTags" pt JOIN signal ON signal."postId" = pt."A"
+    ),
+    pool AS (
+      (SELECT id FROM "Post" WHERE "authorId" <> ${userId}
+        ORDER BY "createdAt" DESC LIMIT ${RECENT_POOL})
+      UNION
+      (SELECT id FROM "Post" p WHERE "authorId" <> ${userId}
+        AND EXISTS (SELECT 1 FROM "_PostTags" pt JOIN topic ON topic.id = pt."B" WHERE pt."A" = p.id)
+        ORDER BY "createdAt" DESC LIMIT ${TOPIC_POOL})
+    )
+    SELECT p.id, p."authorId", p."createdAt", p.content,
+      p.id IN (SELECT id FROM pool) AS candidate,
+      EXISTS (SELECT 1 FROM "Follow" f
+        WHERE f."followerId" = ${userId} AND f."followingId" = p."authorId") AS followed,
+      (SELECT count(*)::int FROM "Like" l WHERE l."postId" = p.id) AS likes,
+      (SELECT count(*)::int FROM "Comment" c WHERE c."postId" = p.id AND c."deletedAt" IS NULL) AS comments,
+      (SELECT coalesce(json_agg(json_build_object('slug', t.slug, 'label', t.label)), '[]')
+        FROM "_PostTags" pt JOIN "Tag" t ON t.id = pt."B" WHERE pt."A" = p.id) AS tags,
+      (SELECT coalesce(json_agg(json_build_object('kind', kind, 'at', extract(epoch FROM at) * 1000)), '[]')
+        FROM signal WHERE signal."postId" = p.id) AS signals
+    FROM "Post" p
+    WHERE p.id IN (SELECT id FROM pool UNION SELECT "postId" FROM signal)`;
+}
+
+// The "For you" tab. Posts picked for a topic carry `reason: { topic }`.
 export async function listPersonalizedFeed(user, { offset = 0, limit = FEED_LIMIT } = {}) {
   const take = clamp(limit, 1, 50);
   const start = Math.max(0, Number(offset) || 0);
 
-  const [following, candidates] = await Promise.all([
-    prisma.follow.findMany({ where: { followerId: user.id }, select: { followingId: true } }),
-    prisma.post.findMany({
-      where: { authorId: { not: user.id } }, // don't show the user their own posts
-      orderBy: { createdAt: "desc" },
-      take: CANDIDATE_WINDOW,
-      include: postInclude(user.id),
-    }),
-  ]);
+  const interests = user.interests ?? [];
+  const rows = await rankingRows(user.id, interests);
 
-  const ctx = {
-    followed: new Set(following.map((f) => f.followingId)),
-    interests: new Set(user.interests ?? []),
-    now: Date.now(),
-  };
+  // Every topic in play, by key, with the name to show for it: the longest
+  // spelling, so "Next.js" rather than "nextjs".
+  const names = new Map();
+  for (const { slug, label } of rows.flatMap((row) => row.tags)) {
+    const key = topicKey(slug);
+    if (label.length > (names.get(key) ?? "").length) names.set(key, label);
+  }
+  const known = new Set([...names.keys(), ...interests.map(topicKey)]);
+  for (const row of rows) row.topics = postTopics(row, known);
 
-  const ranked = rank(candidates, ctx);
+  const pool = rows.filter((row) => row.candidate);
+  const stats = topicStats(pool.map((row) => row.topics));
+  const affinity = topicAffinity({
+    interests,
+    activity: rows.flatMap(({ signals, topics }) =>
+      signals.map(({ kind, at }) => ({ kind, at: new Date(at), topics }))
+    ),
+    stats,
+  });
+  const ranked = rankPosts(pool, {
+    affinity,
+    stats,
+    followed: new Set(pool.filter((row) => row.followed).map((row) => row.authorId)),
+    done: new Set(pool.filter((row) => row.signals.length > 0).map((row) => row.id)),
+  });
+
   const page = ranked.slice(start, start + take);
-  const nextOffset = start + take < ranked.length ? start + take : null;
-  return { posts: page.map((r) => serializePost(r.post)), nextOffset };
+  const full = await prisma.post.findMany({
+    where: { id: { in: page.map(({ post }) => post.id) } },
+    include: postInclude(user.id),
+  });
+  const byId = new Map(full.map((post) => [post.id, post]));
+  return {
+    // A post deleted in the meantime is simply left out.
+    posts: page.flatMap(({ post, reason }) => {
+      const row = byId.get(post.id);
+      const topic = names.get(reason);
+      return row ? [{ ...serializePost(row), reason: topic ? { topic } : null }] : [];
+    }),
+    nextOffset: start + take < ranked.length ? start + take : null,
+  };
 }

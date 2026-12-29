@@ -460,3 +460,26 @@ test("replies: answer any comment, get told, and keep replies when a comment goe
   await expect(annPost.getByText("This comment was deleted.")).toBeVisible();
   await expect(annPost.getByText("Any time")).toBeVisible();
 });
+
+test("For you: liking a post brings more on its topic, with the reason shown", async () => {
+  const topic = `t${tag}`;
+  for (const text of [`First on #${topic}`, `Second on #${topic}`]) {
+    await open(annPage, "/");
+    await annPage.getByRole("textbox", { name: "Write a post" }).fill(text);
+    await annPage.getByRole("button", { name: "Post", exact: true }).click();
+    await expect(annPage.getByRole("article").filter({ hasText: text })).toBeVisible();
+  }
+  // Ben doesn't follow Ann, so only the topic can be the reason.
+  await query(`DELETE FROM "Follow" WHERE "followerId" = $1 AND "followingId" = $2`, [ben.id, ann.id]);
+  await open(benPage, "/");
+  const feed = benPage.getByRole("main").getByRole("region", { name: "Feed" });
+  const second = feed.getByRole("article").filter({ hasText: `Second on #${topic}` });
+  await expect(second).toBeVisible();
+  await expect(second.getByText("Because you like")).toHaveCount(0);
+
+  const first = feed.getByRole("article").filter({ hasText: `First on #${topic}` });
+  await first.getByRole("button", { name: "Like post" }).click();
+  await expect(first.getByRole("button", { name: "Unlike post" })).toBeEnabled();
+  await open(benPage, "/");
+  await expect(second.getByText(`Because you like ${topic}`)).toBeVisible();
+});

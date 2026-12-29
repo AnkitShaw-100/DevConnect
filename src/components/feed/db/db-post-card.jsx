@@ -37,6 +37,10 @@ export function DbPostCard({ post, viewerUsername, thread }) {
           <UserAvatar user={post.author} size="lg" />
         </Link>
         <div className="min-w-0 flex-1">
+        {/* Why the recommender picked it (Milestone 23). */}
+        {post.reason && !detail && (
+          <p className="mb-0.5 truncate text-xs text-muted-foreground">Because you like {post.reason.topic}</p>
+        )}
         <header className="flex items-center gap-1 text-[15px]">
           <Link
             href={profile}
