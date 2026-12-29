@@ -29,7 +29,12 @@ export function NotificationList({ items }) {
                 <span className="text-muted-foreground">{notificationMessage(n.type)}</span>
               </p>
               {n.post && (
-                <p className="mt-0.5 truncate text-sm text-muted-foreground">“{n.post.excerpt}”</p>
+                <Link
+                  href={paths.post(n.post.id)}
+                  className="mt-0.5 block truncate text-sm text-muted-foreground hover:text-foreground hover:underline focus-visible:underline focus-visible:outline-none"
+                >
+                  {n.post.excerpt ? `“${n.post.excerpt}”` : "View post"}
+                </Link>
               )}
               <p className="mt-1 text-xs text-muted-foreground"><TimeAgo date={n.createdAt} /></p>
             </div>

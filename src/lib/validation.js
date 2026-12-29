@@ -201,3 +201,14 @@ export function validateReport({ reason, details } = {}) {
 export function searchTerm(query) {
   return String(query ?? "").trim().replace(/^[@#]+\s*/, "");
 }
+
+// The id in a /posts/[id] URL. Untrusted: anything that can't be an id is null.
+export function parsePostId(param) {
+  return typeof param === "string" && /^[\w-]{1,64}$/.test(param) ? param : null;
+}
+
+// Text on one line, cut to `max` characters (whole emoji) with an ellipsis.
+export function excerpt(text, max) {
+  const characters = [...String(text ?? "").replace(/\s+/g, " ").trim()];
+  return characters.length > max ? `${characters.slice(0, max - 1).join("").trimEnd()}…` : characters.join("");
+}

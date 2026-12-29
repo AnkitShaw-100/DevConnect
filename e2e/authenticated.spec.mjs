@@ -91,7 +91,14 @@ test("the app shell reflects the signed-in user (navbar island)", async ({ page 
   const rail = page.getByRole("complementary", { name: "Community highlights" });
   await expect(rail.getByText("Suggested for you")).toBeVisible();
   await expect(rail.getByText("Activity", { exact: true })).toHaveCount(0);
-  await expect(rail.getByRole("button", { name: /^Follow / })).toHaveCount(5);
+  // Everyone the server suggests, up to five (a fresh database has only three).
+  const { users } = await (await page.request.get("/api/users/suggested")).json();
+  expect(users.length).toBeGreaterThan(0);
+  expect(users.length).toBeLessThanOrEqual(5);
+  for (const { username } of users) {
+    await expect(rail.locator(`a[href="/developers/${username}"]`)).toBeVisible();
+  }
+  await expect(rail.getByRole("status")).toHaveCount(0);
 });
 
 test("the left panel shows the unread notification count", async ({ page }) => {
@@ -142,7 +149,7 @@ test("every person and section linked from the signed-in pages opens", async ({ 
     }
   }
   const profiles = [...links].filter((href) => href.startsWith("/developers/"));
-  expect(profiles.length).toBeGreaterThan(3);
+  expect(profiles.length).toBeGreaterThan(2); // a fresh database suggests three
 
   // Plain requests with the session cookie: fast, and they see the same HTML.
   const broken = [];

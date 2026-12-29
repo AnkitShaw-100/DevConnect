@@ -14,16 +14,16 @@ import { paths } from "@/lib/paths";
 /**
  * The interactive part of a post card: like, comments, bookmark, share.
  * PostCard (no hooks) renders the static parts and hands this island only
- * the data it needs.
+ * the data it needs. On the post's own page (`detail`) the comments start open.
  */
-export function PostActions({ post }) {
-  const [open, setOpen] = useState(false);
+export function PostActions({ post, detail = false }) {
+  const [open, setOpen] = useState(detail);
   const { comments, add } = useComments(post.id, post.comments);
   const sectionId = `${post.id}-comments`;
   const count = comments.length;
 
   return (
-    <>
+    <div className="relative z-10">
       <div className="-ml-2 flex items-center gap-5 py-1">
         <LikeButton postId={post.id} initialLikes={post.likes} initialLiked={post.likedByMe} />
         <ActionButton
@@ -40,11 +40,11 @@ export function PostActions({ post }) {
         </ActionButton>
         <BookmarkButton postId={post.id} />
         <ShareDialog
-          path={`${paths.developer(post.author.username)}#${post.id}`}
+          path={paths.post(post.id)}
           authorName={post.author.name}
         />
       </div>
       {open && <CommentSection id={sectionId} comments={comments} onAdd={add} />}
-    </>
+    </div>
   );
 }

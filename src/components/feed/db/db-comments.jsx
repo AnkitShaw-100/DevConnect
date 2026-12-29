@@ -1,20 +1,26 @@
 "use client";
 
 // DB-backed comments (Milestone 11). Lazily fetches the thread from the API
-// when opened, adds via the server action, and lets you delete your own.
+// when opened (on a post's own page it comes with the page instead), adds via the
+// server action, and lets you delete your own. `onCount` hears each new total.
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { TimeAgo } from "@/components/shared/time-ago";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { useSignupPrompt } from "@/components/providers/interactions-provider";
 import { attempt } from "@/lib/attempt";
 import { fetchMe } from "@/lib/me-client";
+import { paths } from "@/lib/paths";
 import { LIMITS } from "@/lib/validation";
 import { addCommentAction, deleteCommentAction } from "@/app/actions";
 
-export function DbComments({ id, postId, viewerUsername }) {
-  const [comments, setComments] = useState(null); // null = loading
+export function DbComments({ id, postId, viewerUsername, initialComments, boxRef, onCount }) {
+  const [comments, setComments] = useState(initialComments ?? null); // null = loading
+  const promptSignup = useSignupPrompt();
+  const preloaded = Boolean(initialComments);
   const [loadFailed, setLoadFailed] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
@@ -23,25 +29,34 @@ export function DbComments({ id, postId, viewerUsername }) {
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/posts/${postId}/comments`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Request failed"))))
-      .then((data) => active && setComments(Array.isArray(data) ? data : []))
-      .catch(() => active && setLoadFailed(true));
+    if (!preloaded) {
+      fetch(`/api/posts/${postId}/comments`)
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Request failed"))))
+        .then((data) => active && setComments(Array.isArray(data) ? data : []))
+        .catch(() => active && setLoadFailed(true));
+    }
     fetchMe().then((data) => active && setMe(data?.user ?? null)).catch(() => {});
     return () => {
       active = false;
     };
-  }, [postId]);
+  }, [postId, preloaded]);
+
+  function show(next) {
+    setComments(next);
+    onCount?.(next.length);
+  }
 
   function add(event) {
     event.preventDefault();
     const content = text.trim();
     if (!content) return;
+    if (!viewerUsername) return promptSignup("comment");
     setError("");
     startTransition(async () => {
       const res = await attempt(addCommentAction(postId, { content }));
       if (res.ok) {
-        setComments((c) => [...(c ?? []), res.data]);
+        if (comments) show([...comments, res.data]);
+        else setComments([res.data]);
         setText("");
       } else {
         setError(res.error?.message ?? "Could not post your comment.");
@@ -52,7 +67,7 @@ export function DbComments({ id, postId, viewerUsername }) {
   function remove(commentId) {
     startTransition(async () => {
       const res = await attempt(deleteCommentAction(commentId));
-      if (res.ok) setComments((c) => (c ?? []).filter((x) => x.id !== commentId));
+      if (res.ok) show(comments.filter((x) => x.id !== commentId));
     });
   }
 
@@ -66,8 +81,9 @@ export function DbComments({ id, postId, viewerUsername }) {
           <span className="mt-0.5 size-8 shrink-0 rounded-full bg-muted" aria-hidden="true" />
         )}
         <Textarea
+          ref={boxRef}
           rows={1}
-          autoFocus // the viewer just asked for this thread
+          autoFocus={!preloaded} // the viewer just asked for this thread
           value={text}
           maxLength={LIMITS.commentLength}
           onChange={(e) => setText(e.target.value)}
@@ -102,7 +118,12 @@ export function DbComments({ id, postId, viewerUsername }) {
               <UserAvatar user={comment.author} className="size-8" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm">
-                  <span className="font-semibold text-foreground">{comment.author.name}</span>{" "}
+                  <Link
+                    href={paths.developer(comment.author.username)}
+                    className="font-semibold text-foreground hover:underline focus-visible:underline focus-visible:outline-none"
+                  >
+                    {comment.author.name}
+                  </Link>{" "}
                   <span className="text-xs text-muted-foreground">
                     @{comment.author.username} · <TimeAgo date={comment.createdAt} />
                   </span>

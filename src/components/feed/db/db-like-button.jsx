@@ -2,32 +2,31 @@
 
 // DB-backed like button (Milestone 11): optimistic toggle, confirmed by the
 // server action (which returns the authoritative count + viewer flag).
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { Heart } from "lucide-react";
 import { ActionButton } from "@/components/shared/action-button";
 import { attempt } from "@/lib/attempt";
+import { useSignupPrompt } from "@/components/providers/interactions-provider";
 import { formatCount } from "@/lib/format";
+import { usePostState } from "@/lib/post-sync";
 import { likePostAction, unlikePostAction } from "@/app/actions";
 
-export function DbLikeButton({ postId, initialLikes, initialLiked = false }) {
-  const [liked, setLiked] = useState(initialLiked);
-  const [count, setCount] = useState(initialLikes);
+export function DbLikeButton({ postId, initialLikes, initialLiked = false, signedIn = true }) {
+  const [like, setLike] = usePostState(postId, "like", { liked: initialLiked, count: initialLikes });
+  const promptSignup = useSignupPrompt();
+  const { liked, count } = like;
   const [pending, startTransition] = useTransition();
 
   function toggle() {
-    const prevLiked = liked;
-    const prevCount = count;
+    if (!signedIn) return promptSignup("like posts");
     const next = !liked;
-    setLiked(next);
-    setCount(next ? prevCount + 1 : Math.max(prevCount - 1, 0));
+    setLike({ liked: next, count: next ? count + 1 : Math.max(count - 1, 0) });
     startTransition(async () => {
       const res = next ? await attempt(likePostAction(postId)) : await attempt(unlikePostAction(postId));
       if (res.ok && res.data) {
-        setLiked(res.data.likedByViewer);
-        setCount(res.data.likes);
+        setLike({ liked: res.data.likedByViewer, count: res.data.likes });
       } else {
-        setLiked(prevLiked);
-        setCount(prevCount);
+        setLike(like); // as it was
       }
     });
   }

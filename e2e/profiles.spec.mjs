@@ -45,7 +45,7 @@ test("another developer's profile shows Follow, skills and posts", async ({ page
     page.getByRole("main").getByRole("button", { name: "Follow Daniel Okafor" })
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit profile" })).toHaveCount(0);
-  await expect(page.getByText("#Go", { exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByText("#Go", { exact: true })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(1);
   // Viewing someone else's profile highlights no sidebar link.
   await expect(

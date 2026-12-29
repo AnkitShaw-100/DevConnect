@@ -80,6 +80,10 @@ export function getFeedPosts() {
   return withAuthors(posts);
 }
 
+export function getSamplePost(id) {
+  return withAuthors(posts.filter((post) => post.id === id))[0] ?? null;
+}
+
 export function getPostsByDeveloper(username) {
   return withAuthors(posts.filter((post) => post.authorUsername === username));
 }

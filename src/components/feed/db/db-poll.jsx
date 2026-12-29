@@ -3,11 +3,13 @@
 // DB-backed poll (Milestone 19). Before voting, each option is a button; after
 // voting (or once results are in) it becomes a result bar with percentage and
 // count, with the viewer's own choice highlighted. Voting is confirmed by the
-// server action, which returns the authoritative results. Rendered only in the
-// signed-in DB feed, so a viewer is always authenticated.
+// server action, which returns the authoritative results. A logged-out visitor
+// (on a post's own page) is asked to sign up instead.
 import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
+import { useSignupPrompt } from "@/components/providers/interactions-provider";
 import { attempt } from "@/lib/attempt";
+import { usePostState } from "@/lib/post-sync";
 import { cn } from "@/lib/utils";
 import { votePollAction } from "@/app/actions";
 
@@ -15,42 +17,38 @@ function pct(votes, total) {
   return total > 0 ? Math.round((votes / total) * 100) : 0;
 }
 
-export function DbPoll({ poll }) {
-  const [options, setOptions] = useState(poll.options);
-  const [total, setTotal] = useState(poll.totalVotes);
-  const [votedOptionId, setVotedOptionId] = useState(poll.votedOptionId);
+export function DbPoll({ postId, poll, signedIn = true }) {
+  const [results, setResults] = usePostState(postId, "poll", poll);
+  const { options, totalVotes: total, votedOptionId } = results;
+  const promptSignup = useSignupPrompt();
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
   const voted = votedOptionId !== null;
 
   function vote(optionId) {
+    if (!signedIn) return promptSignup("vote in polls");
     if (voted || pending) return;
     setError("");
     // Optimistic: mark the choice and bump its count + the total.
-    const prev = { options, total, votedOptionId };
-    setVotedOptionId(optionId);
-    setTotal((t) => t + 1);
-    setOptions((current) =>
-      current.map((o) => (o.id === optionId ? { ...o, votes: o.votes + 1 } : o))
-    );
+    setResults({
+      options: options.map((o) => (o.id === optionId ? { ...o, votes: o.votes + 1 } : o)),
+      totalVotes: total + 1,
+      votedOptionId: optionId,
+    });
     startTransition(async () => {
       const res = await attempt(votePollAction(poll.id, optionId));
       if (res.ok && res.data) {
-        setOptions(res.data.options);
-        setTotal(res.data.totalVotes);
-        setVotedOptionId(res.data.votedOptionId);
+        setResults(res.data);
       } else {
-        setOptions(prev.options);
-        setTotal(prev.total);
-        setVotedOptionId(prev.votedOptionId);
+        setResults(results); // as it was
         setError(res.error?.message ?? "Could not record your vote.");
       }
     });
   }
 
   return (
-    <div className="mt-3" aria-label="Poll">
+    <div className="relative z-10 mt-3" aria-label="Poll">
       <ul className="space-y-2">
         {options.map((option) => {
           const percent = pct(option.votes, total);

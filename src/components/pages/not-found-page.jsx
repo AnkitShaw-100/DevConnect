@@ -5,14 +5,18 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { paths } from "@/lib/paths";
 
-export function NotFoundPage() {
+export function NotFoundPage({
+  title = "Page not found",
+  heading = "We couldn't find that page",
+  description = "The page or developer you're looking for doesn't exist. It may have moved, or the link may be wrong.",
+}) {
   return (
     <div>
-      <PageHeader title="Page not found" />
+      <PageHeader title={title} />
       <EmptyState
         icon={SearchX}
-        title="We couldn't find that page"
-        description="The page or developer you're looking for doesn't exist. It may have moved, or the link may be wrong."
+        title={heading}
+        description={description}
       >
         <div className="flex flex-wrap justify-center gap-2">
           <AppLink href={paths.home} className={buttonVariants({ size: "sm" })}>

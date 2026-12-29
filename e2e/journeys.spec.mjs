@@ -291,3 +291,49 @@ test("posts: a new post is on the author's profile, and others can like and comm
   await expect(post.getByRole("button", { name: "Unlike post" })).toContainText("1");
   await expect(post.getByRole("button", { name: "Show comments (1)" })).toBeVisible();
 });
+
+test("post page: open, like and comment there, and the numbers match everywhere", async ({ browser }) => {
+  const content = `Journey post ${tag}`;
+  await open(benPage, `/developers/${ann.username}`);
+  const post = benPage.getByRole("main").getByRole("article").filter({ hasText: content });
+  await expect(post.getByRole("button", { name: "Unlike post" })).toHaveText("1");
+  await post.getByText(content).click({ force: true }); // the link covers the card
+  await expect(benPage).toHaveURL(/\/posts\/[\w-]+$/);
+  const url = new URL(benPage.url()).pathname;
+  await expect(benPage.getByRole("heading", { level: 1, name: "Post" })).toBeVisible();
+
+  // The thread is already open; the comment button goes to the box.
+  await expect(post.getByText("Nice one")).toBeVisible();
+  await post.getByRole("button", { name: "Write a comment (1)" }).click();
+  const box = post.getByRole("textbox", { name: "Write a comment" });
+  await expect(box).toBeFocused();
+  await box.fill("From the post page");
+  await post.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(post.getByRole("button", { name: "Write a comment (2)" })).toBeVisible();
+  await post.getByRole("button", { name: "Unlike post" }).click();
+  await expect(post.getByRole("button", { name: "Like post" })).toBeEnabled();
+
+  await benPage.getByRole("button", { name: "Back" }).click();
+  await expect(benPage).toHaveURL(`/developers/${ann.username}`);
+  await expect(post.getByRole("button", { name: "Like post" })).toHaveText("0");
+  await expect(post.getByRole("button", { name: "Show comments (2)" })).toBeVisible();
+
+  // Ann's notification leads to the post.
+  await open(annPage, "/notifications");
+  await annPage.getByRole("main").getByRole("link", { name: content }).first().click();
+  await expect(annPage).toHaveURL(url);
+  await expect(annPage.getByRole("main").getByText("From the post page")).toBeVisible();
+
+  // Someone who isn't signed in can read a shared link, and joining is offered.
+  const visitor = await (await browser.newContext()).newPage();
+  await open(visitor, url);
+  const shared = visitor.getByRole("main").getByRole("article");
+  await expect(shared.getByText("From the post page")).toBeVisible();
+  await shared.getByRole("button", { name: "Like post" }).click();
+  await expect(visitor.getByRole("dialog")).toContainText("Sign up to like posts.");
+  await visitor.keyboard.press("Escape");
+  await shared.getByRole("textbox", { name: "Write a comment" }).fill("Hi");
+  await shared.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(visitor.getByRole("dialog")).toContainText("Sign up to comment.");
+  await visitor.context().close();
+});
