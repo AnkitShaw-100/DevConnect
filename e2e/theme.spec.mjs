@@ -77,9 +77,12 @@ test("avatars show only the first letter of the first name", async ({ page }) =>
   // The feed avatars show each author's first-name initial. (Logged out there
   // is no navbar account avatar — see Milestone 18.)
   const feed = page.getByRole("region", { name: "Feed" });
-  await expect(feed.getByRole("article").nth(0).locator('[data-slot="avatar-fallback"]')).toHaveText("P");
-  await expect(feed.getByRole("article").nth(1).locator('[data-slot="avatar-fallback"]')).toHaveText("D");
-  await expect(feed.getByRole("article").nth(2).locator('[data-slot="avatar-fallback"]')).toHaveText("M");
+  for (const [name, letter] of [["Priya Raman", "P"], ["Daniel Okafor", "D"], ["Mei Lin", "M"]]) {
+    const post = feed.getByRole("article", { name: `Post by ${name}` });
+    await expect(post.locator('[data-slot="avatar-fallback"]')).toHaveText(letter);
+  }
+  const rail = page.getByRole("complementary", { name: "Community highlights" });
+  await expect(rail.locator('[data-slot="avatar-fallback"]')).toHaveCount(5);
 
   // Every avatar on the page is a single character.
   const letters = await page.locator('[data-slot="avatar-fallback"]').allTextContents();

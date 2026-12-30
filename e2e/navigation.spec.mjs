@@ -86,11 +86,11 @@ test("the logo links home and the navbar offers sign in / sign up", async ({ pag
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home feed");
 });
 
-test("the home feed shows the public hero and three posts", async ({ page }) => {
+test("the home feed shows posts and no composer", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("textbox", { name: "Write a post" })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home feed");
-  await expect(page.getByRole("region", { name: "Feed" }).getByRole("article")).toHaveCount(3);
+  await expect(page.getByRole("region", { name: "Feed" }).getByRole("article").first()).toBeVisible();
 });
 
 test("navigating after scrolling shows the new page from the top", async ({ page }) => {
@@ -123,12 +123,12 @@ test("navigating after scrolling shows the new page from the top", async ({ page
 test("the layout shell is preserved across navigations", async ({ page }) => {
   await page.goto("/");
   const suggestions = page.getByRole("complementary", { name: "Community highlights" });
-  await expect(suggestions.getByRole("button", { name: "Follow Sofia Martins" })).toBeVisible();
+  await expect(suggestions.getByRole("button", { name: "Follow Arjun Mehta" })).toBeVisible();
 
   // The sidebar lives in the root layout, which isn't re-rendered on navigation.
   await primaryNav(page).getByRole("link", { name: "Explore" }).click();
   await expect(page).toHaveURL("/explore");
-  await expect(suggestions.getByRole("button", { name: "Follow Sofia Martins" })).toBeVisible();
+  await expect(suggestions.getByRole("button", { name: "Follow Arjun Mehta" })).toBeVisible();
 });
 
 test("the bottom tab bar is only for phones", async ({ page }) => {

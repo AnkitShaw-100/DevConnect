@@ -12,13 +12,14 @@ test("robots.txt allows crawling, blocks private routes, points to the sitemap",
   expect(body).toContain("Disallow: /notifications");
 });
 
-test("sitemap.xml lists public routes and developer profiles", async ({ page }) => {
+test("sitemap.xml lists public routes and the profiles of people who posted", async ({ page }) => {
   const res = await page.request.get("/sitemap.xml");
   expect(res.ok()).toBeTruthy();
   const xml = await res.text();
   expect(xml).toContain("<urlset");
   expect(xml).toContain("/explore");
   expect(xml).toContain("/developers/priyacodes");
+  expect(xml).not.toContain("/developers/sofiabuilds"); // hasn't posted
   // Private routes must NOT be in the sitemap.
   expect(xml).not.toContain("/notifications");
 });

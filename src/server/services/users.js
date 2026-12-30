@@ -202,13 +202,14 @@ export async function getInterestSlugs(userId) {
 }
 
 // Discovery (Milestone 11): developers the viewer could follow — everyone the
-// viewer isn't already following (and not themselves), most-followed first.
+// viewer isn't already following (and not themselves), most-followed first. With
+// no viewer (logged out) that is simply everyone.
 // Each carries followersCount so the card can show reach.
 export async function listSuggestedDevelopers(user, { limit = 12 } = {}) {
   const take = Math.min(Math.max(Number(limit) || 12, 1), 50);
   const users = await prisma.user.findMany({
-    where: { id: { not: user.id }, followers: { none: { followerId: user.id } } },
-    orderBy: { followers: { _count: "desc" } },
+    where: user ? { id: { not: user.id }, followers: { none: { followerId: user.id } } } : {},
+    orderBy: [{ followers: { _count: "desc" } }, { username: "asc" }],
     take,
     select: {
       username: true,
@@ -231,4 +232,15 @@ export async function listSuggestedDevelopers(user, { limit = 12 } = {}) {
     skills: u.skills,
     followersCount: u._count.followers,
   }));
+}
+
+// Profiles worth showing to search engines: people who have posted, newest first.
+// A sitemap may hold 50,000 addresses.
+export async function listProfilesForSitemap({ limit = 5000 } = {}) {
+  return prisma.user.findMany({
+    where: { posts: { some: {} } },
+    orderBy: { joinedAt: "desc" },
+    take: limit,
+    select: { username: true },
+  });
 }

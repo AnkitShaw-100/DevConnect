@@ -1,13 +1,15 @@
 // DB-backed developer card (Milestone 11) for discovery/search grids. Takes a
-// serialized developer; the follow button persists via the server action.
+// serialized developer; the follow button persists via the server action, or asks a
+// logged-out visitor (`signedIn` false) to sign up.
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { FollowButton } from "@/components/layout/follow-button";
 import { TechTag } from "@/components/shared/tech-tag";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { DbFollowButton } from "./db-follow-button";
 import { paths } from "@/lib/paths";
 
-export function DbDeveloperCard({ developer, showFollow = true }) {
+export function DbDeveloperCard({ developer, showFollow = true, signedIn = true }) {
   return (
     <Card className="h-full gap-3 px-4 shadow-xs">
       <div className="flex items-start gap-3">
@@ -21,7 +23,8 @@ export function DbDeveloperCard({ developer, showFollow = true }) {
           </Link>
           <p className="truncate text-xs text-muted-foreground">{developer.role}</p>
         </div>
-        {showFollow && (
+        {showFollow && !signedIn && <FollowButton username={developer.username} name={developer.name} />}
+        {showFollow && signedIn && (
           <DbFollowButton
             username={developer.username}
             name={developer.name}

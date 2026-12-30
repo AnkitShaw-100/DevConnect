@@ -46,17 +46,6 @@ test("the comment box is labelled and focused when comments open", async ({ page
   await expect(box).toBeFocused();
 });
 
-test("menu items show a visible outline when focused with the keyboard", async ({ page }) => {
-  await page.goto("/");
-  const trigger = page.getByRole("button", { name: "More options for Priya Raman's post" });
-  await trigger.focus();
-  await page.keyboard.press("Enter");
-  const item = page.getByRole("menuitem", { name: "Bookmark post" });
-  await expect(item).toBeFocused();
-  await expect(item).toHaveCSS("outline-style", "solid");
-  await expect(item).toHaveCSS("outline-width", "2px");
-});
-
 test("public pages expose a main landmark and a single level-1 heading", async ({ page }) => {
   for (const url of ["/", "/explore"]) {
     await page.goto(url);

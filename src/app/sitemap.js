@@ -1,12 +1,14 @@
-import { getAllDevelopers } from "@/lib/developers";
+import { connection } from "next/server";
 import { absoluteUrl } from "@/lib/site";
 import { paths } from "@/lib/paths";
+import { listProfilesForSitemap } from "@/server/services/users";
 
 // XML sitemap (Milestone 13) at /sitemap.xml. Lists the public, indexable routes
-// only — the static marketing/demo pages plus every developer profile. Private
+// only — the static pages plus the profiles of people who have posted. Private
 // and signed-in routes (/home, /saved, /notifications, /profile, /onboarding,
 // /search) are intentionally excluded and also disallowed in robots.
-export default function sitemap() {
+export default async function sitemap() {
+  await connection(); // read per request, never at build time
   const now = new Date();
 
   const staticRoutes = [
@@ -21,7 +23,7 @@ export default function sitemap() {
     priority,
   }));
 
-  const developerRoutes = getAllDevelopers().map(({ username }) => ({
+  const developerRoutes = (await listProfilesForSitemap()).map(({ username }) => ({
     url: absoluteUrl(paths.developer(username)),
     lastModified: now,
     changeFrequency: "weekly",

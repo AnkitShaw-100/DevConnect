@@ -3,18 +3,9 @@ import { SearchBar } from "@/components/layout/search-bar";
 import { SuggestedDevelopers } from "@/components/layout/suggested-developers";
 import { TrendingTopics } from "@/components/layout/trending-topics";
 import { AppLink } from "@/components/shared/app-link";
-import { getSuggestedDevelopers } from "@/lib/developers";
 import { paths } from "@/lib/paths";
 
 function SuggestedDevelopersCard() {
-  // Only the fields the rows show: this is sent to the browser.
-  const samples = getSuggestedDevelopers().map(({ username, name, role, avatarColor }) => ({
-    username,
-    name,
-    role,
-    avatarColor,
-  }));
-
   return (
     <Card className="gap-3">
       <CardHeader>
@@ -30,7 +21,7 @@ function SuggestedDevelopersCard() {
         </CardAction>
       </CardHeader>
       <CardContent>
-        <SuggestedDevelopers samples={samples} />
+        <SuggestedDevelopers />
       </CardContent>
     </Card>
   );

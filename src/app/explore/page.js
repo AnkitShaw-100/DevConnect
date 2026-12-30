@@ -1,4 +1,7 @@
-import { ExplorePage } from "@/components/pages/explore-page";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { DbExplore } from "@/components/feed/db/db-explore";
+import { PageSkeleton } from "@/components/shared/page-skeleton";
 
 export const metadata = {
   title: "Explore",
@@ -6,9 +9,17 @@ export const metadata = {
   alternates: { canonical: "/explore" },
 };
 
-// Public demo explore — statically prerendered. Signed-in users are rewritten to
-// the dynamic /discover route by middleware (see src/middleware.js), so this
-// renders for logged-out visitors only.
+async function ExploreContent() {
+  await connection();
+  return <DbExplore user={null} />;
+}
+
+// Public explore. Signed-in users are rewritten to /discover by middleware (see
+// src/middleware.js), so this renders for logged-out visitors only.
 export default function Page() {
-  return <ExplorePage />;
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <ExploreContent />
+    </Suspense>
+  );
 }

@@ -11,6 +11,7 @@ import {
   getOwnProfile,
   getPublicProfile,
   getShellCounts,
+  listProfilesForSitemap,
   listSuggestedDevelopers,
   updateProfile,
   setInterests,
@@ -212,6 +213,25 @@ test("listSuggestedDevelopers never suggests the viewer or people they follow", 
   const excluded = new Set(["jordanlee", ...followed.map((f) => f.following.username)]);
   const people = await listSuggestedDevelopers(me, { limit: 50 });
   assert.deepEqual(people.filter((p) => excluded.has(p.username)), []);
+});
+
+test("logged out, everyone can be suggested, most followed first, with public fields only", async () => {
+  const people = await listSuggestedDevelopers(null, { limit: 50 });
+  assert.ok(people.some((p) => p.username === "jordanlee"));
+  const followers = people.map((p) => p.followersCount);
+  assert.deepEqual(followers, [...followers].sort((a, b) => b - a));
+  assert.deepEqual(Object.keys(people[0]).filter((key) => /email|password|interests|^id$/i.test(key)), []);
+});
+
+test("the sitemap lists only people who have posted", async () => {
+  const quiet = await makeUser("quiet");
+  try {
+    const names = (await listProfilesForSitemap()).map((p) => p.username);
+    assert.ok(names.includes("priyacodes"));
+    assert.ok(!names.includes(quiet.username));
+  } finally {
+    await prisma.user.delete({ where: { id: quiet.id } });
+  }
 });
 
 // Milestone: app-shell session wiring. getShellCounts feeds /api/me (sidebar

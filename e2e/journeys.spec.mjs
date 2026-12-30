@@ -338,6 +338,30 @@ test("post page: open, like and comment there, and the numbers match everywhere"
   await visitor.context().close();
 });
 
+test("visitors: a new post and its author are visible without an account", async ({ browser }) => {
+  const id = `vis${tag}`;
+  await query(
+    `INSERT INTO "Post" (id, "authorId", content, "updatedAt") VALUES ($1, $2, 'Hello visitors', now())`,
+    [id, ann.id]
+  );
+  const visitor = await (await browser.newContext()).newPage();
+  try {
+    await open(visitor, "/");
+    const card = visitor.getByRole("main").getByRole("article").filter({ hasText: "Hello visitors" });
+    await expect(card).toBeVisible();
+    await card.getByRole("link", { name: ann.name }).click();
+    await expect(visitor).toHaveURL(`/developers/${ann.username}`);
+    await expect(visitor.getByRole("heading", { level: 1 })).toHaveText(ann.name);
+    // Never the email address, anywhere in what the browser received.
+    expect(await visitor.content()).not.toContain("@e2e.test");
+    const community = await (await visitor.request.get("/api/community")).text();
+    expect(community).not.toMatch(/email|password|@e2e\.test/i);
+  } finally {
+    await visitor.context().close();
+    await query('DELETE FROM "Post" WHERE id = $1', [id]);
+  }
+});
+
 test("likes: like a post and a comment, and take it back", async () => {
   const content = `Journey post ${tag}`;
   await open(benPage, `/developers/${ann.username}`);
@@ -514,8 +538,10 @@ test("Edit profile: cancelling forgets the edits, mistakes are shown, saving kee
   }
 });
 
-test("For you: posts seen and opened are noted once, and Load more never repeats a post", async () => {
-  // More posts than one page, by someone Ben can't have seen anything from.
+test("For you: posts seen and opened are noted once, and Load more never repeats a post", async ({ browser }) => {
+  // More posts than one page, by someone Ben can't have seen anything from. A few
+  // days old: newer ones would push the sample posts off the visitors' home
+  // page, which other tests are looking at.
   const eve = { id: randomUUID(), username: `e2e_eve_${tag}` };
   await query(
     `INSERT INTO "User" (id, username, email, name, role, bio, location, "avatarColor", "updatedAt")
@@ -524,8 +550,8 @@ test("For you: posts seen and opened are noted once, and Load more never repeats
   );
   try {
     await query(
-      `INSERT INTO "Post" (id, "authorId", content, "updatedAt")
-       SELECT $1 || '-' || n, $2, 'Eve post ' || n, now() FROM generate_series(1, 25) n`,
+      `INSERT INTO "Post" (id, "authorId", content, "createdAt", "updatedAt")
+       SELECT $1 || '-' || n, $2, 'Eve post ' || n, now() - interval '3 days', now() FROM generate_series(1, 25) n`,
       [`eve${tag}`, eve.id]
     );
     const rows = async (where) =>
@@ -547,6 +573,14 @@ test("For you: posts seen and opened are noted once, and Load more never repeats
 
     await open(benPage, `/posts/eve${tag}-1`);
     await expect.poll(() => rows('"openedAt" IS NOT NULL'), { timeout: 20_000 }).toContain(`eve${tag}-1`);
+
+    // A visitor gets one page of posts, then an invitation to join.
+    const visitor = await (await browser.newContext()).newPage();
+    await open(visitor, "/");
+    const home = visitor.getByRole("main");
+    await expect(home.getByRole("region", { name: "Feed" }).getByRole("article")).toHaveCount(20);
+    await expect(home.getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/register");
+    await visitor.context().close();
   } finally {
     await removeAccounts([eve.id]);
   }

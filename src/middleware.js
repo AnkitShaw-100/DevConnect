@@ -1,13 +1,11 @@
 // Session-aware routing (Milestone 11).
 //
-// The public pages at /, /explore and /bookmarks are statically prerendered
-// demo content: instant first paint, zero per-request server work, and the
-// logged-out e2e suite depends on them. Signed-in users instead get the live,
-// DB-backed experience — but at the SAME URLs, so the navbar and active-link
+// The pages at / and /explore are what logged-out visitors see: the newest posts
+// and the people, read-only. Signed-in users instead get their own feed and
+// suggestions — but at the SAME URLs, so the navbar and active-link
 // highlighting keep working. This middleware rewrites those paths to the
 // dynamic /home, /discover and /saved routes when (and only when) a valid
-// session is present. Logged-out requests pass straight through to the static
-// pages.
+// session is present. Logged-out requests pass straight through.
 //
 // It uses the edge-safe auth config (no Prisma, JWT only), so it runs on the
 // edge runtime and only decodes the session cookie — no database round-trip.
