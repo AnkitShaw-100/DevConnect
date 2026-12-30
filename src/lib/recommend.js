@@ -79,7 +79,9 @@ export function topicStats(topicMaps) {
 
 // The viewer's topic vector: Map(topic key -> 0..1). `activity` is a list of
 // { kind, at: Date, topics: Map } with a kind from SIGNALS.
-export function topicAffinity({ interests = [], activity = [], stats, now = Date.now() }) {
+// `learned`: Map(topic key -> { other key: 0..1 }), how closely topics go together
+// according to the trained model (Milestone 25, see ml/README.md).
+export function topicAffinity({ interests = [], activity = [], stats, learned = new Map(), now = Date.now() }) {
   const weight = new Map();
   const add = (key, amount) => weight.set(key, (weight.get(key) ?? 0) + amount);
   for (const slug of new Set(interests.map(topicKey))) add(slug, SIGNALS.interest);
@@ -89,13 +91,17 @@ export function topicAffinity({ interests = [], activity = [], stats, now = Date
   }
   const affinity = new Map([...weight].map(([key, w]) => [key, w / (w + SATURATION)]));
 
-  // Topics often seen beside these get part of it, never more than they had.
+  // Topics often seen beside these, here or in the trained model, get part of it,
+  // never more than they had.
   const related = new Map();
+  const pass = (key, amount) => amount > (related.get(key) ?? 0) && related.set(key, amount);
   for (const [key, value] of affinity) {
     for (const [other, shared] of stats?.together.get(key) ?? []) {
       if (shared < MIN_TOGETHER) continue;
-      const passed = value * RELATED_SHARE * (shared / stats.count.get(key));
-      if (passed > (related.get(other) ?? 0)) related.set(other, passed);
+      pass(other, value * RELATED_SHARE * (shared / stats.count.get(key)));
+    }
+    for (const [other, closeness] of Object.entries(learned.get(key) ?? {})) {
+      pass(other, value * RELATED_SHARE * closeness);
     }
   }
   for (const [key, value] of related) affinity.set(key, Math.max(affinity.get(key) ?? 0, value));

@@ -7,10 +7,13 @@
 // position 20" but "the best of what isn't on screen yet": the caller passes the
 // posts it already shows.
 // Logged-out visitors don't use this.
+import topicModel from "../../data/topic-model.json" with { type: "json" };
 import { prisma } from "../../lib/db.js";
 import { postTopics, rankPosts, topicAffinity, topicKey, topicStats } from "../../lib/recommend.js";
 import { postInclude } from "./posts.js";
 import { serializePost } from "../serialize.js";
+
+const LEARNED = new Map(Object.entries(topicModel.related)); // from ml/, empty until trained
 
 const RECENT_POOL = 300; // newest posts, whatever they are about
 const TOPIC_POOL = 200; // plus the newest on the viewer's topics, however old
@@ -178,6 +181,7 @@ export async function listPersonalizedFeed(user, { shown = [], limit = FEED_LIMI
       signals.map(({ kind, at }) => ({ kind, at: new Date(at), topics }))
     ),
     stats,
+    learned: LEARNED,
   });
   const onScreen = new Set(shown);
   const ranked = rankPosts(pool.filter((row) => !onScreen.has(row.id)), {

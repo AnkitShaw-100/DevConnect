@@ -1,0 +1,23 @@
+{
+  "note": "Programming subreddits (lowercase) and the DevConnect topic each one stands for, spelled as topicKey() in src/lib/recommend.js spells it.",
+  "subreddits": {
+    "javascript": "javascript", "learnjavascript": "javascript", "typescript": "typescript",
+    "reactjs": "react", "reactnative": "reactnative", "nextjs": "nextjs", "vuejs": "vue", "angular": "angular", "angular2": "angular", "angularjs": "angular", "sveltejs": "svelte", "ember": "ember", "jquery": "jquery",
+    "node": "nodejs", "deno": "deno", "graphql": "graphql",
+    "webdev": "webdev", "web_design": "webdesign", "frontend": "frontend", "backend": "backend", "css": "css", "html": "html", "html5": "html", "tailwindcss": "tailwindcss", "bootstrap": "bootstrap", "userexperience": "ux", "ui_design": "uidesign", "accessibility": "accessibility",
+    "python": "python", "learnpython": "python", "django": "django", "djangolearning": "django", "flask": "flask", "fastapi": "fastapi", "pygame": "pygame",
+    "java": "java", "learnjava": "java", "javahelp": "java", "springboot": "springboot", "kotlin": "kotlin", "scala": "scala", "clojure": "clojure", "groovy": "groovy",
+    "csharp": "c#", "dotnet": "dotnet", "blazor": "blazor", "fsharp": "f#", "cpp": "c++", "cpp_questions": "c++", "learncpp": "c++", "c_programming": "c", "rust": "rust", "golang": "go", "zig": "zig", "d_language": "d",
+    "php": "php", "phphelp": "php", "laravel": "laravel", "symfony": "symfony", "wordpress": "wordpress", "ruby": "ruby", "rails": "rubyonrails", "perl": "perl", "lua": "lua",
+    "haskell": "haskell", "elixir": "elixir", "erlang": "erlang", "elm": "elm", "ocaml": "ocaml", "lisp": "lisp", "common_lisp": "lisp", "scheme": "lisp", "julia": "julia", "rstats": "r", "matlab": "matlab",
+    "swift": "swift", "iosprogramming": "ios", "swiftui": "swiftui", "androiddev": "android", "flutterdev": "flutter", "dartlang": "dart", "xamarindevelopers": "xamarin",
+    "sql": "sql", "learnsql": "sql", "postgresql": "postgresql", "mysql": "mysql", "sqlserver": "sqlserver", "database": "databases", "mongodb": "mongodb", "redis": "redis", "elasticsearch": "elasticsearch", "firebase": "firebase",
+    "devops": "devops", "docker": "docker", "kubernetes": "kubernetes", "terraform": "terraform", "ansible": "ansible", "aws": "aws", "azure": "azure", "googlecloud": "googlecloud", "serverless": "serverless", "sysadmin": "sysadmin", "sre": "sre", "jenkinsci": "jenkins", "git": "git", "github": "github", "gitlab": "gitlab", "nginx": "nginx", "microservices": "microservices",
+    "linux": "linux", "linuxadmin": "linux", "bash": "bash", "commandline": "commandline", "powershell": "powershell", "vim": "vim", "neovim": "vim", "emacs": "emacs", "vscode": "vscode",
+    "machinelearning": "machinelearning", "learnmachinelearning": "machinelearning", "deeplearning": "deeplearning", "tensorflow": "tensorflow", "pytorch": "pytorch", "datascience": "datascience", "dataengineering": "dataengineering", "bigdata": "bigdata", "apachespark": "spark", "apachekafka": "kafka", "languagetechnology": "nlp", "computervision": "computervision", "artificial": "ai",
+    "netsec": "security", "asknetsec": "security", "cybersecurity": "security", "howtohack": "security",
+    "gamedev": "gamedev", "unity3d": "unity", "unity2d": "unity", "unrealengine": "unrealengine", "godot": "godot", "opengl": "opengl", "vulkan": "vulkan",
+    "embedded": "embedded", "arduino": "arduino", "raspberry_pi": "raspberrypi", "esp8266": "iot", "esp32": "iot", "ethdev": "blockchain",
+    "programming": "programming", "learnprogramming": "programming", "askprogramming": "programming", "coding": "programming", "algorithms": "algorithms", "compsci": "computerscience", "compilers": "compilers", "softwarearchitecture": "systemdesign", "softwaretesting": "testing", "qualityassurance": "testing", "opensource": "opensource", "regex": "regex", "webassembly": "webassembly", "cscareerquestions": "career"
+  }
+}

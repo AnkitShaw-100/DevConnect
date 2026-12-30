@@ -47,3 +47,8 @@ next-env.d.ts
 
 # prisma generated client
 /src/generated/
+
+# recommender training
+/ml/*.npz
+/ml/topic-model.json
+__pycache__/

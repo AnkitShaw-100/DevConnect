@@ -42,6 +42,8 @@ jobs:
       - run: npm run db:generate
       - run: npm run lint
       - run: npm test
+      # The recommender's training code (Milestone 25), on made-up data.
+      - run: pip install --user --break-system-packages numpy && python3 -m unittest discover ml
       - run: npm run build
 
   integration:

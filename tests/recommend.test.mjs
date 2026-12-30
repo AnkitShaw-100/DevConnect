@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import model from "../src/data/topic-model.json" with { type: "json" };
 import { postTopics, rankPosts, seenPenalty, similarity, topicAffinity, topicKey, topicMatch, topicStats } from "../src/lib/recommend.js";
 
 const NOW = Date.UTC(2027, 0, 1);
@@ -174,4 +175,36 @@ test("a post shown before drops, more each time, and comes back after a while", 
   assert.deepEqual(order(rank([shown, fresh])), [fresh.id, shown.id]);
   shown.seen.at = daysAgo(14);
   assert.deepEqual(order(rank([shown, fresh])), [shown.id, fresh.id]);
+});
+
+// --- Milestone 25: topics the trained model says go together ---
+
+test("the trained model passes on interest without any posts to learn from", () => {
+  const learned = new Map([["react", { nextjs: 0.8, css: 0.2 }]]);
+  const affinity = topicAffinity({ interests: ["react"], learned, now: NOW });
+  assert.ok(affinity.get("react") > affinity.get("nextjs"));
+  assert.ok(affinity.get("nextjs") > affinity.get("css") && affinity.get("css") > 0);
+
+  // A topic they picked themselves is not lowered by it.
+  const both = topicAffinity({ interests: ["react", "nextjs"], learned, now: NOW });
+  assert.equal(both.get("nextjs"), both.get("react"));
+});
+
+test("someone new who picked React sees Next.js before other posts, without a false reason", () => {
+  const [related, other] = [post(["nextjs"], { createdAt: daysAgo(4) }), post(["cooking"], { createdAt: daysAgo(3) })];
+  const affinity = topicAffinity({ interests: ["react"], learned: new Map([["react", { nextjs: 1 }]]), now: NOW });
+  assert.deepEqual(order(rankPosts([other, related], { affinity, now: NOW })), [related.id, other.id]);
+  assert.ok(rankPosts([related], { affinity, now: NOW }).every((r) => r.reason === null));
+});
+
+test("the trained model's file can be used: known spelling, closeness between 0 and 1", () => {
+  for (const [topic, others] of Object.entries(model.related)) {
+    assert.equal(topic, topicKey(topic));
+    for (const [other, closeness] of Object.entries(others)) {
+      assert.equal(other, topicKey(other));
+      assert.notEqual(other, topic);
+      assert.ok(closeness > 0 && closeness <= 1, `${topic} -> ${other}: ${closeness}`);
+    }
+  }
+  if (Object.keys(model.related).length > 0) assert.ok(model.trained.metrics, "says how it was measured");
 });
