@@ -44,8 +44,51 @@ test("following a developer opens the sign-up prompt and changes nothing", async
   await expect(main.getByRole("button", { name: "Follow Lena Fischer" })).toBeVisible();
 });
 
-test("there is no composer for a logged-out visitor", async ({ page }) => {
+test("a visitor can write a post, but posting it opens the sign-up prompt", async ({ page }) => {
+  const writes = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/") writes.push(request.url());
+  });
   await page.goto("/");
-  await expect(page.getByRole("textbox", { name: "Write a post" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Post", exact: true })).toHaveCount(0);
+  const form = page.getByRole("form", { name: "Create a post" });
+  const box = form.getByRole("textbox", { name: "Write a post" });
+  const post = form.getByRole("button", { name: "Post", exact: true });
+  await expect(form.locator('[data-slot="avatar"] svg')).toBeVisible(); // default picture
+  await expect(post).toBeDisabled();
+
+  await box.fill("My first post");
+  await post.click();
+  await expectSignupPrompt(page, "share your post");
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveValue("My first post");
+  await expect(page.getByRole("article").filter({ hasText: "My first post" })).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
+test("a visitor who tries to attach something gets the sign-up prompt", async ({ page }) => {
+  await page.goto("/");
+  const form = page.getByRole("form", { name: "Create a post" });
+  for (const [button, action] of [
+    ["Add images", "add images"],
+    ["Add a video", "add a video"],
+    ["Add a GIF", "add a GIF"],
+  ]) {
+    await form.getByRole("button", { name: button }).click();
+    await expectSignupPrompt(page, action);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+});
+
+test("a visitor's Following tab invites them to join", async ({ page }) => {
+  await page.goto("/");
+  const tabs = page.getByRole("group", { name: "Choose a feed" });
+  await expect(tabs.getByRole("button", { name: "For you" })).toHaveAttribute("aria-pressed", "true");
+  await tabs.getByRole("button", { name: "Following" }).click();
+  await expect(page.getByText("Follow people you like")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/register");
+  await expect(daniel(page)).toBeHidden();
+
+  await tabs.getByRole("button", { name: "For you" }).click();
+  await expect(daniel(page)).toBeVisible();
 });

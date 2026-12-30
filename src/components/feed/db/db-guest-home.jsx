@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FileText } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { listFeed } from "@/server/services/posts";
 import { DbPostCard } from "./db-post-card";
 
@@ -23,7 +24,7 @@ export async function DbGuestHome() {
       {nextCursor && (
         <div className="flex flex-col items-center gap-3 p-6 text-center">
           <p className="text-sm text-muted-foreground">There&apos;s more to read. Join to see posts picked for you.</p>
-          <Link href="/register" className={buttonVariants({ variant: "brand", className: "rounded-full" })}>
+          <Link href="/register" className={cn(buttonVariants({ variant: "brand" }), "h-9 rounded-full px-5 font-bold")}>
             Create account
           </Link>
         </div>

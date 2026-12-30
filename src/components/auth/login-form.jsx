@@ -52,13 +52,24 @@ export function LoginForm() {
   }
 
   return (
-    <AuthPage title="Sign in to DevConnect">
+    <AuthPage
+      title="Sign in to DevConnect"
+      subtitle="Welcome back."
+      footer={
+        <>
+          Don&apos;t have an account?{" "}
+          <Link href="/register" className="font-semibold text-brand-soft-foreground hover:underline focus-visible:underline focus-visible:outline-none">
+            Sign up
+          </Link>
+        </>
+      }
+    >
       {/* Read in the browser, so the page itself stays static. */}
       <Suspense fallback={null}>
         <ProviderError />
       </Suspense>
-      <OAuthButtons />
-      <div className="my-4">
+      <OAuthButtons quiet />
+      <div className="my-5">
         <OrDivider />
       </div>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
@@ -87,12 +98,6 @@ export function LoginForm() {
           {pending ? "Signing in…" : "Sign in"}
         </Button>
       </form>
-      <p className="mt-10 text-[15px] text-muted-foreground">
-        Don&apos;t have an account?{" "}
-        <Link href="/register" className="text-brand-soft-foreground hover:underline focus-visible:underline focus-visible:outline-none">
-          Sign up
-        </Link>
-      </p>
     </AuthPage>
   );
 }

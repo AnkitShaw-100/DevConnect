@@ -2,18 +2,20 @@
 
 // "Continue with Google / GitHub". Asks the server which providers are set up
 // when pressed, so a missing key gives a clear message instead of an error page.
+// `quiet` outlines them, for pages where another button is the main one.
 import { useState } from "react";
 import { FaGithub } from "react-icons/fa6";
 import { FcGoogle } from "react-icons/fc";
 import { getProviders, signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const PROVIDERS = [
   { id: "google", name: "Google", Icon: FcGoogle },
   { id: "github", name: "GitHub", Icon: FaGithub },
 ];
 
-export function OAuthButtons() {
+export function OAuthButtons({ quiet = false }) {
   const [pending, setPending] = useState(null); // provider id
   const [error, setError] = useState("");
 
@@ -41,7 +43,11 @@ export function OAuthButtons() {
         <Button
           key={provider.id}
           type="button"
-          className="h-11 w-full gap-2.5 rounded-full bg-foreground text-[15px] font-semibold text-background hover:bg-foreground/90"
+          variant={quiet ? "outline" : "default"}
+          className={cn(
+            "h-11 w-full gap-2.5 rounded-full text-[15px] font-semibold",
+            !quiet && "bg-foreground text-background hover:bg-foreground/90"
+          )}
           disabled={pending !== null}
           onClick={() => start(provider)}
         >

@@ -117,7 +117,7 @@ export function DbComments({ id, postId, viewerUsername, initialComments, boxRef
   const note = "px-4 py-8 text-center text-sm text-muted-foreground";
 
   return (
-    <div id={id} className={cn(commentsBleed, "mt-1 border-t border-border")}>
+    <section id={id} aria-label="Comments" className={cn(commentsBleed, "mt-1 border-t border-border")}>
       <CommentComposer
         label="Write a comment"
         placeholder="Write a comment"
@@ -168,6 +168,6 @@ export function DbComments({ id, postId, viewerUsername, initialComments, boxRef
           ))}
         </ul>
       )}
-    </div>
+    </section>
   );
 }

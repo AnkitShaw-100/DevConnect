@@ -86,9 +86,9 @@ test("the logo links home and the navbar offers sign in / sign up", async ({ pag
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home feed");
 });
 
-test("the home feed shows posts and no composer", async ({ page }) => {
+test("the home feed shows the post box and posts", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("textbox", { name: "Write a post" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Write a post" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home feed");
   await expect(page.getByRole("region", { name: "Feed" }).getByRole("article").first()).toBeVisible();
 });

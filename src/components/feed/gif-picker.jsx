@@ -3,14 +3,15 @@
 // GIF picker (Milestone 17). A toolbar button that opens a popover with a
 // search box and a grid of GIF results from /api/gifs (Tenor, proxied so the
 // key stays server-side). Picking a GIF calls `onPick(url)` with the full-size
-// GIF URL, which is appended to the post's images.
+// GIF URL, which is appended to the post's images. `onBlocked` (logged out) runs
+// instead of opening.
 import { useEffect, useRef, useState } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { Search } from "lucide-react";
 import { composerButton } from "@/components/feed/composer-button";
 import { Button } from "@/components/ui/button";
 
-export function GifPicker({ onPick, disabled }) {
+export function GifPicker({ onPick, disabled, onBlocked }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [gifs, setGifs] = useState([]);
@@ -44,7 +45,7 @@ export function GifPicker({ onPick, disabled }) {
   }, [open, query]);
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root open={open} onOpenChange={onBlocked ?? setOpen}>
       <Popover.Trigger
         render={
           <Button

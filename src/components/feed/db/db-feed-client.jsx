@@ -11,32 +11,24 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PostCardSkeleton } from "@/components/feed/post-card-skeleton";
 import { DbCreatePost } from "./db-create-post";
 import { DbPostCard } from "./db-post-card";
+import { FeedTabs } from "./feed-tabs";
 import { useSeenPosts } from "./impressions";
 import { loadMoreFeedAction } from "@/app/actions";
-import { cn } from "@/lib/utils";
 import { LIMITS } from "@/lib/validation";
 
-const TABS = [
-  {
-    id: "forYou",
-    label: "For you",
-    empty: {
-      icon: FileText,
-      title: "Your feed is quiet",
-      description:
-        "Follow a few developers or pick interests, and posts will show up here. Or write the first one above.",
-    },
+const EMPTY = {
+  forYou: {
+    icon: FileText,
+    title: "Your feed is quiet",
+    description:
+      "Follow a few developers or pick interests, and posts will show up here. Or write the first one above.",
   },
-  {
-    id: "following",
-    label: "Following",
-    empty: {
-      icon: Users,
-      title: "Nothing here yet",
-      description: "Posts from people you follow show up here, newest first.",
-    },
+  following: {
+    icon: Users,
+    title: "Nothing here yet",
+    description: "Posts from people you follow show up here, newest first.",
   },
-];
+};
 
 export function DbFeedClient({ viewer, initialPosts, initialNextOffset }) {
   const [tab, setTab] = useState("forYou");
@@ -96,31 +88,7 @@ export function DbFeedClient({ viewer, initialPosts, initialNextOffset }) {
 
   return (
     <>
-      <div
-        role="group"
-        aria-label="Choose a feed"
-        className="sticky top-14 z-20 flex border-b border-border bg-background/85 backdrop-blur md:top-0"
-      >
-        {TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={tab === id}
-            onClick={() => openTab(id)}
-            className={cn(
-              "flex h-12 flex-1 justify-center text-sm outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
-              tab === id ? "font-bold text-foreground" : "font-medium text-muted-foreground"
-            )}
-          >
-            <span className="relative flex h-full items-center">
-              {label}
-              {tab === id && (
-                <span className="absolute inset-x-0 bottom-0 h-1 rounded-full bg-brand" aria-hidden="true" />
-              )}
-            </span>
-          </button>
-        ))}
-      </div>
+      <FeedTabs tab={tab} onSelect={openTab} />
 
       <DbCreatePost user={viewer} onCreated={onCreated} />
 
@@ -133,7 +101,7 @@ export function DbFeedClient({ viewer, initialPosts, initialNextOffset }) {
             </div>
           )
         ) : feed.posts.length === 0 ? (
-          <EmptyState {...TABS.find(({ id }) => id === tab).empty} />
+          <EmptyState {...EMPTY[tab]} />
         ) : (
           feed.posts.map((post) => (
             <DbPostCard key={post.id} post={post} viewerUsername={viewer.username} />

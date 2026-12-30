@@ -84,8 +84,9 @@ test("avatars show only the first letter of the first name", async ({ page }) =>
   const rail = page.getByRole("complementary", { name: "Community highlights" });
   await expect(rail.locator('[data-slot="avatar-fallback"]')).toHaveCount(5);
 
-  // Every avatar on the page is a single character.
-  const letters = await page.locator('[data-slot="avatar-fallback"]').allTextContents();
+  // Every person on the page is a single character. The post box is left out: a
+  // visitor has no name, so it shows a person icon (see interactions.spec).
+  const letters = await page.locator('[data-slot="avatar-fallback"]:not(form *)').allTextContents();
   expect(letters.length).toBeGreaterThan(5);
   for (const letter of letters) expect(letter).toMatch(/^[A-Z]$/);
 });

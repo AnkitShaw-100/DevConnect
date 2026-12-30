@@ -5,6 +5,8 @@
 // Supports attaching images (uploaded to storage via /api/uploads), GIFs (Tenor)
 // and emoji (full emoji-mart set). Hashtags in the text become the post's tags. Every
 // post is stored as Post.type = "TEXT" (the explicit type picker was removed).
+// Logged out (`user` is null) people can write, but posting or attaching media
+// opens the sign-up prompt; what they wrote stays in the box.
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { ImagePlus, ListChecks, Loader2, Plus, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { composerButton } from "@/components/feed/composer-button";
 import { EmojiPicker } from "@/components/feed/emoji-picker";
 import { GifPicker } from "@/components/feed/gif-picker";
+import { useViewerAuth } from "@/components/providers/interactions-provider";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { attempt } from "@/lib/attempt";
 import { cn } from "@/lib/utils";
@@ -26,6 +29,7 @@ let mediaSeq = 0;
 const nextMediaId = () => `m${++mediaSeq}-${Date.now()}`;
 
 export function DbCreatePost({ user, onCreated }) {
+  const { promptSignup } = useViewerAuth();
   const [content, setContent] = useState("");
   // Each item: { id, kind: "image"|"gif", status: "uploading"|"ready",
   //   url: string|null (remote, when ready), preview: string (blob or remote) }
@@ -205,6 +209,10 @@ export function DbCreatePost({ user, onCreated }) {
   function submit(event) {
     event.preventDefault();
     if (!canPost) return;
+    if (!user) {
+      promptSignup("share your post");
+      return;
+    }
     setError("");
     const images = pollActive ? [] : readyMedia.map((m) => m.url).filter(Boolean);
     const poll = pollActive ? { options: filledPollOptions } : undefined;
@@ -396,7 +404,7 @@ export function DbCreatePost({ user, onCreated }) {
                 aria-label="Add images"
                 title="Add images"
                 disabled={!canAddImage}
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => (user ? fileInputRef.current?.click() : promptSignup("add images"))}
               >
                 <ImagePlus />
               </Button>
@@ -408,11 +416,15 @@ export function DbCreatePost({ user, onCreated }) {
                 aria-label="Add a video"
                 title="Add a video"
                 disabled={!canAddVideo}
-                onClick={() => videoInputRef.current?.click()}
+                onClick={() => (user ? videoInputRef.current?.click() : promptSignup("add a video"))}
               >
                 <Video />
               </Button>
-              <GifPicker onPick={addGif} disabled={!canAddImage} />
+              <GifPicker
+                onPick={addGif}
+                disabled={!canAddImage}
+                onBlocked={user ? undefined : () => promptSignup("add a GIF")}
+              />
               <Button
                 type="button"
                 variant="ghost"

@@ -1,8 +1,8 @@
 import { test, expect } from "./fixtures.mjs";
 
 // Milestone 18: logged out. The public feed is fully readable, but any write
-// (posting, replying, liking, bookmarking) opens the sign-up prompt. There is
-// no composer and no delete for a visitor.
+// (posting, replying, liking, bookmarking) opens the sign-up prompt. The
+// post box is in interactions.spec; there is no delete for a visitor.
 const feed = (page) => page.getByRole("region", { name: "Feed" });
 const postBy = (scope, name) => scope.getByRole("article", { name: `Post by ${name}` });
 
@@ -13,12 +13,12 @@ async function expectSignupPrompt(page, action) {
 }
 
 test.describe("reading the public feed", () => {
-  test("shows posts from the database, newest first, and no composer", async ({ page }) => {
+  test("shows posts from the database, newest first", async ({ page }) => {
     await page.goto("/");
+    await expect(postBy(feed(page), "Mei Lin")).toBeVisible();
     const names = await feed(page).getByRole("article").evaluateAll((all) => all.map((el) => el.getAttribute("aria-label")));
     const seeded = names.filter((name) => /Priya Raman|Daniel Okafor|Mei Lin/.test(name));
     expect(seeded).toEqual(["Post by Priya Raman", "Post by Daniel Okafor", "Post by Mei Lin"]);
-    await expect(page.getByRole("textbox", { name: "Write a post" })).toHaveCount(0);
     await expect(postBy(feed(page), "Priya Raman")).toBeVisible();
     await expect(postBy(feed(page), "Mei Lin")).toBeVisible();
   });
@@ -81,9 +81,6 @@ test.describe("writing anything prompts sign-up", () => {
     await page.keyboard.press("Escape");
 
     await comments.getByRole("button", { name: "Reply to Daniel Okafor's comment" }).click();
-    const box = comments.getByRole("textbox", { name: /reply/i });
-    await box.fill("Me too");
-    await box.press("Control+Enter");
     await expectSignupPrompt(page, "reply");
   });
 

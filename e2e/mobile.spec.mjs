@@ -58,8 +58,9 @@ test("bottom tab bar navigates and marks the current section", async ({ page }) 
 
 test("the last content isn't hidden behind the bottom tab bar", async ({ page }) => {
   await page.goto("/");
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const lastPost = page.getByRole("article").last();
+  await expect(lastPost).toBeVisible(); // the posts arrive after the page
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const [post, bar] = await Promise.all([
     lastPost.boundingBox(),
     page.getByRole("navigation", { name: "Bottom" }).boundingBox(),

@@ -12,9 +12,8 @@ import { registerAction } from "@/app/actions";
 import { AuthField } from "@/components/auth/auth-field";
 import { AuthPage } from "@/components/auth/auth-page";
 import { OAuthButtons, OrDivider } from "@/components/auth/oauth-buttons";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { paths } from "@/lib/paths";
-import { cn } from "@/lib/utils";
 
 const FIELDS = [
   { name: "name", label: "Name", type: "text", autoComplete: "name" },
@@ -22,6 +21,15 @@ const FIELDS = [
   { name: "email", label: "Email", type: "email", autoComplete: "email" },
   { name: "password", label: "Password", type: "password", autoComplete: "new-password" },
 ];
+
+const signInFooter = (
+  <>
+    Already have an account?{" "}
+    <Link href="/login" className="font-semibold text-brand-soft-foreground hover:underline focus-visible:underline focus-visible:outline-none">
+      Sign in
+    </Link>
+  </>
+);
 
 export function RegisterForm() {
   const router = useRouter();
@@ -66,9 +74,9 @@ export function RegisterForm() {
 
   if (!withEmail) {
     return (
-      <AuthPage title="Where developers connect" subtitle="Join today.">
-        <OAuthButtons />
-        <div className="my-3">
+      <AuthPage title="Where developers connect" subtitle="Join today. It's free." footer={signInFooter}>
+        <OAuthButtons quiet />
+        <div className="my-5">
           <OrDivider />
         </div>
         <Button
@@ -79,22 +87,12 @@ export function RegisterForm() {
         >
           Create account
         </Button>
-        <h2 className="mt-12 mb-4 text-[17px] font-bold text-foreground">Already have an account?</h2>
-        <Link
-          href="/login"
-          className={cn(
-            buttonVariants({ variant: "outline" }),
-            "h-11 w-full rounded-full text-[15px] font-bold text-brand-soft-foreground hover:text-brand-soft-foreground"
-          )}
-        >
-          Sign in
-        </Link>
       </AuthPage>
     );
   }
 
   return (
-    <AuthPage title="Create your account">
+    <AuthPage title="Create your account" subtitle="It takes less than a minute." footer={signInFooter}>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         {formError && (
           <p role="alert" className="text-sm text-destructive">
@@ -116,7 +114,7 @@ export function RegisterForm() {
           type="submit"
           variant="brand"
           disabled={pending}
-          className="mt-2 h-12 w-full rounded-full text-[15px] font-bold"
+          className="mt-2 h-11 w-full rounded-full text-[15px] font-bold"
         >
           {pending ? "Creating account…" : "Create account"}
         </Button>

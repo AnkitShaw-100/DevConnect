@@ -31,6 +31,7 @@ test("sign-up fills the screen and offers Google, GitHub and email", async ({ pa
     await expect(page.getByRole("button", { name })).toBeVisible();
   }
   await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
+  await expect(page.getByRole("link", { name: "DevConnect home" })).toHaveAttribute("href", "/");
   // The app's own columns are out of the way, and come back elsewhere.
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeHidden();
   await expect(page.getByRole("complementary")).toBeHidden();

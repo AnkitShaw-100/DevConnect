@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { DbGuestHome } from "@/components/feed/db/db-guest-home";
+import { GuestHome } from "@/components/feed/db/guest-home";
 import { PostCardSkeleton } from "@/components/feed/post-card-skeleton";
 import { JsonLd } from "@/components/shared/json-ld";
 import { absoluteUrl, siteName, siteDescription } from "@/lib/site";
@@ -43,9 +44,11 @@ export default function Page() {
     <>
       <JsonLd data={websiteLd} />
       <h1 className="sr-only">Home feed</h1>
-      <Suspense fallback={<FeedSkeleton />}>
-        <Feed />
-      </Suspense>
+      <GuestHome>
+        <Suspense fallback={<FeedSkeleton />}>
+          <Feed />
+        </Suspense>
+      </GuestHome>
     </>
   );
 }
