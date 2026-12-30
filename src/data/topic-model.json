@@ -1,4 +1,1456 @@
 {
-  "trained": null,
-  "related": {}
+  "trained": {
+    "source": "Engage Corpus (Cheng et al., LREC 2022)",
+    "peopleRead": 2359951,
+    "peopleInTopics": 75388,
+    "peopleTested": 3697,
+    "metrics": {
+      "popular": {
+        "recall@10": 0.4321,
+        "recall@10_95": [
+          0.4161,
+          0.4464
+        ],
+        "ndcg@10": 0.2445,
+        "ndcg@10_95": [
+          0.2349,
+          0.254
+        ],
+        "ndcg@10_one_topic": 0.2674,
+        "settings": {}
+      },
+      "content": {
+        "recall@10": 0.4485,
+        "recall@10_95": [
+          0.4323,
+          0.4623
+        ],
+        "ndcg@10": 0.2557,
+        "ndcg@10_95": [
+          0.2458,
+          0.2655
+        ],
+        "ndcg@10_one_topic": 0.275,
+        "settings": {
+          "half_life": null
+        }
+      },
+      "today": {
+        "recall@10": 0.5569,
+        "recall@10_95": [
+          0.5418,
+          0.572
+        ],
+        "ndcg@10": 0.3427,
+        "ndcg@10_95": [
+          0.331,
+          0.3533
+        ],
+        "ndcg@10_one_topic": 0.3797,
+        "settings": {
+          "half_life": 6
+        }
+      },
+      "neighbours": {
+        "recall@10": 0.5628,
+        "recall@10_95": [
+          0.548,
+          0.5771
+        ],
+        "ndcg@10": 0.3519,
+        "ndcg@10_95": [
+          0.3387,
+          0.3626
+        ],
+        "ndcg@10_one_topic": 0.3928,
+        "settings": {
+          "half_life": 6,
+          "shrink": 100
+        }
+      },
+      "hybrid": {
+        "recall@10": 0.5769,
+        "recall@10_95": [
+          0.5613,
+          0.5919
+        ],
+        "ndcg@10": 0.3666,
+        "ndcg@10_95": [
+          0.3531,
+          0.3774
+        ],
+        "ndcg@10_one_topic": 0.406,
+        "settings": {
+          "half_life": 6,
+          "shrink": 100,
+          "mix": 0.25
+        }
+      },
+      "factorization": {
+        "recall@10": 0.5402,
+        "recall@10_95": [
+          0.5256,
+          0.5548
+        ],
+        "ndcg@10": 0.3225,
+        "ndcg@10_95": [
+          0.3114,
+          0.3331
+        ],
+        "ndcg@10_one_topic": 0.3578,
+        "settings": {
+          "half_life": 6,
+          "factors": 32,
+          "strength": 1,
+          "regularization": 50
+        }
+      }
+    }
+  },
+  "related": {
+    "ai": {
+      "machinelearning": 0.343,
+      "programming": 0.154,
+      "datascience": 0.143,
+      "deeplearning": 0.119,
+      "python": 0.101,
+      "computervision": 0.074,
+      "computerscience": 0.068,
+      "security": 0.065,
+      "linux": 0.059,
+      "bigdata": 0.059,
+      "webdev": 0.056,
+      "career": 0.05
+    },
+    "algorithms": {
+      "computerscience": 0.229,
+      "programming": 0.131,
+      "machinelearning": 0.085,
+      "career": 0.08,
+      "python": 0.069,
+      "java": 0.05,
+      "webdev": 0.043,
+      "c++": 0.036,
+      "datascience": 0.033,
+      "linux": 0.028,
+      "rust": 0.028,
+      "javascript": 0.026
+    },
+    "android": {
+      "programming": 0.268,
+      "kotlin": 0.172,
+      "ios": 0.155,
+      "webdev": 0.143,
+      "java": 0.141,
+      "gamedev": 0.118,
+      "career": 0.107,
+      "flutter": 0.104,
+      "linux": 0.09,
+      "javascript": 0.083,
+      "webdesign": 0.081,
+      "unity": 0.081
+    },
+    "angular": {
+      "javascript": 0.339,
+      "webdev": 0.273,
+      "nodejs": 0.236,
+      "react": 0.23,
+      "programming": 0.176,
+      "typescript": 0.138,
+      "webdesign": 0.114,
+      "reactnative": 0.098,
+      "frontend": 0.094,
+      "vue": 0.093,
+      "dotnet": 0.091,
+      "php": 0.081
+    },
+    "ansible": {
+      "devops": 0.285,
+      "linux": 0.146,
+      "sysadmin": 0.117,
+      "aws": 0.105,
+      "docker": 0.072,
+      "kubernetes": 0.06,
+      "python": 0.059,
+      "bash": 0.05,
+      "commandline": 0.044,
+      "security": 0.041,
+      "programming": 0.041,
+      "powershell": 0.025
+    },
+    "arduino": {
+      "raspberrypi": 0.463,
+      "iot": 0.448,
+      "programming": 0.202,
+      "python": 0.174,
+      "linux": 0.15,
+      "embedded": 0.093,
+      "sysadmin": 0.084,
+      "security": 0.083,
+      "unity": 0.071,
+      "webdev": 0.07,
+      "machinelearning": 0.062,
+      "gamedev": 0.062
+    },
+    "aws": {
+      "devops": 0.565,
+      "sysadmin": 0.222,
+      "terraform": 0.19,
+      "programming": 0.189,
+      "docker": 0.185,
+      "linux": 0.16,
+      "python": 0.142,
+      "webdev": 0.135,
+      "security": 0.123,
+      "kubernetes": 0.121,
+      "ansible": 0.105,
+      "javascript": 0.105
+    },
+    "azure": {
+      "sysadmin": 0.216,
+      "powershell": 0.145,
+      "dotnet": 0.093,
+      "aws": 0.084,
+      "devops": 0.079,
+      "c#": 0.065,
+      "programming": 0.053,
+      "security": 0.043,
+      "linux": 0.041,
+      "sqlserver": 0.036,
+      "kubernetes": 0.03,
+      "docker": 0.028
+    },
+    "bash": {
+      "linux": 0.237,
+      "commandline": 0.176,
+      "python": 0.101,
+      "sysadmin": 0.099,
+      "vim": 0.096,
+      "security": 0.073,
+      "git": 0.069,
+      "programming": 0.06,
+      "devops": 0.058,
+      "aws": 0.051,
+      "ansible": 0.05,
+      "webdev": 0.042
+    },
+    "bigdata": {
+      "datascience": 0.199,
+      "machinelearning": 0.123,
+      "python": 0.077,
+      "programming": 0.06,
+      "ai": 0.059,
+      "sql": 0.033,
+      "java": 0.025,
+      "aws": 0.021,
+      "javascript": 0.02,
+      "webdev": 0.014,
+      "security": 0.012
+    },
+    "blockchain": {
+      "programming": 0.04,
+      "javascript": 0.032,
+      "webdev": 0.032,
+      "react": 0.03,
+      "nodejs": 0.016,
+      "android": 0.015,
+      "machinelearning": 0.015,
+      "python": 0.015,
+      "security": 0.014,
+      "webdesign": 0.012
+    },
+    "bootstrap": {
+      "webdev": 0.068,
+      "css": 0.046,
+      "javascript": 0.046,
+      "webdesign": 0.043,
+      "php": 0.043,
+      "programming": 0.026,
+      "python": 0.016
+    },
+    "c": {
+      "c++": 0.317,
+      "programming": 0.27,
+      "linux": 0.172,
+      "python": 0.162,
+      "rust": 0.112,
+      "java": 0.101,
+      "embedded": 0.095,
+      "vim": 0.087,
+      "gamedev": 0.086,
+      "computerscience": 0.084,
+      "webdev": 0.076,
+      "javascript": 0.07
+    },
+    "c#": {
+      "dotnet": 1.0,
+      "programming": 0.392,
+      "webdev": 0.201,
+      "javascript": 0.182,
+      "unity": 0.178,
+      "gamedev": 0.15,
+      "python": 0.114,
+      "career": 0.111,
+      "java": 0.095,
+      "c++": 0.09,
+      "angular": 0.08,
+      "nodejs": 0.078
+    },
+    "c++": {
+      "programming": 0.362,
+      "c": 0.317,
+      "rust": 0.187,
+      "python": 0.166,
+      "linux": 0.161,
+      "java": 0.133,
+      "gamedev": 0.131,
+      "computerscience": 0.13,
+      "career": 0.103,
+      "c#": 0.09,
+      "javascript": 0.09,
+      "vim": 0.083
+    },
+    "career": {
+      "programming": 0.599,
+      "webdev": 0.357,
+      "computerscience": 0.272,
+      "python": 0.261,
+      "javascript": 0.248,
+      "java": 0.189,
+      "machinelearning": 0.185,
+      "react": 0.175,
+      "datascience": 0.163,
+      "linux": 0.156,
+      "nodejs": 0.142,
+      "gamedev": 0.134
+    },
+    "clojure": {
+      "emacs": 0.181,
+      "lisp": 0.118,
+      "programming": 0.078,
+      "scala": 0.059,
+      "haskell": 0.05,
+      "javascript": 0.036,
+      "rust": 0.036,
+      "vim": 0.029,
+      "go": 0.029,
+      "linux": 0.025,
+      "python": 0.022,
+      "java": 0.02
+    },
+    "commandline": {
+      "linux": 0.357,
+      "vim": 0.246,
+      "bash": 0.176,
+      "opensource": 0.164,
+      "programming": 0.163,
+      "security": 0.114,
+      "sysadmin": 0.113,
+      "python": 0.092,
+      "webdev": 0.068,
+      "raspberrypi": 0.065,
+      "javascript": 0.061,
+      "emacs": 0.054
+    },
+    "compilers": {
+      "programming": 0.034
+    },
+    "computerscience": {
+      "programming": 0.428,
+      "career": 0.272,
+      "algorithms": 0.229,
+      "machinelearning": 0.209,
+      "python": 0.194,
+      "linux": 0.191,
+      "webdev": 0.165,
+      "javascript": 0.13,
+      "c++": 0.13,
+      "security": 0.128,
+      "java": 0.128,
+      "rust": 0.092
+    },
+    "computervision": {
+      "machinelearning": 0.326,
+      "deeplearning": 0.19,
+      "python": 0.079,
+      "datascience": 0.075,
+      "ai": 0.074,
+      "programming": 0.063,
+      "tensorflow": 0.056,
+      "computerscience": 0.044,
+      "career": 0.03,
+      "arduino": 0.024,
+      "linux": 0.021,
+      "gamedev": 0.02
+    },
+    "css": {
+      "javascript": 0.389,
+      "webdesign": 0.368,
+      "webdev": 0.352,
+      "frontend": 0.274,
+      "html": 0.23,
+      "programming": 0.159,
+      "wordpress": 0.156,
+      "react": 0.152,
+      "php": 0.143,
+      "nodejs": 0.136,
+      "vue": 0.102,
+      "vscode": 0.051
+    },
+    "dart": {
+      "flutter": 0.177,
+      "programming": 0.03
+    },
+    "databases": {
+      "sql": 0.134,
+      "programming": 0.097,
+      "sqlserver": 0.069,
+      "python": 0.065,
+      "mysql": 0.053,
+      "postgresql": 0.051,
+      "webdev": 0.048,
+      "datascience": 0.046,
+      "sysadmin": 0.042,
+      "security": 0.036,
+      "linux": 0.031,
+      "javascript": 0.031
+    },
+    "dataengineering": {
+      "datascience": 0.102,
+      "machinelearning": 0.03,
+      "python": 0.027,
+      "career": 0.017,
+      "programming": 0.012
+    },
+    "datascience": {
+      "machinelearning": 0.57,
+      "python": 0.351,
+      "r": 0.203,
+      "bigdata": 0.199,
+      "programming": 0.199,
+      "career": 0.163,
+      "ai": 0.143,
+      "sql": 0.116,
+      "deeplearning": 0.103,
+      "dataengineering": 0.102,
+      "nlp": 0.087,
+      "computervision": 0.075
+    },
+    "deeplearning": {
+      "machinelearning": 0.436,
+      "computervision": 0.19,
+      "ai": 0.119,
+      "datascience": 0.103,
+      "tensorflow": 0.075,
+      "python": 0.068,
+      "nlp": 0.064,
+      "programming": 0.041,
+      "linux": 0.019,
+      "computerscience": 0.017,
+      "javascript": 0.011,
+      "career": 0.011
+    },
+    "devops": {
+      "aws": 0.565,
+      "docker": 0.446,
+      "kubernetes": 0.357,
+      "sysadmin": 0.355,
+      "linux": 0.331,
+      "ansible": 0.285,
+      "terraform": 0.247,
+      "programming": 0.242,
+      "python": 0.196,
+      "webdev": 0.175,
+      "security": 0.165,
+      "go": 0.162
+    },
+    "django": {
+      "python": 0.374,
+      "programming": 0.169,
+      "webdev": 0.136,
+      "flask": 0.083,
+      "javascript": 0.082,
+      "machinelearning": 0.068,
+      "linux": 0.066,
+      "devops": 0.059,
+      "career": 0.057,
+      "react": 0.053,
+      "docker": 0.046,
+      "aws": 0.042
+    },
+    "docker": {
+      "devops": 0.446,
+      "kubernetes": 0.293,
+      "linux": 0.231,
+      "aws": 0.185,
+      "sysadmin": 0.157,
+      "python": 0.148,
+      "webdev": 0.148,
+      "programming": 0.146,
+      "go": 0.114,
+      "javascript": 0.11,
+      "security": 0.096,
+      "nodejs": 0.096
+    },
+    "dotnet": {
+      "c#": 1.0,
+      "programming": 0.255,
+      "webdev": 0.164,
+      "javascript": 0.13,
+      "azure": 0.093,
+      "angular": 0.091,
+      "react": 0.086,
+      "webdesign": 0.067,
+      "career": 0.063,
+      "nodejs": 0.062,
+      "java": 0.061,
+      "unity": 0.059
+    },
+    "elasticsearch": {
+      "linux": 0.033,
+      "programming": 0.022,
+      "sysadmin": 0.02,
+      "python": 0.017
+    },
+    "elixir": {
+      "ruby": 0.093,
+      "programming": 0.079,
+      "webdev": 0.045,
+      "go": 0.045,
+      "javascript": 0.037,
+      "rust": 0.025,
+      "react": 0.024,
+      "linux": 0.022,
+      "python": 0.014,
+      "career": 0.012
+    },
+    "elm": {
+      "haskell": 0.098,
+      "programming": 0.032,
+      "javascript": 0.027,
+      "webdev": 0.015
+    },
+    "emacs": {
+      "lisp": 0.239,
+      "linux": 0.215,
+      "clojure": 0.181,
+      "vim": 0.167,
+      "rust": 0.102,
+      "programming": 0.097,
+      "haskell": 0.093,
+      "python": 0.077,
+      "commandline": 0.054,
+      "c++": 0.048,
+      "c": 0.042,
+      "computerscience": 0.037
+    },
+    "embedded": {
+      "c": 0.095,
+      "arduino": 0.093,
+      "programming": 0.077,
+      "iot": 0.077,
+      "linux": 0.05,
+      "raspberrypi": 0.043,
+      "c++": 0.038,
+      "career": 0.037,
+      "python": 0.036,
+      "security": 0.024,
+      "rust": 0.019,
+      "machinelearning": 0.015
+    },
+    "f#": {
+      "programming": 0.03
+    },
+    "firebase": {
+      "react": 0.037,
+      "android": 0.034,
+      "webdev": 0.031,
+      "javascript": 0.031,
+      "programming": 0.018
+    },
+    "flask": {
+      "python": 0.239,
+      "programming": 0.093,
+      "webdev": 0.086,
+      "django": 0.083,
+      "javascript": 0.053,
+      "docker": 0.04,
+      "machinelearning": 0.038,
+      "linux": 0.036,
+      "career": 0.035,
+      "react": 0.031,
+      "devops": 0.028,
+      "vim": 0.027
+    },
+    "flutter": {
+      "dart": 0.177,
+      "android": 0.104,
+      "programming": 0.051,
+      "webdev": 0.039,
+      "javascript": 0.036,
+      "reactnative": 0.031,
+      "nodejs": 0.028,
+      "react": 0.027,
+      "python": 0.02,
+      "gamedev": 0.015
+    },
+    "frontend": {
+      "webdev": 0.537,
+      "javascript": 0.487,
+      "react": 0.375,
+      "webdesign": 0.324,
+      "css": 0.274,
+      "nodejs": 0.251,
+      "programming": 0.207,
+      "vue": 0.157,
+      "angular": 0.094,
+      "wordpress": 0.08,
+      "php": 0.075,
+      "vscode": 0.068
+    },
+    "gamedev": {
+      "unity": 0.876,
+      "unrealengine": 0.441,
+      "programming": 0.416,
+      "godot": 0.301,
+      "webdev": 0.214,
+      "c#": 0.15,
+      "linux": 0.145,
+      "javascript": 0.139,
+      "python": 0.137,
+      "career": 0.134,
+      "c++": 0.131,
+      "webdesign": 0.12
+    },
+    "git": {
+      "linux": 0.164,
+      "programming": 0.164,
+      "webdev": 0.109,
+      "javascript": 0.085,
+      "devops": 0.085,
+      "python": 0.084,
+      "vim": 0.083,
+      "github": 0.082,
+      "sysadmin": 0.073,
+      "bash": 0.069,
+      "opensource": 0.067,
+      "aws": 0.058
+    },
+    "github": {
+      "programming": 0.128,
+      "webdev": 0.115,
+      "javascript": 0.095,
+      "python": 0.088,
+      "git": 0.082,
+      "linux": 0.069,
+      "opensource": 0.063,
+      "php": 0.053,
+      "vscode": 0.046,
+      "nodejs": 0.043,
+      "raspberrypi": 0.042,
+      "react": 0.041
+    },
+    "gitlab": {
+      "linux": 0.027,
+      "programming": 0.02,
+      "webdev": 0.02
+    },
+    "go": {
+      "programming": 0.274,
+      "rust": 0.189,
+      "linux": 0.185,
+      "python": 0.165,
+      "devops": 0.162,
+      "javascript": 0.159,
+      "webdev": 0.129,
+      "kubernetes": 0.127,
+      "docker": 0.114,
+      "nodejs": 0.112,
+      "vim": 0.101,
+      "react": 0.099
+    },
+    "godot": {
+      "gamedev": 0.301,
+      "unity": 0.135,
+      "programming": 0.092,
+      "linux": 0.061,
+      "python": 0.056,
+      "unrealengine": 0.048,
+      "rust": 0.042,
+      "webdev": 0.031,
+      "raspberrypi": 0.022,
+      "javascript": 0.02,
+      "c++": 0.02,
+      "arduino": 0.016
+    },
+    "googlecloud": {
+      "kubernetes": 0.069,
+      "aws": 0.064,
+      "devops": 0.045,
+      "programming": 0.03,
+      "webdev": 0.028,
+      "python": 0.026,
+      "linux": 0.021,
+      "javascript": 0.019,
+      "sysadmin": 0.019,
+      "machinelearning": 0.014,
+      "security": 0.013,
+      "career": 0.01
+    },
+    "graphql": {
+      "react": 0.14,
+      "nodejs": 0.074,
+      "javascript": 0.069,
+      "reactnative": 0.062,
+      "webdev": 0.036,
+      "programming": 0.034
+    },
+    "haskell": {
+      "rust": 0.192,
+      "programming": 0.151,
+      "elm": 0.098,
+      "emacs": 0.093,
+      "linux": 0.076,
+      "scala": 0.073,
+      "vim": 0.068,
+      "computerscience": 0.068,
+      "lisp": 0.055,
+      "clojure": 0.05,
+      "javascript": 0.04,
+      "python": 0.038
+    },
+    "html": {
+      "css": 0.23,
+      "javascript": 0.205,
+      "webdesign": 0.191,
+      "webdev": 0.152,
+      "programming": 0.097,
+      "php": 0.091,
+      "wordpress": 0.082,
+      "jquery": 0.059,
+      "frontend": 0.058,
+      "python": 0.054,
+      "java": 0.036,
+      "react": 0.033
+    },
+    "ios": {
+      "swift": 0.779,
+      "android": 0.155,
+      "programming": 0.14,
+      "webdev": 0.086,
+      "reactnative": 0.081,
+      "career": 0.077,
+      "python": 0.062,
+      "gamedev": 0.053,
+      "javascript": 0.044,
+      "webdesign": 0.039,
+      "react": 0.037,
+      "unity": 0.032
+    },
+    "iot": {
+      "arduino": 0.448,
+      "raspberrypi": 0.191,
+      "embedded": 0.077,
+      "linux": 0.069,
+      "programming": 0.066,
+      "python": 0.047,
+      "security": 0.034,
+      "sysadmin": 0.027,
+      "webdev": 0.018,
+      "javascript": 0.017,
+      "gamedev": 0.014,
+      "java": 0.014
+    },
+    "java": {
+      "programming": 0.452,
+      "javascript": 0.236,
+      "python": 0.21,
+      "career": 0.189,
+      "kotlin": 0.176,
+      "webdev": 0.163,
+      "linux": 0.151,
+      "android": 0.141,
+      "c++": 0.133,
+      "computerscience": 0.128,
+      "scala": 0.108,
+      "nodejs": 0.103
+    },
+    "javascript": {
+      "webdev": 0.898,
+      "react": 0.85,
+      "nodejs": 0.835,
+      "programming": 0.618,
+      "frontend": 0.487,
+      "webdesign": 0.433,
+      "css": 0.389,
+      "vue": 0.38,
+      "angular": 0.339,
+      "typescript": 0.294,
+      "php": 0.282,
+      "python": 0.279
+    },
+    "jenkins": {
+      "devops": 0.087
+    },
+    "jquery": {
+      "javascript": 0.135,
+      "webdev": 0.078,
+      "webdesign": 0.063,
+      "php": 0.06,
+      "html": 0.059,
+      "css": 0.049,
+      "wordpress": 0.032,
+      "programming": 0.032,
+      "python": 0.016
+    },
+    "julia": {
+      "python": 0.02,
+      "programming": 0.02
+    },
+    "kotlin": {
+      "java": 0.176,
+      "android": 0.172,
+      "programming": 0.141,
+      "scala": 0.075,
+      "webdev": 0.053,
+      "rust": 0.051,
+      "go": 0.047,
+      "javascript": 0.045,
+      "linux": 0.038,
+      "python": 0.037,
+      "php": 0.028,
+      "nodejs": 0.027
+    },
+    "kubernetes": {
+      "devops": 0.357,
+      "docker": 0.293,
+      "linux": 0.129,
+      "go": 0.127,
+      "aws": 0.121,
+      "programming": 0.091,
+      "sysadmin": 0.088,
+      "terraform": 0.071,
+      "googlecloud": 0.069,
+      "ansible": 0.06,
+      "python": 0.055,
+      "webdev": 0.04
+    },
+    "laravel": {
+      "php": 0.482,
+      "webdev": 0.251,
+      "vue": 0.223,
+      "javascript": 0.117,
+      "programming": 0.098,
+      "react": 0.092,
+      "webdesign": 0.091,
+      "nodejs": 0.085,
+      "wordpress": 0.077,
+      "css": 0.048,
+      "reactnative": 0.042,
+      "angular": 0.04
+    },
+    "linux": {
+      "programming": 0.593,
+      "sysadmin": 0.572,
+      "opensource": 0.436,
+      "security": 0.419,
+      "python": 0.401,
+      "vim": 0.371,
+      "raspberrypi": 0.363,
+      "commandline": 0.357,
+      "devops": 0.331,
+      "webdev": 0.259,
+      "rust": 0.242,
+      "bash": 0.237
+    },
+    "lisp": {
+      "emacs": 0.239,
+      "clojure": 0.118,
+      "rust": 0.068,
+      "programming": 0.062,
+      "linux": 0.055,
+      "haskell": 0.055,
+      "computerscience": 0.033,
+      "python": 0.03,
+      "javascript": 0.021,
+      "webdev": 0.017
+    },
+    "lua": {
+      "programming": 0.03,
+      "linux": 0.018,
+      "gamedev": 0.017
+    },
+    "machinelearning": {
+      "datascience": 0.57,
+      "deeplearning": 0.436,
+      "python": 0.382,
+      "ai": 0.343,
+      "computervision": 0.326,
+      "programming": 0.303,
+      "nlp": 0.276,
+      "computerscience": 0.209,
+      "career": 0.185,
+      "tensorflow": 0.177,
+      "bigdata": 0.123,
+      "linux": 0.111
+    },
+    "matlab": {
+      "python": 0.051,
+      "programming": 0.04,
+      "arduino": 0.022,
+      "machinelearning": 0.02,
+      "c++": 0.016,
+      "raspberrypi": 0.013,
+      "linux": 0.013
+    },
+    "mongodb": {
+      "javascript": 0.047,
+      "nodejs": 0.045,
+      "react": 0.033,
+      "programming": 0.032,
+      "webdev": 0.026
+    },
+    "mysql": {
+      "php": 0.109,
+      "programming": 0.058,
+      "webdev": 0.055,
+      "sql": 0.053,
+      "databases": 0.053,
+      "javascript": 0.05,
+      "sysadmin": 0.035,
+      "linux": 0.034,
+      "webdesign": 0.033,
+      "wordpress": 0.029,
+      "python": 0.026,
+      "aws": 0.026
+    },
+    "nginx": {
+      "sysadmin": 0.043,
+      "linux": 0.043,
+      "webdev": 0.021,
+      "programming": 0.019,
+      "python": 0.019,
+      "raspberrypi": 0.018
+    },
+    "nlp": {
+      "machinelearning": 0.276,
+      "datascience": 0.087,
+      "python": 0.071,
+      "deeplearning": 0.064,
+      "ai": 0.042,
+      "programming": 0.039,
+      "career": 0.017
+    },
+    "nodejs": {
+      "javascript": 0.835,
+      "react": 0.662,
+      "webdev": 0.531,
+      "programming": 0.338,
+      "vue": 0.296,
+      "typescript": 0.252,
+      "frontend": 0.251,
+      "angular": 0.236,
+      "webdesign": 0.232,
+      "reactnative": 0.185,
+      "php": 0.144,
+      "career": 0.142
+    },
+    "ocaml": {
+      "programming": 0.03
+    },
+    "opengl": {
+      "vulkan": 0.157,
+      "gamedev": 0.106,
+      "c++": 0.076,
+      "programming": 0.053,
+      "c": 0.035,
+      "unity": 0.028,
+      "rust": 0.027,
+      "linux": 0.026
+    },
+    "opensource": {
+      "linux": 0.436,
+      "programming": 0.233,
+      "commandline": 0.164,
+      "webdev": 0.136,
+      "security": 0.128,
+      "python": 0.107,
+      "raspberrypi": 0.093,
+      "vim": 0.086,
+      "javascript": 0.085,
+      "sysadmin": 0.084,
+      "devops": 0.079,
+      "git": 0.067
+    },
+    "perl": {
+      "programming": 0.027,
+      "linux": 0.025,
+      "python": 0.015
+    },
+    "php": {
+      "laravel": 0.482,
+      "webdev": 0.451,
+      "javascript": 0.282,
+      "programming": 0.273,
+      "webdesign": 0.25,
+      "wordpress": 0.205,
+      "nodejs": 0.144,
+      "css": 0.143,
+      "vue": 0.128,
+      "linux": 0.128,
+      "symfony": 0.115,
+      "react": 0.11
+    },
+    "postgresql": {
+      "sql": 0.084,
+      "programming": 0.063,
+      "python": 0.061,
+      "javascript": 0.057,
+      "nodejs": 0.052,
+      "webdev": 0.052,
+      "databases": 0.051,
+      "linux": 0.048,
+      "devops": 0.043,
+      "react": 0.037,
+      "go": 0.033,
+      "aws": 0.029
+    },
+    "powershell": {
+      "sysadmin": 0.667,
+      "security": 0.159,
+      "azure": 0.145,
+      "linux": 0.118,
+      "devops": 0.112,
+      "python": 0.076,
+      "aws": 0.074,
+      "sqlserver": 0.073,
+      "programming": 0.069,
+      "raspberrypi": 0.061,
+      "sql": 0.059,
+      "docker": 0.038
+    },
+    "programming": {
+      "webdev": 0.694,
+      "python": 0.667,
+      "javascript": 0.618,
+      "career": 0.599,
+      "linux": 0.593,
+      "java": 0.452,
+      "computerscience": 0.428,
+      "gamedev": 0.416,
+      "c#": 0.392,
+      "c++": 0.362,
+      "security": 0.361,
+      "webdesign": 0.346
+    },
+    "pygame": {
+      "python": 0.087,
+      "programming": 0.029,
+      "gamedev": 0.021
+    },
+    "python": {
+      "programming": 0.667,
+      "linux": 0.401,
+      "machinelearning": 0.382,
+      "django": 0.374,
+      "datascience": 0.351,
+      "webdev": 0.316,
+      "raspberrypi": 0.294,
+      "javascript": 0.279,
+      "security": 0.268,
+      "career": 0.261,
+      "flask": 0.239,
+      "java": 0.21
+    },
+    "pytorch": {
+      "machinelearning": 0.063
+    },
+    "r": {
+      "datascience": 0.203,
+      "machinelearning": 0.08,
+      "python": 0.056,
+      "programming": 0.026
+    },
+    "raspberrypi": {
+      "arduino": 0.463,
+      "linux": 0.363,
+      "programming": 0.309,
+      "python": 0.294,
+      "sysadmin": 0.251,
+      "security": 0.214,
+      "iot": 0.191,
+      "webdev": 0.146,
+      "gamedev": 0.106,
+      "javascript": 0.093,
+      "opensource": 0.093,
+      "webdesign": 0.091
+    },
+    "react": {
+      "javascript": 0.85,
+      "nodejs": 0.662,
+      "webdev": 0.621,
+      "reactnative": 0.446,
+      "frontend": 0.375,
+      "programming": 0.342,
+      "webdesign": 0.251,
+      "typescript": 0.25,
+      "angular": 0.23,
+      "vue": 0.194,
+      "career": 0.175,
+      "css": 0.152
+    },
+    "reactnative": {
+      "react": 0.446,
+      "javascript": 0.232,
+      "webdev": 0.189,
+      "nodejs": 0.185,
+      "programming": 0.141,
+      "angular": 0.098,
+      "ios": 0.081,
+      "webdesign": 0.078,
+      "android": 0.078,
+      "career": 0.064,
+      "swift": 0.063,
+      "frontend": 0.062
+    },
+    "regex": {
+      "programming": 0.016
+    },
+    "ruby": {
+      "rubyonrails": 0.66,
+      "programming": 0.163,
+      "javascript": 0.108,
+      "webdev": 0.105,
+      "elixir": 0.093,
+      "vim": 0.08,
+      "react": 0.07,
+      "linux": 0.069,
+      "go": 0.06,
+      "python": 0.055,
+      "nodejs": 0.052,
+      "devops": 0.047
+    },
+    "rubyonrails": {
+      "ruby": 0.66,
+      "webdev": 0.114,
+      "programming": 0.113,
+      "javascript": 0.093,
+      "react": 0.073,
+      "vue": 0.059,
+      "nodejs": 0.045,
+      "vim": 0.036,
+      "career": 0.033,
+      "python": 0.031,
+      "linux": 0.03,
+      "devops": 0.028
+    },
+    "rust": {
+      "programming": 0.317,
+      "linux": 0.242,
+      "haskell": 0.192,
+      "go": 0.189,
+      "c++": 0.187,
+      "python": 0.128,
+      "javascript": 0.118,
+      "vim": 0.115,
+      "c": 0.112,
+      "gamedev": 0.109,
+      "emacs": 0.102,
+      "computerscience": 0.092
+    },
+    "scala": {
+      "programming": 0.112,
+      "java": 0.108,
+      "kotlin": 0.075,
+      "haskell": 0.073,
+      "clojure": 0.059,
+      "go": 0.058,
+      "rust": 0.042,
+      "javascript": 0.031,
+      "linux": 0.028,
+      "python": 0.028,
+      "computerscience": 0.028,
+      "machinelearning": 0.025
+    },
+    "security": {
+      "sysadmin": 0.482,
+      "linux": 0.419,
+      "programming": 0.361,
+      "python": 0.268,
+      "raspberrypi": 0.214,
+      "webdev": 0.182,
+      "devops": 0.165,
+      "powershell": 0.159,
+      "career": 0.134,
+      "computerscience": 0.128,
+      "opensource": 0.128,
+      "javascript": 0.124
+    },
+    "serverless": {
+      "aws": 0.095,
+      "programming": 0.023
+    },
+    "spark": {
+      "machinelearning": 0.033,
+      "python": 0.022,
+      "programming": 0.012
+    },
+    "sql": {
+      "sqlserver": 0.285,
+      "python": 0.16,
+      "programming": 0.146,
+      "databases": 0.134,
+      "datascience": 0.116,
+      "postgresql": 0.084,
+      "webdev": 0.077,
+      "javascript": 0.073,
+      "sysadmin": 0.067,
+      "powershell": 0.059,
+      "mysql": 0.053,
+      "linux": 0.05
+    },
+    "sqlserver": {
+      "sql": 0.285,
+      "powershell": 0.073,
+      "databases": 0.069,
+      "sysadmin": 0.066,
+      "programming": 0.041,
+      "azure": 0.036,
+      "python": 0.036,
+      "c#": 0.035,
+      "dotnet": 0.033,
+      "javascript": 0.023,
+      "webdev": 0.016,
+      "career": 0.014
+    },
+    "swift": {
+      "ios": 0.779,
+      "programming": 0.143,
+      "webdev": 0.072,
+      "python": 0.066,
+      "reactnative": 0.063,
+      "android": 0.056,
+      "javascript": 0.053,
+      "career": 0.05,
+      "gamedev": 0.038,
+      "c#": 0.035,
+      "unity": 0.032,
+      "webdesign": 0.028
+    },
+    "symfony": {
+      "php": 0.115
+    },
+    "sysadmin": {
+      "powershell": 0.667,
+      "linux": 0.572,
+      "security": 0.482,
+      "devops": 0.355,
+      "programming": 0.315,
+      "raspberrypi": 0.251,
+      "aws": 0.222,
+      "azure": 0.216,
+      "python": 0.21,
+      "webdev": 0.184,
+      "docker": 0.157,
+      "career": 0.121
+    },
+    "systemdesign": {
+      "programming": 0.031
+    },
+    "tensorflow": {
+      "machinelearning": 0.177,
+      "deeplearning": 0.075,
+      "computervision": 0.056,
+      "python": 0.054,
+      "datascience": 0.03,
+      "programming": 0.025
+    },
+    "terraform": {
+      "devops": 0.247,
+      "aws": 0.19,
+      "kubernetes": 0.071,
+      "docker": 0.057,
+      "sysadmin": 0.028,
+      "linux": 0.026,
+      "programming": 0.018,
+      "python": 0.017
+    },
+    "testing": {
+      "programming": 0.048,
+      "webdev": 0.029,
+      "java": 0.025,
+      "javascript": 0.022,
+      "python": 0.018,
+      "career": 0.012
+    },
+    "typescript": {
+      "javascript": 0.294,
+      "nodejs": 0.252,
+      "react": 0.25,
+      "webdev": 0.156,
+      "programming": 0.144,
+      "angular": 0.138,
+      "vscode": 0.07,
+      "vue": 0.062,
+      "c#": 0.059,
+      "rust": 0.046,
+      "frontend": 0.044,
+      "reactnative": 0.044
+    },
+    "uidesign": {
+      "ux": 0.276,
+      "webdesign": 0.193,
+      "webdev": 0.085,
+      "frontend": 0.049,
+      "css": 0.044,
+      "programming": 0.043,
+      "javascript": 0.038,
+      "react": 0.033,
+      "gamedev": 0.024,
+      "ios": 0.022,
+      "android": 0.02,
+      "wordpress": 0.018
+    },
+    "unity": {
+      "gamedev": 0.876,
+      "unrealengine": 0.322,
+      "programming": 0.254,
+      "c#": 0.178,
+      "godot": 0.135,
+      "webdev": 0.114,
+      "python": 0.088,
+      "raspberrypi": 0.083,
+      "android": 0.081,
+      "javascript": 0.071,
+      "arduino": 0.071,
+      "webdesign": 0.063
+    },
+    "unrealengine": {
+      "gamedev": 0.441,
+      "unity": 0.322,
+      "programming": 0.084,
+      "godot": 0.048,
+      "c++": 0.043,
+      "python": 0.023,
+      "javascript": 0.022,
+      "linux": 0.021,
+      "webdev": 0.02,
+      "arduino": 0.019,
+      "c#": 0.018,
+      "raspberrypi": 0.018
+    },
+    "ux": {
+      "uidesign": 0.276,
+      "webdesign": 0.216,
+      "webdev": 0.12,
+      "frontend": 0.068,
+      "programming": 0.054,
+      "javascript": 0.043,
+      "css": 0.038,
+      "react": 0.038,
+      "career": 0.031,
+      "wordpress": 0.025,
+      "nodejs": 0.022,
+      "gamedev": 0.015
+    },
+    "vim": {
+      "linux": 0.371,
+      "commandline": 0.246,
+      "programming": 0.241,
+      "python": 0.198,
+      "emacs": 0.167,
+      "rust": 0.115,
+      "javascript": 0.112,
+      "go": 0.101,
+      "webdev": 0.098,
+      "bash": 0.096,
+      "c": 0.087,
+      "opensource": 0.086
+    },
+    "vscode": {
+      "webdev": 0.175,
+      "javascript": 0.173,
+      "programming": 0.161,
+      "react": 0.1,
+      "python": 0.088,
+      "nodejs": 0.076,
+      "typescript": 0.07,
+      "linux": 0.07,
+      "frontend": 0.068,
+      "webdesign": 0.063,
+      "reactnative": 0.056,
+      "career": 0.056
+    },
+    "vue": {
+      "javascript": 0.38,
+      "webdev": 0.343,
+      "nodejs": 0.296,
+      "laravel": 0.223,
+      "react": 0.194,
+      "frontend": 0.157,
+      "programming": 0.152,
+      "webdesign": 0.148,
+      "php": 0.128,
+      "css": 0.102,
+      "angular": 0.093,
+      "typescript": 0.062
+    },
+    "vulkan": {
+      "opengl": 0.157,
+      "gamedev": 0.053,
+      "programming": 0.05,
+      "c++": 0.042,
+      "rust": 0.039,
+      "linux": 0.02
+    },
+    "webassembly": {
+      "programming": 0.017
+    },
+    "webdesign": {
+      "webdev": 0.847,
+      "javascript": 0.433,
+      "wordpress": 0.379,
+      "css": 0.368,
+      "programming": 0.346,
+      "frontend": 0.324,
+      "react": 0.251,
+      "php": 0.25,
+      "nodejs": 0.232,
+      "ux": 0.216,
+      "uidesign": 0.193,
+      "html": 0.191
+    },
+    "webdev": {
+      "javascript": 0.898,
+      "webdesign": 0.847,
+      "programming": 0.694,
+      "react": 0.621,
+      "frontend": 0.537,
+      "nodejs": 0.531,
+      "php": 0.451,
+      "career": 0.357,
+      "css": 0.352,
+      "vue": 0.343,
+      "wordpress": 0.331,
+      "python": 0.316
+    },
+    "wordpress": {
+      "webdesign": 0.379,
+      "webdev": 0.331,
+      "php": 0.205,
+      "css": 0.156,
+      "javascript": 0.125,
+      "programming": 0.12,
+      "html": 0.082,
+      "frontend": 0.08,
+      "laravel": 0.077,
+      "sysadmin": 0.067,
+      "react": 0.056,
+      "linux": 0.051
+    },
+    "xamarin": {
+      "c#": 0.05,
+      "programming": 0.016
+    }
+  }
 }
