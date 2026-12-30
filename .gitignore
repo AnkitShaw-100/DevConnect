@@ -51,4 +51,5 @@ next-env.d.ts
 # recommender training
 /ml/*.npz
 /ml/topic-model.json
+/ml/posts.json
 __pycache__/

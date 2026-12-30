@@ -20,6 +20,7 @@ While `related` in that file is empty, the feed learns from the site's posts onl
 | `recommender.py` | reading, the models, the measurements, the export |
 | `test_recommender.py` | tests on made-up data: `python -m unittest discover ml` (needs numpy) |
 | `train.ipynb` | runs it all in Colab |
+| `pick_posts.py`, `pick-posts.ipynb` | separate: picks real posts to show in the app (below) |
 
 ## How it is measured
 
@@ -35,9 +36,20 @@ know are left out and the ten best others are compared with what they joined.
 - **factorization**: matrix factorization for implicit feedback
 - **hybrid**: neighbours and content together
 
+## Showing real posts from the corpus
+
+[pick-posts.ipynb](https://colab.research.google.com/github/AnkitShaw-100/DevConnect/blob/master/ml/pick-posts.ipynb)
+picks about 40 programming posts, one per person, and downloads `posts.json`. Read
+them, save the file as `ml/posts.json` (git ignores it) and import it with
+`CORPUS_FILE=ml/posts.json npm run db:seed:corpus`. The authors have no login and are
+named after their number in the corpus, which has no usernames.
+
 ## Data and privacy
 
 The corpus's repository states no licence for the data; its paper is CC BY-NC 4.0.
 Treat the result as non-commercial, and check with the authors before any
 commercial use. The exported file has topic names and weights only, and only for
 pairs with at least 20 people behind them.
+
+The picked posts are different: they are people's own words, which a search can trace
+back to Reddit. Take a post down if its author asks.
