@@ -50,12 +50,16 @@ export function inferPostType(content) {
   const value = typeof content === "string" ? content : "";
   const lower = value.toLowerCase();
 
-  // A fenced block or several code-ish lines => CODE.
+  // A fenced block or real syntax => CODE. Words like "class" or "import" alone
+  // are not enough: people use them in ordinary sentences.
   const codeish =
     /```/.test(value) ||
-    /(^|\n)\s{4,}\S/.test(value) || // indented code line
-    /[;{}]\s*(\n|$)/.test(value) || // statement/brace endings
-    /\b(function|const|let|var|=>|import |class |def |public |SELECT )\b/.test(value);
+    /(^|\n)[^\n]*([{}]|=[^\n]*;|\w\([^\n]*\);)[ \t]*(\n|$)/.test(value) || // a line ending in a brace, or a statement
+    /\b(const|let|var)\s+[\w${[][^\n=]*=/.test(value) ||
+    /\bfunction\b\s*\w*\s*\([^)\n]*\)\s*\{/.test(value) ||
+    /\)\s*=>|\b\w+\s*=>\s*[\w({[]/.test(value) ||
+    /(^|\n)\s*(import\s+[\w{*][^\n]*\bfrom\s+["']|from\s+[\w.]+\s+import\s|def\s+\w+\s*\(|class\s+\w+[^\n]*[:{][ \t]*(\n|$))/.test(value) ||
+    /\bSELECT\b[^;]+\bFROM\b/.test(value);
   if (codeish) return "CODE";
 
   // A direct question => QUESTION.

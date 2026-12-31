@@ -15,6 +15,20 @@ test("inferPostType: CODE wins on fences and code-ish text", () => {
   assert.equal(inferPostType("SELECT * FROM posts;"), "CODE");
 });
 
+test("inferPostType: code words in ordinary sentences are not CODE", () => {
+  assert.equal(inferPostType("Is it still worth learning about class components?"), "QUESTION");
+  assert.equal(inferPostType("How to import .csv files\n\nI wrote a function to let me do it."), "QUESTION");
+  assert.equal(inferPostType("My steps:\n1. find a component (or make one) that fits;\n2. test it;"), "TEXT");
+  assert.equal(inferPostType("Hello guys;\n\nI use public cloud const and var a lot."), "TEXT");
+});
+
+test("inferPostType: code inside a longer post is still CODE", () => {
+  assert.equal(inferPostType("Can I do this?\n\nint size = vector.size();\n\nThanks"), "CODE");
+  assert.equal(inferPostType("Why does this fail?\nfunction add(a, b) {\n  return a + b\n}"), "CODE");
+  assert.equal(inferPostType("def add(a, b):\n    return a + b"), "CODE");
+  assert.equal(inferPostType('import { useState } from "react"'), "CODE");
+});
+
 test("inferPostType: QUESTION on a direct question", () => {
   assert.equal(inferPostType("How do I debounce an input?"), "QUESTION");
   assert.equal(inferPostType("Is this the right pattern for caching?"), "QUESTION");
